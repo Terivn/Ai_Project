@@ -1,0 +1,242 @@
+# Đánh giá Legal-RAG
+
+Tài liệu ghi lại bộ dữ liệu vàng, định nghĩa thước đo, quy trình chạy, kết quả
+hiện tại và phân tích lỗi. Mục tiêu là để người khác **tái lập** và đánh giá
+đúng mức độ tin cậy của con số.
+
+> **Lưu ý quan trọng:** bộ 30 câu hỏi này được dùng trong quá trình phát triển
+> và tinh chỉnh (focus chunk, chọn câu, rerank). Vì vậy đây là **kết quả trên
+> tập phát triển**, không phải tập test độc lập. Con số cao không bảo đảm chất
+> lượng trên câu hỏi mới.
+
+## 1. Bộ câu hỏi vàng
+
+Tệp: `data/eval/questions.jsonl` — 30 dòng JSONL.
+
+| Trường | Ý nghĩa |
+|---|---|
+| `id` | mã câu hỏi (`q01`…`q25`, `u01`…`u05`) |
+| `category` | nhóm văn bản hoặc `ngoai-mien` |
+| `question` | câu hỏi tiếng Việt |
+| `doc_id` | văn bản chứa đáp án (rỗng với câu ngoài miền) |
+| `gold_articles` | danh sách số Điều vàng |
+| `answer_contains` | các cụm thông tin bắt buộc/phải xuất hiện |
+| `answerable` | `false` với câu ngoài miền |
+
+Phân bố:
+
+| Nhóm | Số câu | Ghi chú |
+|---|---:|---|
+| Lao động | 7 | thời hạn, tuổi hưu, nghỉ phép, thai sản… |
+| Hôn nhân và gia đình | 3 | kết hôn, ly hôn, cấp dưỡng |
+| Căn cước | 3 | tuổi cấp thẻ, thời hạn thẻ, giấy tờ |
+| Đất đai | 3 | loại đất, hạn mức, bồi thường |
+| Nhà ở | 3 | điều kiện mua, sở hữu, thời hạn |
+| Bảo hiểm xã hội | 3 | điều kiện hưởng, mức hưởng, trợ cấp |
+| Doanh nghiệp | 3 | góp vốn, thành lập, chuyển đổi |
+| **Có đáp án** | **25** | |
+| Ngoài miền | 5 | bóng đá, chứng khoán, thời tiết… |
+| **Tổng** | **30** | |
+
+Hai câu có nhiều Điều vàng (`q21`: Điều 66 & 99; `q22`: Điều 68 & 100). Mọi
+câu trả lời được đều có ít nhất một cụm `answer_contains`.
+
+Hạn chế của bộ vàng:
+
+- Kích thước nhỏ (30 câu), do nhóm tự soạn, chưa có nhiều người gán nhãn độc
+  lập.
+- Chỉ phủ 7 luật; không kiểm tra văn bản sửa đổi, bảng biểu, phụ lục.
+- Một số câu hỏi được viết theo cách diễn đạt gần với văn bản luật, nên có thể
+  dễ hơn câu hỏi thực tế của người dùng.
+
+## 2. Thước đo
+
+Cài đặt trong `legal_rag/eval/metrics.py`, bám Chương 8 của *Introduction to
+Information Retrieval*.
+
+### Truy hồi (chỉ tính trên câu có đáp án)
+
+Với danh sách Điều đã truy hồi (khử trùng theo `(doc_id, article_no)`) và tập
+Điều vàng `G`:
+
+- **Recall@k** — bằng 1 nếu top-k có ít nhất một Điều trong `G`.
+- **Full recall@k** — tỷ lệ các Điều vàng xuất hiện trong top-k:
+  `|top-k ∩ G| / |G|`.
+- **MRR@k** — nghịch đảo thứ hạng của Điều vàng đầu tiên.
+- **nDCG@k** — gain nhị phân, chiết khấu `1/log2(rank+1)`, chuẩn hoá theo IDCG.
+- **Hit@1** — Điều đứng đầu có đúng vàng hay không.
+
+### Trích dẫn
+
+- **Citation precision** — tỷ lệ citation trỏ đúng Điều vàng.
+- **Citation recall** — bằng 1 nếu có ít nhất một citation đúng (đây là cách
+  cài đặt hiện tại; không yêu cầu phủ hết mọi Điều vàng).
+- **Citation F1** — trung bình điều hoà của hai giá trị trên.
+
+### Câu trả lời
+
+- **contains_rate** — tỷ lệ cụm `answer_contains` xuất hiện trong câu trả lời.
+- **all_rate** — tỷ lệ câu trả lời chứa **đủ** mọi cụm vàng.
+- So khớp không phân biệt dấu và khoảng trắng để tránh lỗi Unicode.
+
+### Từ chối và độ trễ
+
+- **answer_rate** — tỷ lệ câu có đáp án được trả lời (`evidence_sufficient`).
+- **refusal_accuracy** — tỷ lệ câu ngoài miền bị từ chối đúng.
+- **latency** — thời gian xử lý mỗi câu (ms), báo mean/p50/p95.
+
+## 3. Cấu hình đánh giá
+
+Chạy với cấu hình mặc định trong `legal_rag/config.py`:
+
+| Tham số | Giá trị |
+|---|---|
+| Corpus | 7 văn bản, 3.282 chunk, 697 parent |
+| Embedder | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384d) |
+| BM25 | `k1=1.5`, `b=0.75`, token `w:`/`f:`/`b:` |
+| `top_k_bm25` | 60 |
+| `top_k_dense` | 100 |
+| `top_k_fused` | 60 |
+| `top_k_final` | 6 |
+| Fusion | RRF, `k=60` |
+| Reranker | `heuristic` |
+| `min_confidence` | 0,60 |
+| `answer_max_sentences` | 4 (12 khi câu hỏi liệt kê) |
+| LLM | Không dùng (`extractive`) |
+
+Chạy lại:
+
+```powershell
+cd E:\Ai_Project
+& $PY -m legal_rag eval
+```
+
+hoặc:
+
+```powershell
+& $PY -c "from legal_rag.config import default_settings; from legal_rag.eval import Evaluator; s=default_settings(); Evaluator(s).run(s.eval_dir/'questions.jsonl', k=10)"
+```
+
+Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
+`data/eval/results.md` (bảng tóm tắt).
+
+## 4. Kết quả hiện tại
+
+`k = 10`, 30 câu, đo trên máy CPU (Windows 11, Python 3.14):
+
+| Nhóm | Thước đo | Giá trị |
+|---|---|---:|
+| Truy hồi | Recall@10 | **0,9600** |
+| Truy hồi | Full recall@10 | **0,9600** |
+| Truy hồi | MRR@10 | **0,9333** |
+| Truy hồi | nDCG@10 | **0,9400** |
+| Truy hồi | Hit@1 | **0,9200** |
+| Trích dẫn | Precision | **0,9200** |
+| Trích dẫn | Recall | **0,9200** |
+| Trích dẫn | F1 | **0,9200** |
+| Câu trả lời | contains_rate | **0,9600** |
+| Câu trả lời | all_rate | **0,9600** |
+| Từ chối | answer_rate (câu có đáp án) | **1,0000** |
+| Từ chối | refusal_accuracy (câu ngoài miền) | **1,0000** (5/5) |
+| Độ trễ | mean | **98,5 ms** |
+| Độ trễ | p50 / p95 | **74,5 / 113,8 ms** |
+
+Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
+ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.
+
+### Theo nhóm
+
+| Nhóm | n | Hit@1 | Recall@10 | Citation P | Answer rate |
+|---|---:|---:|---:|---:|---:|
+| Lao động | 7 | 1,00 | 1,00 | 1,00 | 1,00 |
+| Hôn nhân và gia đình | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
+| Căn cước | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
+| Đất đai | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
+| Nhà ở | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
+| Bảo hiểm xã hội | 3 | 0,67 | 0,67 | 0,67 | 1,00 |
+| Doanh nghiệp | 3 | 0,67 | 1,00 | 0,67 | 1,00 |
+| Ngoài miền | 5 | — | — | — | từ chối đúng 5/5 |
+
+Hai nhóm có lỗi chính là hai câu được phân tích dưới đây.
+
+## 5. Phân tích lỗi
+
+### q20 — Điều 64 không nằm trong top-10
+
+- Câu hỏi: “Người lao động tham gia bảo hiểm xã hội bắt buộc cần có thời gian
+  đóng bao nhiêu năm để được hưởng lương hưu?”
+- Vàng: `luat-bao-hiem-xa-hoi-2024` — Điều 64.
+- Hệ thống trả lời: trích Điều 70 (“Hưởng bảo hiểm xã hội một lần”), trong đó có
+  cụm “chưa đủ 20 năm” và “15 năm”, nên câu trả lời vẫn chứa thông tin số nhưng
+  **sai Điều**.
+
+Nguyên nhân:
+
+- Điều 70 chứa nhiều từ khoá trùng câu hỏi (“thời gian đóng”, “năm”, “hưởng”,
+  “bảo hiểm xã hội”) và các con số 15/20 năm, nên BM25 và dense đều xếp cao.
+- Tiêu đề Điều 64 có thể là “Điều kiện hưởng lương hưu” nhưng tín hiệu tiêu đề
+  chưa đủ mạnh so với độ phủ nội dung của Điều 70.
+
+Hướng cải thiện: tăng trọng số khớp **tiêu đề Điều** khi câu hỏi có ý định điều
+kiện; thêm bước xếp hạng theo Article (gom toàn bộ khoản trước khi chọn top-k);
+hoặc dùng cross-encoder để phân biệt “điều kiện hưởng” với “hưởng một lần”.
+
+### q25 — Điều 47 bị Điều 204 lấn
+
+- Câu hỏi: “Thành viên công ty trách nhiệm hữu hạn hai thành viên trở lên phải
+  góp vốn trong thời hạn bao nhiêu ngày?”
+- Vàng: `luat-doanh-nghiep-2020` — Điều 47.
+- Hệ thống trích Điều 204 (“Chuyển đổi công ty cổ phần thành công ty TNHH hai
+  thành viên trở lên”), nơi có “thời hạn 10 ngày” và “góp vốn”.
+
+Nguyên nhân:
+
+- Cụm “công ty trách nhiệm hữu hạn hai thành viên trở lên” xuất hiện trong cả
+  hai tiêu đề; Điều 204 còn chứa “thời hạn … ngày” đúng loại câu hỏi.
+- Định ngữ số lượng (“hai”) không phân biệt được vì cả hai đều có “hai thành
+  viên”; cần tín hiệu ngữ nghĩa/mục đích (góp vốn thành lập vs chuyển đổi).
+
+Hướng cải thiện: thêm đặc trưng “động từ hành vi” (góp vốn thành lập, đăng ký
+thay đổi…), hard negative mining từ các Điều có tiêu đề gần giống, hoặc
+cross-encoder.
+
+## 6. Những gì **chưa** được đánh giá
+
+Để tránh hiểu nhầm về mức độ hoàn thiện:
+
+- **Chưa có ablation chính thức** cho từng thành phần (BM25-only, dense-only,
+  không rerank, không focus…). Các trọng số được chọn qua khảo sát thủ công
+  trong quá trình phát triển, không phải kết quả tối ưu hoá có kiểm soát.
+- **Chưa đánh giá chế độ LLM** (không có API key trong môi trường phát triển).
+- **Chưa đo** độ chính xác thực tế của câu trả lời do con người chấm (chỉ kiểm
+  tra chuỗi con).
+- **Chưa đo** trên câu hỏi đa ý, câu hỏi mơ hồ, câu hỏi cần tính toán, hoặc văn
+  bản ngoài 7 luật.
+- Chưa đo mức tiêu thụ bộ nhớ và throughput khi nhiều người dùng đồng thời.
+
+## 7. Cách thêm câu hỏi mới
+
+Thêm một dòng vào `data/eval/questions.jsonl`:
+
+```json
+{"id": "q26", "category": "dat-dai", "question": "...", "doc_id": "luat-dat-dai-2024", "gold_articles": ["123"], "answer_contains": ["..."], "answerable": true}
+```
+
+Nguyên tắc:
+
+- `gold_articles` phải là Điều thực sự chứa câu trả lời, không phải Điều chỉ
+  nhắc tới chủ đề.
+- `answer_contains` nên là cụm ngắn, ổn định (số liệu, thời hạn, điều kiện),
+  tránh câu dài dễ lệch do format.
+- Với câu ngoài miền, đặt `doc_id` rỗng, `gold_articles: []`,
+  `answer_contains: []`, `answerable: false`.
+- Giữ bộ câu hỏi **đóng băng** sau khi tinh chỉnh nếu muốn báo cáo test độc lập.
+
+## 8. Tham chiếu
+
+- Ch. 8, *Introduction to Information Retrieval* — Recall, MRR, nDCG, đánh giá
+  truy hồi.
+- Lewis et al. (2020), arXiv:2005.11401 — đánh giá RAG và tầm quan trọng của
+  provenance/trích dẫn.
+- Pham Tien et al. (2024), arXiv:2412.00657 — truy hồi văn bản pháp luật Việt
+  Nam, dữ liệu tổng hợp, hard negatives.

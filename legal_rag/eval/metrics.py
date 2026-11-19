@@ -1,0 +1,279 @@
+# -*- coding: utf-8 -*-
+"""Các thước đo đánh giá cho hệ thống Legal-RAG.
+
+Bộ thước đo bám theo Chương 8 (*Evaluation in Information Retrieval*) của
+*Introduction to Information Retrieval* (Manning, Raghavan, Schütze):
+
+* Recall@k — tỷ lệ câu hỏi có ít nhất một Điều đúng trong top-k;
+* MRR@k — nghịch đảo thứ hạng của Điều đúng đầu tiên;
+* nDCG@k — chuẩn hoá theo vị trí, phù hợp khi một câu hỏi có nhiều Điều đúng;
+* Hit@1 — độ chính xác của kết quả đứng đầu.
+
+Ngoài ra hệ thống đo chất lượng câu trả lời và trích dẫn (precision/recall) và
+khả năng từ chối khi câu hỏi nằm ngoài ngữ liệu.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Iterable
+
+from ..text.tokenizer import fold_diacritics
+
+ArticleKey = tuple[str, str]
+
+
+def article_key(doc_id: str, article_no: str) -> ArticleKey:
+    return (doc_id or "", str(article_no or "").strip().lower())
+
+
+def _dedup(keys: Iterable[ArticleKey]) -> list[ArticleKey]:
+    seen: set[ArticleKey] = set()
+    out: list[ArticleKey] = []
+    for key in keys:
+        if key in seen or not key[1]:
+            continue
+        seen.add(key)
+        out.append(key)
+    return out
+
+
+def recall_at_k(ranked: list[ArticleKey], gold: set[ArticleKey], k: int) -> float:
+    """Recall nhị phân theo Điều: 1 nếu có ít nhất một Điều đúng trong top-k."""
+    if not gold:
+        return 0.0
+    top = set(_dedup(ranked)[:k])
+    return 1.0 if top & gold else 0.0
+
+
+def full_recall_at_k(ranked: list[ArticleKey], gold: set[ArticleKey], k: int) -> float:
+    """Recall đầy đủ: tỷ lệ các Điều đúng được tìm thấy trong top-k."""
+    if not gold:
+        return 0.0
+    top = set(_dedup(ranked)[:k])
+    return len(top & gold) / len(gold)
+
+
+def reciprocal_rank(ranked: list[ArticleKey], gold: set[ArticleKey], k: int) -> float:
+    if not gold:
+        return 0.0
+    for i, key in enumerate(_dedup(ranked)[:k], start=1):
+        if key in gold:
+            return 1.0 / i
+    return 0.0
+
+
+def ndcg_at_k(ranked: list[ArticleKey], gold: set[ArticleKey], k: int) -> float:
+    """nDCG với gain nhị phân và chiết khấu log2 theo vị trí."""
+    if not gold:
+        return 0.0
+    dcg = 0.0
+    for i, key in enumerate(_dedup(ranked)[:k], start=1):
+        if key in gold:
+            dcg += 1.0 / math.log2(i + 1)
+    ideal_hits = min(len(gold), k)
+    idcg = sum(1.0 / math.log2(i + 1) for i in range(1, ideal_hits + 1))
+    return min(1.0, dcg / idcg) if idcg else 0.0
+
+
+def hit_at_1(ranked: list[ArticleKey], gold: set[ArticleKey]) -> float:
+    deduped = _dedup(ranked)
+    return 1.0 if deduped and deduped[0] in gold else 0.0
+
+
+def citation_scores(
+    citations: list[ArticleKey], gold: set[ArticleKey]
+) -> tuple[float, float, float]:
+    """Trả về (precision, recall, F1) của danh sách trích dẫn."""
+    if not citations:
+        return 0.0, 0.0, 0.0
+    correct = sum(1 for c in citations if c in gold)
+    precision = correct / len(citations)
+    recall = 1.0 if correct else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return precision, recall, f1
+
+
+def normalize_for_match(text: str) -> str:
+    text = fold_diacritics((text or "").lower())
+    text = text.replace("đ", "d")
+    return " ".join(text.split())
+
+
+def contains_snippets(answer: str, snippets: list[str]) -> tuple[bool, float]:
+    """Kiểm tra câu trả lời có chứa các cụm thông tin vàng hay không.
+
+    Trả về ``(đủ tất cả, tỷ lệ cụm xuất hiện)``. So khớp không phân biệt dấu
+    để tránh đánh trượt vì khác biệt Unicode.
+    """
+    if not snippets:
+        return True, 1.0
+    haystack = normalize_for_match(answer)
+    hits = [normalize_for_match(s) for s in snippets]
+    found = sum(1 for s in hits if s and s in haystack)
+    return found == len(hits), found / len(hits)
+
+
+@dataclass
+class QuestionResult:
+    id: str
+    question: str
+    category: str = ""
+    answerable: bool = True
+    gold_articles: list[str] = field(default_factory=list)
+    doc_id: str = ""
+    retrieved: list[dict] = field(default_factory=list)
+    citations: list[dict] = field(default_factory=list)
+    answer: str = ""
+    confidence: float = 0.0
+    evidence_sufficient: bool = False
+    latency_ms: float = 0.0
+    metrics: dict[str, float] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "question": self.question,
+            "category": self.category,
+            "answerable": self.answerable,
+            "doc_id": self.doc_id,
+            "gold_articles": self.gold_articles,
+            "retrieved": self.retrieved,
+            "citations": self.citations,
+            "answer": self.answer,
+            "confidence": round(float(self.confidence), 4),
+            "evidence_sufficient": self.evidence_sufficient,
+            "latency_ms": round(float(self.latency_ms), 2),
+            "metrics": {k: round(float(v), 4) for k, v in self.metrics.items()},
+            "warnings": self.warnings,
+        }
+
+
+def percentile(values: list[float], q: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * q))))
+    return ordered[idx]
+
+
+def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
+    """Tổng hợp kết quả thành báo cáo JSON có thể ghi ra đĩa."""
+    answerable = [r for r in results if r.answerable]
+    unanswerable = [r for r in results if not r.answerable]
+
+    def mean(key: str, rows: list[QuestionResult]) -> float:
+        vals = [r.metrics.get(key, 0.0) for r in rows]
+        return sum(vals) / len(vals) if vals else 0.0
+
+    latencies = [r.latency_ms for r in results]
+    report = {
+        "k": k,
+        "n_questions": len(results),
+        "n_answerable": len(answerable),
+        "n_unanswerable": len(unanswerable),
+        "retrieval": {
+            f"recall@{k}": round(mean(f"recall@{k}", answerable), 4),
+            f"full_recall@{k}": round(mean(f"full_recall@{k}", answerable), 4),
+            f"mrr@{k}": round(mean(f"mrr@{k}", answerable), 4),
+            f"ndcg@{k}": round(mean(f"ndcg@{k}", answerable), 4),
+            "hit@1": round(mean("hit@1", answerable), 4),
+        },
+        "citations": {
+            "precision": round(mean("citation_precision", answerable), 4),
+            "recall": round(mean("citation_recall", answerable), 4),
+            "f1": round(mean("citation_f1", answerable), 4),
+        },
+        "answers": {
+            "contains_rate": round(mean("contains_rate", answerable), 4),
+            "all_rate": round(mean("contains_all", answerable), 4),
+        },
+        "refusal": {
+            "answer_rate": round(
+                sum(1 for r in answerable if r.evidence_sufficient) / len(answerable), 4
+            )
+            if answerable
+            else 0.0,
+            "refusal_accuracy": round(
+                sum(1 for r in unanswerable if not r.evidence_sufficient)
+                / len(unanswerable),
+                4,
+            )
+            if unanswerable
+            else 0.0,
+            "correct_refusals": sum(
+                1 for r in unanswerable if not r.evidence_sufficient
+            ),
+        },
+        "latency_ms": {
+            "mean": round(sum(latencies) / len(latencies), 2) if latencies else 0.0,
+            "p50": round(percentile(latencies, 0.50), 2),
+            "p95": round(percentile(latencies, 0.95), 2),
+        },
+        "per_question": [r.to_dict() for r in results],
+    }
+    return report
+
+
+def to_markdown(report: dict) -> str:
+    """Sinh bảng Markdown ngắn gọn từ báo cáo tổng hợp."""
+    k = report["k"]
+    ret = report["retrieval"]
+    cit = report["citations"]
+    ans = report["answers"]
+    ref = report["refusal"]
+    lat = report["latency_ms"]
+    lines = [
+        "# Kết quả đánh giá Legal-RAG",
+        "",
+        f"- Số câu hỏi: **{report['n_questions']}** "
+        f"({report['n_answerable']} trả lời được, {report['n_unanswerable']} ngoài miền)",
+        f"- Chỉ mục: top-k = **{k}**",
+        "",
+        "## Truy hồi",
+        "",
+        "| Thước đo | Giá trị |",
+        "|---|---:|",
+        f"| Recall@{k} | {ret[f'recall@{k}']:.4f} |",
+        f"| Full recall@{k} | {ret[f'full_recall@{k}']:.4f} |",
+        f"| MRR@{k} | {ret[f'mrr@{k}']:.4f} |",
+        f"| nDCG@{k} | {ret[f'ndcg@{k}']:.4f} |",
+        f"| Hit@1 | {ret['hit@1']:.4f} |",
+        "",
+        "## Trích dẫn và câu trả lời",
+        "",
+        "| Thước đo | Giá trị |",
+        "|---|---:|",
+        f"| Citation precision | {cit['precision']:.4f} |",
+        f"| Citation recall | {cit['recall']:.4f} |",
+        f"| Citation F1 | {cit['f1']:.4f} |",
+        f"| Tỷ lệ chứa thông tin vàng | {ans['contains_rate']:.4f} |",
+        f"| Tỷ lệ chứa đủ thông tin vàng | {ans['all_rate']:.4f} |",
+        "",
+        "## Từ chối và độ trễ",
+        "",
+        "| Thước đo | Giá trị |",
+        "|---|---:|",
+        f"| Tỷ lệ trả lời câu hỏi có đáp án | {ref['answer_rate']:.4f} |",
+        f"| Độ chính xác từ chối câu ngoài miền | {ref['refusal_accuracy']:.4f} |",
+        f"| Số câu ngoài miền từ chối đúng | {ref['correct_refusals']} |",
+        f"| Độ trễ trung bình (ms) | {lat['mean']:.1f} |",
+        f"| Độ trễ p50 / p95 (ms) | {lat['p50']:.1f} / {lat['p95']:.1f} |",
+        "",
+        "## Chi tiết theo câu hỏi",
+        "",
+        f"| ID | Loại | Đúng Điều@1 | Recall@{k} | MRR | Trích dẫn P | Đủ tin cậy |",
+        "|---|---|:---:|---:|---:|---:|:---:|",
+    ]
+    for row in report["per_question"]:
+        m = row["metrics"]
+        mark = "—" if not row["answerable"] else ("✓" if m.get("hit@1") else "✗")
+        lines.append(
+            f"| {row['id']} | {row['category']} | {mark} | "
+            f"{m.get(f'recall@{k}', 0):.2f} | {m.get(f'mrr@{k}', 0):.2f} | "
+            f"{m.get('citation_precision', 0):.2f} | "
+            f"{'✓' if row['evidence_sufficient'] else '✗'} |"
+        )
+    return "\n".join(lines) + "\n"

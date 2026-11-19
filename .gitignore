@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Môi trường & bí mật
+.env
+
+# Sinh dữ liệu / mô hình
+models/
+data/synthetic/
+data/eval/results.json
+data/eval/results.md
+*.log
+
+# Dữ liệu huấn luyện ngoài corpus — quá lớn cho GitHub thường (>100 MB/tệp).
+# Giữ trên máy, không đưa vào Git; dùng Git LFS hoặc nơi lưu trữ riêng nếu cần.
+data/raw/parquet/
+*.parquet
+
+# Hệ điều hành
+Thumbs.db
+.DS_Store

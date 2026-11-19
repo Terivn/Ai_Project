@@ -1,0 +1,9 @@
+{
+  "n_chunks": 3281,
+  "n_docs": 7,
+  "n_parents": 697,
+  "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "doc2query": false,
+  "avgdl": 506.183,
+  "vocab": 31059
+}

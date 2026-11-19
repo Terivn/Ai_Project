@@ -1,0 +1,30 @@
+# Legal-RAG — phụ thuộc Python (đã kiểm thử trên Python 3.14 / Windows 11)
+#
+# Cài:  pip install -r requirements.txt
+#
+# Ghi chú:
+# - torch/sentence-transformers là tuỳ chọn về mặt chức năng (hệ thống có
+#   fallback HashingEmbedder), nhưng cần để dùng embedder neural mặc định.
+# - Nếu chỉ muốn chạy offline nhẹ/CI, có thể bỏ torch + sentence-transformers
+#   và đặt LEGAL_RAG_EMBEDDER=hashing.
+
+numpy>=1.26,<3
+requests>=2.31,<3
+
+# Embedding neural (tuỳ chọn nhưng khuyến nghị)
+torch>=2.2
+sentence-transformers>=3.0,<6
+
+# API + giao diện
+fastapi>=0.110,<1
+uvicorn>=0.27,<1
+
+# Đọc PDF
+pypdf>=4.0,<7
+
+# Kiểm thử
+pytest>=8,<10
+httpx>=0.27,<1
+
+# Tùy chọn khi dùng script prepare_corpus với PDF gốc:
+# pymupdf>=1.24

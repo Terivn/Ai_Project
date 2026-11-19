@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Legal-RAG · Hỏi đáp pháp luật Việt Nam</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #ffffff;
+    --ink: #16213c;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --brand: #1d4ed8;
+    --brand-soft: #e8efff;
+    --ok: #047857;
+    --warn: #b45309;
+    --err: #b91c1c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, #eef3fb 0%, #f8fafc 260px, #f8fafc 100%);
+    min-height: 100vh;
+  }
+  header.hero {
+    background: radial-gradient(1200px 400px at 10% -20%, #1e40af 0%, #0f172a 55%);
+    color: #fff;
+    padding: 34px 22px 46px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(22px, 3.2vw, 32px); letter-spacing: -0.02em; }
+  .hero p { margin: 0; color: #c7d2fe; max-width: 720px; line-height: 1.55; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .badge {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+  }
+  main { max-width: 1040px; margin: -26px auto 60px; padding: 0 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: 0 12px 30px -18px rgba(15, 23, 42, .45);
+    padding: 20px;
+  }
+  .ask-row { display: flex; flex-direction: column; gap: 12px; }
+  textarea {
+    width: 100%; min-height: 82px; resize: vertical; padding: 14px 16px;
+    border: 1px solid var(--line); border-radius: 12px; font: inherit; color: var(--ink);
+    background: #fbfdff; line-height: 1.5;
+  }
+  textarea:focus, select:focus, button:focus-visible {
+    outline: 2px solid var(--brand); outline-offset: 2px;
+  }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  select {
+    padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #fff; font: inherit; color: var(--ink); max-width: 320px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; padding: 10px 18px;
+    border: 1px solid transparent; transition: transform .04s ease, background .15s ease;
+  }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--brand); color: #fff; font-weight: 600; }
+  button.primary:disabled { opacity: .55; cursor: progress; }
+  button.ghost { background: #fff; border-color: var(--line); color: var(--ink); }
+  .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .chip {
+    font-size: 13px; padding: 7px 12px; border-radius: 999px;
+    background: var(--brand-soft); color: #1e3a8a; border: 1px solid #cddcff;
+    cursor: pointer; text-align: left;
+  }
+  .chip:hover { background: #dbe7ff; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0 0; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--ok); border-color: #a7f3d0; background: #ecfdf5; }
+  .pill.warn { color: var(--warn); border-color: #fde68a; background: #fffbeb; }
+  .pill.err { color: var(--err); border-color: #fecaca; background: #fef2f2; }
+  section.result { margin-top: 20px; display: none; }
+  section.result.visible { display: block; }
+  .answer {
+    white-space: pre-wrap; line-height: 1.62; font-size: 15.5px;
+    border-left: 4px solid var(--brand); padding: 4px 0 4px 16px; margin: 14px 0 0;
+  }
+  .citations { margin-top: 18px; display: grid; gap: 10px; }
+  .citation {
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fbfdff;
+  }
+  .citation .head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .citation .src { font-weight: 600; }
+  .citation .quote { color: var(--muted); font-size: 13.5px; margin-top: 6px; line-height: 1.5; }
+  .citation a { color: var(--brand); font-size: 12.5px; text-decoration: none; }
+  .tabs { display: flex; gap: 6px; margin-top: 22px; border-bottom: 1px solid var(--line); }
+  .tab {
+    padding: 9px 14px; border: none; background: none; color: var(--muted);
+    border-bottom: 2px solid transparent; border-radius: 0; font-weight: 600;
+  }
+  .tab.active { color: var(--brand); border-bottom-color: var(--brand); }
+  .hits { display: grid; gap: 10px; margin-top: 14px; }
+  .hit { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .hit .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .hit .score { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12.5px; }
+  .hit .body { color: #334155; font-size: 13.5px; margin-top: 8px; line-height: 1.55; }
+  .empty { color: var(--muted); padding: 14px 2px; }
+  .warnings { margin-top: 12px; color: var(--warn); font-size: 13px; display: grid; gap: 4px; }
+  .errbox { color: var(--err); background: #fef2f2; border: 1px solid #fecaca; padding: 12px 14px; border-radius: 12px; }
+  footer { max-width: 1040px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .skeleton { color: var(--muted); font-size: 14px; }
+  @media (max-width: 620px) {
+    .card { padding: 15px; }
+    .controls button { flex: 1 1 auto; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Hỏi đáp văn bản pháp luật Việt Nam</h1>
+    <p>
+      Hệ thống truy hồi lai BM25 + embedding đa ngữ trên 7 văn bản luật, trả lời
+      kèm trích dẫn tới đúng Điều. Chạy hoàn toàn offline ở chế độ trích xuất,
+      hoặc dùng LLM nếu cấu hình API key.
+    </p>
+    <div class="badges">
+      <span class="badge">Retrieval-Augmented Generation</span>
+      <span class="badge">BM25 + Dense + RRF</span>
+      <span class="badge">Trích dẫn theo Điều</span>
+      <span class="badge" id="healthBadge">Đang kiểm tra chỉ mục…</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="ask-row">
+      <label for="question" style="font-weight:600">Câu hỏi của bạn</label>
+      <textarea id="question" placeholder="Ví dụ: Người lao động làm việc đủ 12 tháng được nghỉ hằng năm bao nhiêu ngày?"></textarea>
+      <div class="controls">
+        <select id="docFilter" aria-label="Giới hạn theo văn bản">
+          <option value="">Tất cả văn bản</option>
+        </select>
+        <select id="method" aria-label="Phương thức truy hồi">
+          <option value="hybrid">Lai (BM25 + dense)</option>
+          <option value="bm25">Chỉ BM25</option>
+          <option value="dense">Chỉ dense</option>
+        </select>
+        <button class="primary" id="askBtn">Hỏi đáp</button>
+        <button class="ghost" id="searchBtn">Tìm đoạn văn</button>
+      </div>
+      <div class="examples" id="examples"></div>
+    </div>
+  </div>
+
+  <section class="result card" id="result">
+    <div class="meta" id="resultMeta"></div>
+    <div id="resultBody"></div>
+    <div class="warnings" id="warnings"></div>
+    <div class="tabs" id="tabs" hidden>
+      <button class="tab active" data-tab="answer">Câu trả lời &amp; trích dẫn</button>
+      <button class="tab" data-tab="hits">Đoạn văn truy hồi</button>
+    </div>
+    <div id="answerPane"></div>
+    <div id="hitsPane" hidden></div>
+  </section>
+</main>
+
+<footer>
+  Legal-RAG · thiết kế theo arXiv:2005.11401 (RAG), Stanford IR book (BM25, đánh giá)
+  và arXiv:2412.00657 (truy hồi pháp luật tiếng Việt với dữ liệu tổng hợp).
+  Câu trả lời tự động chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.
+</footer>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+const api = {
+  async get(path) {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+    return res.json();
+  },
+  async post(path, body) {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || res.statusText);
+    return data;
+  },
+};
+
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function confidencePill(conf, ok) {
+  const cls = ok ? "ok" : conf >= 0.4 ? "warn" : "err";
+  const label = ok ? "đủ căn cứ" : "chưa đủ căn cứ";
+  return `<span class="pill ${cls}">Độ tin cậy ${(conf * 100).toFixed(0)}% · ${label}</span>`;
+}
+
+function renderAnswer(data) {
+  const meta = [];
+  meta.push(confidencePill(data.confidence, data.evidence_sufficient));
+  meta.push(`<span class="pill">${esc(data.mode)}</span>`);
+  meta.push(`<span class="pill">${data.latency_ms.toFixed(0)} ms</span>`);
+  const t = data.retrieval || {};
+  if (t.candidates_bm25 || t.candidates_dense) {
+    meta.push(`<span class="pill">BM25 ${t.candidates_bm25} · dense ${t.candidates_dense}</span>`);
+  }
+  $("#resultMeta").innerHTML = meta.join("");
+
+  const parts = [`<div class="answer">${esc(data.answer)}</div>`];
+  if (data.citations && data.citations.length) {
+    const items = data.citations.map((c) => `
+      <div class="citation">
+        <div class="head">
+          <span class="src">[${c.index}] ${esc(c.label)}</span>
+          ${c.source_url ? `<a href="${esc(c.source_url)}" target="_blank" rel="noopener">nguồn</a>` : ""}
+        </div>
+        <div class="quote">${esc(c.quote)}</div>
+      </div>`).join("");
+    parts.push(`<div class="citations">${items}</div>`);
+  }
+  $("#answerPane").innerHTML = parts.join("");
+  $("#warnings").innerHTML = (data.warnings || []).map((w) => `<div>! ${esc(w)}</div>`).join("");
+}
+
+function renderHits(hits) {
+  if (!hits || !hits.length) {
+    $("#hitsPane").innerHTML = `<div class="empty">Không có đoạn văn nào.</div>`;
+    return;
+  }
+  $("#hitsPane").innerHTML = `<div class="hits">${hits.map((h, i) => `
+    <div class="hit">
+      <div class="top">
+        <strong>#${i + 1} · Điều ${esc(h.article_no)}. ${esc(h.article_title)}</strong>
+        <span class="score">${Number(h.score).toFixed(3)} · ${esc(h.doc_title)}</span>
+      </div>
+      <div class="body">${esc((h.text || "").slice(0, 460))}${(h.text || "").length > 460 ? "…" : ""}</div>
+    </div>`).join("")}</div>`;
+}
+
+function showError(err) {
+  $("#result").classList.add("visible");
+  $("#resultMeta").innerHTML = "";
+  $("#resultBody").innerHTML = `<div class="errbox">${esc(err.message || err)}</div>`;
+  $("#answerPane").innerHTML = "";
+  $("#hitsPane").innerHTML = "";
+  $("#warnings").innerHTML = "";
+  $("#tabs").hidden = true;
+}
+
+async function ask() {
+  const question = $("#question").value.trim();
+  if (!question) { $("#question").focus(); return; }
+  const docId = $("#docFilter").value;
+  $("#askBtn").disabled = true;
+  $("#askBtn").textContent = "Đang trả lời…";
+  try {
+    const data = await api.post("/ask", {
+      question,
+      method: $("#method").value,
+      doc_ids: docId ? [docId] : null,
+    });
+    $("#result").classList.add("visible");
+    renderAnswer(data);
+    renderHits(data.debug?.retrieved || []);
+    $("#tabs").hidden = false;
+  } catch (err) {
+    showError(err);
+  } finally {
+    $("#askBtn").disabled = false;
+    $("#askBtn").textContent = "Hỏi đáp";
+  }
+}
+
+async function search() {
+  const query = $("#question").value.trim();
+  if (!query) { $("#question").focus(); return; }
+  const docId = $("#docFilter").value;
+  $("#searchBtn").disabled = true;
+  try {
+    const params = new URLSearchParams({ q: query, top_k: "8", method: $("#method").value });
+    if (docId) params.append("doc_id", docId);
+    const data = await api.get(`/search?${params.toString()}`);
+    $("#result").classList.add("visible");
+    $("#resultMeta").innerHTML = `
+      <span class="pill">${data.results.length} đoạn</span>
+      <span class="pill">${data.trace.took_ms.toFixed(0)} ms</span>
+      <span class="pill">${esc(data.trace.reranked)}</span>`;
+    $("#resultBody").innerHTML = "";
+    $("#warnings").innerHTML = "";
+    $("#tabs").hidden = true;
+    $("#answerPane").innerHTML = "";
+    $("#hitsPane").hidden = false;
+    renderHits(data.results);
+  } catch (err) {
+    showError(err);
+  } finally {
+    $("#searchBtn").disabled = false;
+  }
+}
+
+async function boot() {
+  try {
+    const health = await api.get("/health");
+    const badge = $("#healthBadge");
+    if (health.index_ready) {
+      badge.textContent = `Chỉ mục sẵn sàng · ${health.documents} văn bản · ${health.chunks.toLocaleString("vi-VN")} chunk`;
+    } else {
+      badge.textContent = "Chưa có chỉ mục — chạy build-index";
+    }
+  } catch {
+    $("#healthBadge").textContent = "Không kết nối được API";
+  }
+
+  try {
+    const docs = await api.get("/documents");
+    const select = $("#docFilter");
+    docs.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.doc_id;
+      opt.textContent = `${d.title} (${d.articles} điều)`;
+      select.appendChild(opt);
+    });
+  } catch { /* bỏ qua */ }
+
+  try {
+    const examples = await api.get("/examples?limit=6");
+    $("#examples").innerHTML = examples
+      .map((q) => `<button class="chip" type="button">${esc(q)}</button>`)
+      .join("");
+    $("#examples").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      $("#question").value = chip.textContent;
+      ask();
+    });
+  } catch { /* bỏ qua */ }
+}
+
+$("#askBtn").addEventListener("click", ask);
+$("#searchBtn").addEventListener("click", search);
+$("#question").addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") ask();
+});
+$("#tabs").addEventListener("click", (e) => {
+  const tab = e.target.closest(".tab");
+  if (!tab) return;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+  tab.classList.add("active");
+  const showHits = tab.dataset.tab === "hits";
+  $("#answerPane").hidden = showHits;
+  $("#hitsPane").hidden = !showHits;
+});
+
+boot();
+</script>
+</body>
+</html>
