@@ -21,6 +21,7 @@ from .query import QueryAnalysis, analyze_query
 from .rerank import (
     CrossEncoderReranker,
     LateInteractionReranker,
+    article_title_signals,
     heuristic_rerank,
     mmr,
 )
@@ -208,21 +209,44 @@ class LegalIndex:
         }
 
     def lookup_article(
-        self, doc_id: str, article_no: str, limit: int = 4
+        self, doc_id: str, article_no: str, limit: int | None = None
     ) -> list[ScoredChunk]:
-        out: list[ScoredChunk] = []
-        for c in self.chunks:
-            if c.doc_id == doc_id and c.article_no == article_no:
-                out.append(
-                    ScoredChunk(
-                        chunk=c,
-                        score=1.0,
-                        source="lookup",
-                        components={"lookup": 1.0},
-                    )
+        """Trả về **toàn bộ** Điều, không chỉ chunk đầu tiên.
+
+        Ưu tiên bản ``parent`` (toàn văn Điều). Nếu chỉ mục không có parent,
+        trả tất cả chunk của Điều theo đúng thứ tự khoản/điểm.
+        """
+        article_chunks = [
+            c for c in self.chunks if c.doc_id == doc_id and c.article_no == article_no
+        ]
+        if not article_chunks:
+            return []
+        article_chunks.sort(key=lambda c: c.order)
+        parent = (
+            self.parents.get(article_chunks[0].parent_id)
+            if article_chunks[0].parent_id
+            else None
+        )
+        if parent is not None:
+            out = [
+                ScoredChunk(
+                    chunk=parent,
+                    score=1.0,
+                    source="lookup",
+                    components={"lookup": 1.0, "expanded": 1.0},
                 )
-        out.sort(key=lambda s: s.chunk.order)
-        return out[:limit]
+            ]
+        else:
+            out = [
+                ScoredChunk(
+                    chunk=c,
+                    score=1.0,
+                    source="lookup",
+                    components={"lookup": 1.0},
+                )
+                for c in article_chunks
+            ]
+        return out if limit is None else out[:limit]
 
     def search(
         self,
@@ -235,6 +259,7 @@ class LegalIndex:
         reranker: str | None = None,
         expand_parent: bool | None = None,
         use_query_expansion: bool | None = None,
+        _soft_filtered: bool = False,
     ) -> SearchResult:
         t0 = time.perf_counter()
         top_k = top_k or self.settings.top_k_final
@@ -318,9 +343,12 @@ class LegalIndex:
             fused = next(iter(rankings.values()))
 
         # Nếu lọc theo văn bản cho kết quả quá ít, thử lại không lọc (soft filter).
-        if allowed is not None and len(fused) < 3 and not doc_ids:
+        # Chỉ một lần: cờ ``_soft_filtered`` chặn đệ quy vô hạn.
+        # Không thử lại nếu người dùng chỉ định ``doc_ids`` hoặc tắt ``allow_soft_filter``.
+        if not _soft_filtered and self.settings.allow_soft_filter and allowed is not None and not doc_ids and len(fused) < 3:
             logger.info("Lọc theo văn bản '%s' quá ít kết quả, mở rộng tìm kiếm.", analysis.doc_hint)
-            return self.search(
+            logger.info("Lọc theo văn bản '%s' quá ít kết quả, mở rộng tìm kiếm.", analysis.doc_hint)
+            result = self.search(
                 question,
                 top_k=top_k,
                 doc_ids=None,
@@ -329,7 +357,10 @@ class LegalIndex:
                 reranker=reranker,
                 expand_parent=expand_parent,
                 use_query_expansion=use_query_expansion,
+                _soft_filtered=True,
             )
+            result.trace.soft_filtered = True
+            return result
 
         candidates: list[ScoredChunk] = []
         for doc_idx, fused_score in fused[: self.settings.top_k_fused]:
@@ -385,6 +416,29 @@ class LegalIndex:
         if self.settings.mmr_lambda > 0 and reranker != "heuristic":
             vecs = self._dense_vectors_by_id(ranked)
             ranked = mmr(ranked, vecs, lambda_=self.settings.mmr_lambda, top_k=self.settings.top_k_fused)
+
+        # --- Article-level ranking: gom theo Điều rồi xếp hạng lại.
+        if self.settings.article_ranking:
+            groups: dict[tuple[str, str], list[ScoredChunk]] = {}
+            for c in ranked:
+                key = (c.chunk.doc_id, c.chunk.article_no)
+                groups.setdefault(key, []).append(c)
+            if groups:
+                scored_articles: list[tuple[float, tuple[str, str], list[ScoredChunk]]] = []
+                for key, items in groups.items():
+                    items.sort(key=lambda x: -x.score)
+                    best = items[0]
+                    # Article score = best chunk score + 10% của tổng top-3.
+                    agg = best.score + 0.1 * sum(x.score for x in items[:3])
+                    # Bonus nếu expansion terms phủ tiêu đề Điều.
+                    signals = article_title_signals(analysis, best.chunk.article_title)
+                    agg += 0.15 * signals["expansion_cover"] + 0.10 * signals["condition_hit"]
+                    scored_articles.append((agg, key, items))
+                scored_articles.sort(reverse=True, key=lambda x: x[0])
+                ranked = []
+                for _, key, items in scored_articles:
+                    ranked.extend(items)
+                trace.article_ranking = True
 
         # --- Mở rộng lên toàn bộ Điều (small-to-big), khử trùng theo Điều.
         if expand_parent:

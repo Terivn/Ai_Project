@@ -173,3 +173,47 @@ def test_health_before_ask_still_works(tmp_path):
     assert client.get("/health").status_code == 200
     asked = client.post("/ask", json={"question": QUESTION, "top_k": 5})
     assert asked.status_code == 200
+
+
+def test_article_ranking_enriches_retrieval(tmp_path):
+    """Article-level ranking giúp Điều đúng xuất hiện sớm hơn."""
+    settings = _settings(tmp_path)
+    settings.article_ranking = True
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    answerer = RAGAnswerer(settings, index=index)
+    answer = answerer.ask(QUESTION)
+    assert answer.evidence_sufficient
+    assert "06 tháng" in answer.answer
+    assert answer.retrieval.article_ranking is True
+
+
+def test_article_lookup_returns_full_article(tmp_path):
+    """lookup_article trả toàn bộ parent, không chỉ chunk đầu."""
+    settings = _settings(tmp_path)
+    settings.article_ranking = True
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    doc_id = next(d.doc_id for d in index.docs if "Lao" in d.title)
+    doc = index.lookup_article(doc_id, "1")
+    assert len(doc) >= 1
+    chunk = doc[0].chunk
+    assert "06 tháng" in (chunk.raw_text or chunk.text)
+    assert "Điều 1" in (chunk.raw_text or chunk.text)
+
+
+def test_soft_filter_does_not_infinite_loop(tmp_path):
+    """Soft filter không đệ quy vô hạn."""
+    settings = _settings(tmp_path)
+    settings.allow_soft_filter = True
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    answerer = RAGAnswerer(settings, index=index)
+    answer = answerer.ask("Nghỉ thai sản bao lâu?", doc_ids=[])
+    assert answer is not None

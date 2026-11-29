@@ -66,7 +66,7 @@ class RAGAnswerer:
             doc_type=doc_type,
             method=method,
             reranker=reranker,
-            expand_parent=expand_parent,
+            expand_parent=expand_parent if expand_parent is not None else self.settings.expand_parent or self.settings.article_ranking,
         )
         chunks = result.chunks
         trace = result.trace

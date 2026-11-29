@@ -67,6 +67,8 @@ class Settings:
     cross_encoder_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     mmr_lambda: float = 0.0
     expand_parent: bool = False
+    article_ranking: bool = True
+    allow_soft_filter: bool = True
     max_context_chars: int = 9000
     query_expansion: bool = True
 
