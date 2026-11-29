@@ -14,8 +14,11 @@
     --brand: #1d4ed8;
     --brand-soft: #e8efff;
     --ok: #047857;
+    --ok-bg: #ecfdf5;
     --warn: #b45309;
+    --warn-bg: #fffbeb;
     --err: #b91c1c;
+    --err-bg: #fef2f2;
     --radius: 14px;
   }
   * { box-sizing: border-box; }
@@ -76,14 +79,27 @@
   .chip:hover { background: #dbe7ff; }
   .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0 0; }
   .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-  .pill.ok { color: var(--ok); border-color: #a7f3d0; background: #ecfdf5; }
-  .pill.warn { color: var(--warn); border-color: #fde68a; background: #fffbeb; }
-  .pill.err { color: var(--err); border-color: #fecaca; background: #fef2f2; }
+  .pill.ok { color: var(--ok); border-color: #a7f3d0; background: var(--ok-bg); }
+  .pill.warn { color: var(--warn); border-color: #fde68a; background: var(--warn-bg); }
+  .pill.err { color: var(--err); border-color: #fecaca; background: var(--err-bg); }
+  /* Mode badges */
+  .mode-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 600;
+  }
+  .mode-extractive { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+  .mode-llm { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+  .mode-fallback { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .mode-article { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
   section.result { margin-top: 20px; display: none; }
   section.result.visible { display: block; }
   .answer {
     white-space: pre-wrap; line-height: 1.62; font-size: 15.5px;
     border-left: 4px solid var(--brand); padding: 4px 0 4px 16px; margin: 14px 0 0;
+  }
+  .answer.refusal {
+    border-left-color: var(--warn); color: var(--warn);
+    background: var(--warn-bg); padding: 14px 16px; border-radius: 12px; border-left-width: 4px;
   }
   .citations { margin-top: 18px; display: grid; gap: 10px; }
   .citation {
@@ -106,9 +122,28 @@
   .hit .body { color: #334155; font-size: 13.5px; margin-top: 8px; line-height: 1.55; }
   .empty { color: var(--muted); padding: 14px 2px; }
   .warnings { margin-top: 12px; color: var(--warn); font-size: 13px; display: grid; gap: 4px; }
-  .errbox { color: var(--err); background: #fef2f2; border: 1px solid #fecaca; padding: 12px 14px; border-radius: 12px; }
+  .warnings .warn-item { background: var(--warn-bg); border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; }
+  .errbox { color: var(--err); background: var(--err-bg); border: 1px solid #fecaca; padding: 12px 14px; border-radius: 12px; }
   footer { max-width: 1040px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
   .skeleton { color: var(--muted); font-size: 14px; }
+  /* Confidence bar */
+  .conf-bar-wrap { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .conf-bar {
+    flex: 1; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden;
+  }
+  .conf-bar-fill {
+    height: 100%; border-radius: 999px; transition: width .3s ease;
+  }
+  .conf-bar-fill.high { background: var(--ok); }
+  .conf-bar-fill.medium { background: var(--warn); }
+  .conf-bar-fill.low { background: var(--err); }
+  .offline-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; padding: 5px 12px; border-radius: 999px;
+    background: #f1f5f9; color: var(--muted); border: 1px solid var(--line); cursor: pointer; user-select: none;
+  }
+  .offline-toggle.active { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+  .offline-toggle input { display: none; }
   @media (max-width: 620px) {
     .card { padding: 15px; }
     .controls button { flex: 1 1 auto; }
@@ -136,7 +171,13 @@
 <main>
   <div class="card">
     <div class="ask-row">
-      <label for="question" style="font-weight:600">Câu hỏi của bạn</label>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <label for="question" style="font-weight:600">Câu hỏi của bạn</label>
+        <label class="offline-toggle" id="offlineToggle">
+          <input type="checkbox" id="offlineCheck" />
+          <span>🔒 Chế độ offline</span>
+        </label>
+      </div>
       <textarea id="question" placeholder="Ví dụ: Người lao động làm việc đủ 12 tháng được nghỉ hằng năm bao nhiêu ngày?"></textarea>
       <div class="controls">
         <select id="docFilter" aria-label="Giới hạn theo văn bản">
@@ -199,37 +240,70 @@ function esc(text) {
   }[c]));
 }
 
-function confidencePill(conf, ok) {
-  const cls = ok ? "ok" : conf >= 0.4 ? "warn" : "err";
-  const label = ok ? "đủ căn cứ" : "chưa đủ căn cứ";
-  return `<span class="pill ${cls}">Độ tin cậy ${(conf * 100).toFixed(0)}% · ${label}</span>`;
+function modeBadge(mode, isFallback) {
+  if (isFallback) return '<span class="mode-badge mode-fallback">⚠️ Fallback (extractive)</span>';
+  if (mode === "extractive") return '<span class="mode-badge mode-extractive">🔍 Trích xuất</span>';
+  if (mode === "article-lookup") return '<span class="mode-badge mode-article">📖 Tra cứu Điều</span>';
+  if (mode && mode.startsWith("llm:")) return '<span class="mode-badge mode-llm">🧠 LLM</span>';
+  return `<span class="pill">${esc(mode)}</span>`;
+}
+
+function confidenceBar(conf) {
+  const cls = conf >= 0.7 ? "high" : conf >= 0.4 ? "medium" : "low";
+  return `<div class="conf-bar-wrap">
+    <span style="font-size:13px;font-weight:600;min-width:44px;text-align:right">${(conf * 100).toFixed(0)}%</span>
+    <div class="conf-bar"><div class="conf-bar-fill ${cls}" style="width:${conf * 100}%"></div></div>
+  </div>`;
 }
 
 function renderAnswer(data) {
   const meta = [];
-  meta.push(confidencePill(data.confidence, data.evidence_sufficient));
-  meta.push(`<span class="pill">${esc(data.mode)}</span>`);
+  meta.push(modeBadge(data.mode, data.llm_fallback));
+  meta.push(confidenceBar(data.confidence));
   meta.push(`<span class="pill">${data.latency_ms.toFixed(0)} ms</span>`);
   const t = data.retrieval || {};
   if (t.candidates_bm25 || t.candidates_dense) {
     meta.push(`<span class="pill">BM25 ${t.candidates_bm25} · dense ${t.candidates_dense}</span>`);
   }
+  // evidence sufficient checkmark
+  if (data.evidence_sufficient) {
+    meta.push(`<span class="pill ok">✓ Đủ căn cứ</span>`);
+  } else {
+    meta.push(`<span class="pill err">✗ Không đủ căn cứ</span>`);
+  }
   $("#resultMeta").innerHTML = meta.join("");
 
-  const parts = [`<div class="answer">${esc(data.answer)}</div>`];
+  // Warnings first
+  const warns = data.warnings || [];
+  if (warns.length) {
+    $("#warnings").innerHTML = warns.map((w) => `<div class="warn-item">! ${esc(w)}</div>`).join("");
+  } else {
+    $("#warnings").innerHTML = "";
+  }
+
+  // Answer body
+  const isRefusal = !data.evidence_sufficient || /không đủ thông tin|không đủ căn cứ|chưa đủ/i.test(data.answer);
+  const parts = [];
+  if (isRefusal) {
+    parts.push(`<div class="answer refusal">${esc(data.answer)}</div>`);
+  } else {
+    parts.push(`<div class="answer">${esc(data.answer)}</div>`);
+  }
+
+  // Citations
   if (data.citations && data.citations.length) {
     const items = data.citations.map((c) => `
       <div class="citation">
         <div class="head">
           <span class="src">[${c.index}] ${esc(c.label)}</span>
-          ${c.source_url ? `<a href="${esc(c.source_url)}" target="_blank" rel="noopener">nguồn</a>` : ""}
+          ${c.source_url ? `<a href="${esc(c.source_url)}" target="_blank" rel="noopener">📄 nguồn</a>` : ""}
         </div>
         <div class="quote">${esc(c.quote)}</div>
       </div>`).join("");
     parts.push(`<div class="citations">${items}</div>`);
   }
+
   $("#answerPane").innerHTML = parts.join("");
-  $("#warnings").innerHTML = (data.warnings || []).map((w) => `<div>! ${esc(w)}</div>`).join("");
 }
 
 function renderHits(hits) {
@@ -250,10 +324,10 @@ function renderHits(hits) {
 function showError(err) {
   $("#result").classList.add("visible");
   $("#resultMeta").innerHTML = "";
+  $("#warnings").innerHTML = "";
   $("#resultBody").innerHTML = `<div class="errbox">${esc(err.message || err)}</div>`;
   $("#answerPane").innerHTML = "";
   $("#hitsPane").innerHTML = "";
-  $("#warnings").innerHTML = "";
   $("#tabs").hidden = true;
 }
 
@@ -261,17 +335,24 @@ async function ask() {
   const question = $("#question").value.trim();
   if (!question) { $("#question").focus(); return; }
   const docId = $("#docFilter").value;
+  const offline = $("#offlineCheck").checked;
   $("#askBtn").disabled = true;
   $("#askBtn").textContent = "Đang trả lời…";
   try {
-    const data = await api.post("/ask", {
+    let url = "/ask";
+    if (offline) url += "?offline=1";
+    const data = await api.post(url, {
       question,
       method: $("#method").value,
       doc_ids: docId ? [docId] : null,
     });
     $("#result").classList.add("visible");
     renderAnswer(data);
-    renderHits(data.debug?.retrieved || []);
+    if (data.debug && data.debug.retrieved) {
+      renderHits(data.debug.retrieved);
+    } else {
+      renderHits([]);
+    }
     $("#tabs").hidden = false;
   } catch (err) {
     showError(err);
@@ -295,7 +376,6 @@ async function search() {
       <span class="pill">${data.results.length} đoạn</span>
       <span class="pill">${data.trace.took_ms.toFixed(0)} ms</span>
       <span class="pill">${esc(data.trace.reranked)}</span>`;
-    $("#resultBody").innerHTML = "";
     $("#warnings").innerHTML = "";
     $("#tabs").hidden = true;
     $("#answerPane").innerHTML = "";
@@ -313,7 +393,8 @@ async function boot() {
     const health = await api.get("/health");
     const badge = $("#healthBadge");
     if (health.index_ready) {
-      badge.textContent = `Chỉ mục sẵn sàng · ${health.documents} văn bản · ${health.chunks.toLocaleString("vi-VN")} chunk`;
+      let modeLabel = health.mode === "extractive" ? "🔍 Ngoại tuyến" : "🧠 LLM sẵn sàng";
+      badge.textContent = `Chỉ mục sẵn sàng · ${health.documents} văn bản · ${health.chunks.toLocaleString("vi-VN")} chunk · ${modeLabel}`;
     } else {
       badge.textContent = "Chưa có chỉ mục — chạy build-index";
     }
@@ -344,6 +425,18 @@ async function boot() {
       ask();
     });
   } catch { /* bỏ qua */ }
+
+  // Offline toggle — show state on badge
+  const updateOfflineLabel = () => {
+    const toggle = $("#offlineToggle");
+    if ($("#offlineCheck").checked) {
+      toggle.classList.add("active");
+    } else {
+      toggle.classList.remove("active");
+    }
+  };
+  $("#offlineCheck").addEventListener("change", updateOfflineLabel);
+  updateOfflineLabel();
 }
 
 $("#askBtn").addEventListener("click", ask);

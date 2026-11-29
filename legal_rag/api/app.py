@@ -131,6 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "index_ready": ready,
             "llm_provider": settings.llm_provider,
             "embedder": settings.embedder,
+            "mode": settings.llm_provider,
         }
         if ready:
             try:
@@ -177,7 +178,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/examples")
     def examples(limit: int = Query(default=6, ge=1, le=20)) -> list[str]:
-        path = settings.eval_dir / "questions.jsonl"
+        path = settings.eval_dir / "demo_questions.jsonl"
+        if not path.exists():
+            path = settings.eval_dir / "questions.jsonl"
         if not path.exists():
             return []
         out: list[str] = []
@@ -194,9 +197,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return out
 
     @app.post("/ask")
-    def ask(req: AskRequest) -> dict:
+    def ask(req: AskRequest, offline: bool = Query(default=False)) -> dict:
         try:
-            answer = state.answerer.ask(
+            answerer = state.answerer
+            if offline:
+                orig_provider = answerer.settings.llm_provider
+                if orig_provider != "extractive":
+                    import copy
+                    overridden = copy.copy(answerer.settings)
+                    overridden.llm_provider = "extractive"
+                    from ..generate.answerer import RAGAnswerer
+                    answerer = RAGAnswerer(overridden, index=state.index)
+            answer = answerer.ask(
                 req.question,
                 top_k=req.top_k,
                 doc_ids=req.doc_ids,

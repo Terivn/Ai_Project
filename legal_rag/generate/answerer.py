@@ -144,6 +144,7 @@ class RAGAnswerer:
             )
 
         warnings: list[str] = []
+        llm_fallback = False
         if self.llm is not None:
             try:
                 context, used = build_context(focus, self.settings.max_context_chars)
@@ -187,8 +188,15 @@ class RAGAnswerer:
             except LLMError as exc:
                 logger.warning("LLM lỗi, chuyển sang extractive: %s", exc)
                 warnings.append(f"LLM không khả dụng ({exc}); đã dùng trích xuất offline.")
+                llm_fallback = True
 
         # --- Extractive offline
+        if self.llm is not None and not llm_fallback:
+            # LLM path succeeded; llm_fallback kept as False.
+            pass
+        else:
+            llm_fallback = True
+
         selected = extractive.select_sentences(
             question,
             focus,
@@ -215,6 +223,7 @@ class RAGAnswerer:
             confidence=confidence,
             evidence_sufficient=sufficient,
             mode="extractive",
+            llm_fallback=llm_fallback,
             retrieval=trace,
             latency_ms=(time.perf_counter() - t0) * 1000,
             warnings=warnings,
