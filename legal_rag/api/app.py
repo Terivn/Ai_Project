@@ -58,28 +58,42 @@ class _State:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self._lock = threading.Lock()
+        # RLock để một luồng có thể tái nhập khóa (ví dụ ``answerer`` cần
+        # ``index``). Dù vậy, ``answerer`` vẫn nạp index *trước* khi giữ khóa
+        # để không block các request khác trong lúc tải model/embedding.
+        self._lock = threading.RLock()
         self._index = None
         self._answerer = None
 
-    @property
-    def index(self):
+    def ensure_index(self):
+        """Nạp chỉ mục một lần, an toàn khi nhiều request đồng thời."""
         if self._index is None:
             with self._lock:
                 if self._index is None:
                     from ..index import LegalIndex
 
-                    self._index = LegalIndex.load(self.settings)
+                    try:
+                        self._index = LegalIndex.load(self.settings)
+                    except Exception as exc:
+                        logger.warning("Không nạp được chỉ mục: %s", exc)
+                        raise
         return self._index
+
+    @property
+    def index(self):
+        return self.ensure_index()
 
     @property
     def answerer(self):
         if self._answerer is None:
+            # Nạp index ngoài khóa answerer: tránh giữ khóa rồi gọi property
+            # ``index`` (nguyên nhân deadlock request ``/ask`` đầu tiên).
+            index = self.ensure_index()
             with self._lock:
                 if self._answerer is None:
                     from ..generate.answerer import RAGAnswerer
 
-                    self._answerer = RAGAnswerer(self.settings, index=self.index)
+                    self._answerer = RAGAnswerer(self.settings, index=index)
         return self._answerer
 
 
