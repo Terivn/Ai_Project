@@ -84,6 +84,8 @@ class Settings:
     # ---- API ----
     api_host: str = "127.0.0.1"
     api_port: int = 8000
+    cache_max_size: int = 100
+    rate_limit_per_minute: int = 60
 
     # ---- Tuỳ chọn thực nghiệm ----
     doc2query: bool = False
