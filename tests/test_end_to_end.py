@@ -4,6 +4,8 @@ Dùng ``HashingEmbedder`` thay cho mô hình neural để test nhanh, không c�
 mạng. Đây cũng chính là chế độ fallback của hệ thống trong CI.
 """
 
+import threading
+
 from fastapi.testclient import TestClient
 
 from legal_rag.api.app import create_app
@@ -121,3 +123,53 @@ def test_ingest_build_answer_and_api(tmp_path):
     searched = client.post("/search", json={"query": "thai sản", "top_k": 3})
     assert searched.status_code == 200
     assert searched.json()["results"]
+
+
+def _run_with_timeout(fn, timeout=5.0):
+    """Chạy ``fn`` trong luồng daemon và trả kết quả, tránh treo cả pytest."""
+    result: dict = {}
+
+    def _target():
+        try:
+            result["value"] = fn()
+        except BaseException as exc:  # pragma: no cover - chỉ chạy khi lỗi
+            result["error"] = exc
+
+    thread = threading.Thread(target=_target, daemon=True)
+    thread.start()
+    thread.join(timeout)
+    assert not thread.is_alive(), f"request bị treo quá {timeout} giây"
+    assert "error" not in result, result.get("error")
+    return result["value"]
+
+
+def test_first_ask_without_health_does_not_deadlock(tmp_path):
+    """``/ask`` là request đầu tiên (không qua ``/health``) phải trả lời."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    client = TestClient(create_app(settings))
+    response = _run_with_timeout(
+        lambda: client.post("/ask", json={"question": QUESTION, "top_k": 5})
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert "06 tháng" in body["answer"]
+    assert body["citations"][0]["article_no"] == "1"
+
+
+def test_health_before_ask_still_works(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    client = TestClient(create_app(settings))
+    assert client.get("/health").status_code == 200
+    asked = client.post("/ask", json={"question": QUESTION, "top_k": 5})
+    assert asked.status_code == 200
