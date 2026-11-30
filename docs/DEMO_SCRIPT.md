@@ -89,11 +89,11 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 - Kết quả: từ chối với confidence thấp, refusal badge
 - 📍 **Điểm nhấn:** "hệ thống biết mình không biết" → 5/5 câu ngoài miền bị từ chối đúng
 
-#### Câu 7 (cần làm rõ, 30s) — Hôn nhân
-> *"Nam, nữ kết hôn phải đáp ứng điều kiện về độ tuổi nào?"*
+#### Câu 7 (2 Điều vàng, 40s) — Trợ cấp một lần khi nghỉ hưu
+> *"Lao động nam có thời gian đóng bảo hiểm xã hội cao hơn bao nhiêu năm thì được hưởng trợ cấp một lần khi nghỉ hưu?"*
 
-- Kết quả: Điều 8 Luật HN&GĐ 2014: "nam từ đủ 20 tuổi, nữ từ đủ 18 tuổi"
-- 📍 **Điểm nhấn:** câu hỏi tự nhiên được map đúng tên văn bản
+- Kết quả: Điều 68 và Điều 100 Luật BHXH 2024 → "cao hơn 35 năm" (nam), "cao hơn 30 năm" (nữ)
+- 📍 **Điểm nhấn:** hai Điều vàng đều nằm trong top-2, citation F1 = 1.0 cho câu này
 
 #### Câu 8 (tổng hợp, 30s) — LLM vs extractive (nếu có LLM)
 > *"Người lao động tham gia bảo hiểm xã hội bắt buộc cần có thời gian đóng bao nhiêu năm để được hưởng lương hưu?"*
@@ -106,7 +106,10 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 
 ### 5:30–7:00 — Số liệu + Hạn chế + Hướng phát triển (90s)
 
-**Số liệu hiện tại (trên 25 câu trả lời được, k=10, offline):**
+**Số liệu sau #12 (PR #22), trên 25 câu trả lời được, k=10, offline:**
+
+> Nếu demo trước khi #22 merge, dùng baseline: Recall@10 0.96, MRR 0.933,
+> nDCG 0.94, Hit@1 0.92, Citation F1 0.907.
 
 | Thước đo | Kết quả |
 |---|---:|
@@ -188,7 +191,7 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 | 2 | Tại sao không cần API key? | Chế độ extractive trích câu trực tiếp từ văn bản, không gọi mạng. |
 | 3 | Corpus gồm những luật nào? | 7 luật: Đất đai, Lao động, Nhà ở, Căn cước, BHXH, HN&GĐ, Doanh nghiệp. |
 | 4 | Đã thử với bao nhiêu câu hỏi? | 25 câu trong miền + 5 câu ngoài miền. |
-| 5 | Recall@10 đạt bao nhiêu? | 1.00 (tất cả 25 câu đều có Điều vàng trong top-10). |
+| 5 | Recall@10 đạt bao nhiêu? | 1.00 sau #12 (baseline 0.96); tất cả 25 câu đều có Điều vàng trong top-10. |
 | 6 | Khi nào hệ thống từ chối? | Khi confidence < 0.60 hoặc LLM không trả lời được. |
 | 7 | Hệ thống chạy được trên máy nào? | CPU đơn, RAM 8 GB, Python 3.11+. Đã test trên Windows 11. |
 | 8 | Có thể mở rộng thêm văn bản không? | Có: thêm file PDF/HTML vào `data/raw/`, chạy `python -m legal_rag ingest` + `build-index`. |
