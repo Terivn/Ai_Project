@@ -77,10 +77,10 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 - Kết quả: Điều 66 và Điều 99 Luật BHXH 2024 → "tối đa 75%"
 - 📍 **Điểm nhấn:** article ranking gom đúng cả 2 Điều, recall@10 = 1.0
 
-#### Câu 5 (không dấu, 30s) — Góp vốn
-> *"Thanh vien cong ty trach nhiem huu han hai thanh vien tro len phai gop von trong thoi han bao nhieu ngay?"*
+#### Câu 5 (không dấu, 30s) — Nghỉ thai sản
+> *"Lao dong nu duoc nghi thai san bao lau?"*
 
-- Kết quả: "90 ngày", Điều 47 Luật Doanh nghiệp 2020
+- Kết quả: "06 tháng", Điều 139 BLLĐ 2019
 - 📍 **Điểm nhấn:** xử lý không dấu → vẫn tìm đúng (index giữ cả có dấu + bỏ dấu)
 
 #### Câu 6 (hard OOD, 30s) — Thời tiết
@@ -126,6 +126,8 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 - Bộ vàng 30 câu nhỏ, tự soạn → cần benchmark độc lập
 - Chưa xử lý bảng biểu, phụ lục, văn bản hợp nhất
 - Chế độ LLM phụ thuộc API key và chất lượng model
+- q25 (góp vốn công ty TNHH hai thành viên) vẫn xếp Điều 204 trên Điều 47;
+  không dùng câu này trong demo chính, chỉ nêu như hạn chế đã biết
 
 **Hướng phát triển:**
 - Mở rộng corpus (thêm nghị định, thông tư)
@@ -133,7 +135,9 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 - Cache/rate limit cho API
 - Reranker chéo (cross-encoder) để nâng độ chính xác
 
-> **Backup video:** nếu q20 vẫn sai (Điều 70), nói: "Đây là giới hạn còn lại: chunk nhiễu thắng Điều đúng; đang được sửa ở PR #22."
+> **Backup video:** q20 đã lên top-1 ở tầng truy hồi nhưng câu trả lời vẫn có
+> thể trích Điều 70. Nếu vậy, nói: "Đây là giới hạn còn lại ở bước chọn ngữ
+> cảnh/sinh câu trả lời; truy hồi đã đúng Điều 64."
 
 ---
 
