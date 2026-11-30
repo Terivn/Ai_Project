@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Đo baseline retrieval chunks mà không xây lại index hoặc gọi embedder."""
+"""Đo retrieval chunks read-only, tách character audit khỏi exact token audit."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -19,30 +20,31 @@ from typing import Any
 
 DEFAULT_CHUNKS_PATH = Path("data/index/chunks.jsonl")
 BASELINE_TOKEN_LIMIT = 128
+MODEL_PREFIX = "st-"
+REQUIRED_TOKENIZER_ARTIFACTS = ("tokenizer.json", "sentence_bert_config.json")
 
 
 class AuditError(RuntimeError):
-    """Raised when an audit precondition prevents a truthful result."""
+    """An audit precondition prevents a truthful result."""
 
 
 @dataclass(frozen=True)
 class TokenCounter:
     tokenizer: Any
     model_identity: str
-    tokenizer_identity: str
+    snapshot_revision: str
+    tokenizer_sha256: str
+    config_sha256: str
     runtime_limit: int
     library_versions: dict[str, str]
 
     def count(self, texts: Sequence[str]) -> list[int]:
-        encoded = self.tokenizer(
-            list(texts),
-            add_special_tokens=True,
-            truncation=False,
-            padding=False,
-            return_length=True,
-        )
-        lengths = encoded["length"]
-        return [int(length) for length in lengths]
+        self.tokenizer.no_truncation()
+        self.tokenizer.no_padding()
+        return [
+            len(encoding.ids)
+            for encoding in self.tokenizer.encode_batch(list(texts), add_special_tokens=True)
+        ]
 
 
 def sha256(path: Path) -> str:
@@ -85,7 +87,6 @@ def read_retrieval_chunks(path: Path) -> list[dict[str, Any]]:
                         raise AuditError(
                             f"JSONL {path}:{line_number} thiếu trường string {field_name!r}"
                         )
-                # Parent records live in parents.jsonl. Keep this guard for supplied combined files.
                 if not row["chunk_id"].endswith("::full"):
                     rows.append(row)
     except OSError as error:
@@ -93,48 +94,6 @@ def read_retrieval_chunks(path: Path) -> list[dict[str, Any]]:
     if not rows:
         raise AuditError(f"Không có retrieval chunk sau khi loại parent chunks trong {path}")
     return rows
-
-
-def model_name_from_metadata(manifest: dict[str, Any], embeddings_meta: dict[str, Any]) -> str:
-    for value in (manifest.get("embedder"), embeddings_meta.get("signature")):
-        if isinstance(value, str) and value.startswith("st-"):
-            return value.removeprefix("st-")
-    raise AuditError(
-        "Không xác định được SentenceTransformer baseline từ manifest/embeddings metadata; "
-        "audit không được thay thế bằng tokenizer hashing."
-    )
-
-
-def load_token_counter(model_identity: str) -> TokenCounter:
-    try:
-        import sentence_transformers
-        import tokenizers
-        import transformers
-        from sentence_transformers import SentenceTransformer
-    except (ImportError, OSError) as error:
-        raise AuditError(f"Không thể tải thư viện tokenizer/model runtime: {error}") from error
-    try:
-        model = SentenceTransformer(model_identity, device="cpu", local_files_only=True)
-    except Exception as error:
-        raise AuditError(
-            "Tokenizer/model baseline không có trong local cache; audit không tải model qua mạng. "
-            f"Model yêu cầu: {model_identity}. Chi tiết: {error}"
-        ) from error
-    runtime_limit = int(getattr(model, "max_seq_length", 0))
-    if runtime_limit <= 0:
-        raise AuditError(f"Không xác định được effective sequence limit của {model_identity}")
-    tokenizer = model.tokenizer
-    return TokenCounter(
-        tokenizer=tokenizer,
-        model_identity=model_identity,
-        tokenizer_identity=str(getattr(tokenizer, "name_or_path", model_identity)),
-        runtime_limit=runtime_limit,
-        library_versions={
-            "sentence-transformers": sentence_transformers.__version__,
-            "transformers": transformers.__version__,
-            "tokenizers": tokenizers.__version__,
-        },
-    )
 
 
 def git_revision(project_root: Path) -> str:
@@ -152,95 +111,164 @@ def describe_counts(values: Sequence[int]) -> tuple[int, float]:
     return max(values), fmean(values)
 
 
-def print_report(
-    *,
-    chunks_path: Path,
-    manifest: dict[str, Any],
-    counter: TokenCounter,
-    rows: Sequence[dict[str, Any]],
-    token_lengths: Sequence[int],
-    project_root: Path,
-) -> None:
-    char_lengths = [len(row["text"]) for row in rows]
-    max_chars, mean_chars = describe_counts(char_lengths)
-    max_tokens, mean_tokens = describe_counts(token_lengths)
-    total_tokens = sum(token_lengths)
-    truncated_tokens = sum(max(0, count - counter.runtime_limit) for count in token_lengths)
-    truncated_percent = 100 * truncated_tokens / total_tokens if total_tokens else 0.0
-    retained_percent = 100 - truncated_percent
+def print_character_report(rows: Sequence[dict[str, Any]], chunks_path: Path, project_root: Path) -> None:
+    lengths = [len(row["text"]) for row in rows]
+    max_chars, mean_chars = describe_counts(lengths)
     ids = [row["chunk_id"] for row in rows]
     texts = [row["text"] for row in rows]
-    is_doc2query = bool(manifest.get("doc2query", False))
-
     print("Chunk audit (read-only)")
     print(f"input_path: {chunks_path}")
     print(f"input_sha256: {sha256(chunks_path)}")
     print(f"project_git_revision: {git_revision(project_root)}")
     print(f"audit_timestamp_utc: {datetime.now(timezone.utc).isoformat(timespec='seconds')}")
     print(f"python: {platform.python_version()}")
-    print(f"model_identity: {counter.model_identity}")
-    print(f"tokenizer_identity: {counter.tokenizer_identity}")
-    print("tokenizer_versions: " + ", ".join(f"{k}={v}" for k, v in counter.library_versions.items()))
-    print("counting_mode: exact tokenizer; text field + special tokens; truncation=False; padding=False")
-    print("model_prefix: none for MiniLM passage encoding")
-    print(f"runtime_sequence_limit: {counter.runtime_limit}")
-    print(f"baseline_token_limit: {BASELINE_TOKEN_LIMIT}")
-    print(f"doc2query: {is_doc2query}")
-    if is_doc2query:
-        print("WARNING: doc2query=true; chunk.text token counts exclude embedding augmentation.")
     print(f"total_chunks: {len(rows)}")
     print(f"max_characters: {max_chars}")
     print(f"mean_characters: {mean_chars:.2f}")
-    print(f"chunks_over_900_characters: {sum(length > 900 for length in char_lengths)}")
-    print(f"max_tokens: {max_tokens}")
-    print(f"mean_tokens: {mean_tokens:.2f}")
-    print(f"chunks_over_128_tokens: {sum(count > BASELINE_TOKEN_LIMIT for count in token_lengths)}")
-    print(
-        "chunks_over_runtime_limit: "
-        f"{sum(count > counter.runtime_limit for count in token_lengths)}"
-    )
-    print(f"total_tokens_before_truncation: {total_tokens}")
-    print(f"total_tokens_truncated_at_runtime_limit: {truncated_tokens}")
-    print("truncation_denominator: total_tokens_before_truncation")
-    print(f"truncated_token_rate_percent: {truncated_percent:.2f}")
-    print(f"retained_token_rate_percent: {retained_percent:.2f}")
+    print(f"chunks_over_900_characters: {sum(length > 900 for length in lengths)}")
     print(f"duplicate_exact_text: {len(texts) - len(set(texts))}")
     print(f"duplicate_chunk_id: {len(ids) - len(set(ids))}")
 
 
+def _model_identity(value: object, source: str) -> str:
+    if not isinstance(value, str) or not value.startswith(MODEL_PREFIX):
+        raise AuditError(f"{source} không chứa SentenceTransformer identity hợp lệ: {value!r}")
+    return value.removeprefix(MODEL_PREFIX)
+
+
+def resolve_model_identity(manifest: dict[str, Any], embeddings_meta: dict[str, Any]) -> str:
+    manifest_model = _model_identity(manifest.get("embedder"), "manifest.embedder")
+    signature_model = _model_identity(embeddings_meta.get("signature"), "embeddings_meta.signature")
+    if manifest_model != signature_model:
+        raise AuditError(
+            "Metadata model mâu thuẫn: "
+            f"manifest={manifest_model!r}, embeddings_meta={signature_model!r}"
+        )
+    return manifest_model
+
+
+def cache_root() -> Path:
+    default = Path.home() / ".cache" / "huggingface" / "hub"
+    return Path(os.environ.get("HF_HUB_CACHE", default))
+
+
+def locate_snapshot(model_identity: str) -> tuple[Path, str]:
+    repository = cache_root() / f"models--{model_identity.replace('/', '--')}"
+    snapshots = repository / "snapshots"
+    if not snapshots.is_dir():
+        raise AuditError(
+            f"Không có cache snapshot cho {model_identity}. Cần tải đúng các artifact: "
+            + ", ".join(REQUIRED_TOKENIZER_ARTIFACTS)
+        )
+    candidates = sorted(path for path in snapshots.iterdir() if path.is_dir())
+    complete = [
+        path for path in candidates if all((path / artifact).is_file() for artifact in REQUIRED_TOKENIZER_ARTIFACTS)
+    ]
+    if len(complete) != 1:
+        raise AuditError(
+            f"Cần đúng một snapshot tokenizer hoàn chỉnh cho {model_identity}; "
+            f"tìm thấy {len(complete)}. Artifacts bắt buộc: {', '.join(REQUIRED_TOKENIZER_ARTIFACTS)}"
+        )
+    return complete[0], complete[0].name
+
+
+def load_token_counter(model_identity: str) -> TokenCounter:
+    try:
+        import huggingface_hub
+        import tokenizers
+        from tokenizers import Tokenizer
+    except ImportError as error:
+        raise AuditError(f"Thiếu tokenizer-only dependency: {error.name}") from error
+    snapshot, revision = locate_snapshot(model_identity)
+    tokenizer_path = snapshot / "tokenizer.json"
+    config_path = snapshot / "sentence_bert_config.json"
+    try:
+        tokenizer = Tokenizer.from_file(str(tokenizer_path))
+        config = read_json(config_path)
+        runtime_limit = config.get("max_seq_length")
+        if not isinstance(runtime_limit, int) or runtime_limit <= 0:
+            raise AuditError(f"sentence_bert_config.json thiếu max_seq_length hợp lệ: {config_path}")
+    except (OSError, ValueError) as error:
+        raise AuditError(f"Không thể nạp tokenizer/config từ snapshot {revision}: {error}") from error
+    return TokenCounter(
+        tokenizer=tokenizer,
+        model_identity=model_identity,
+        snapshot_revision=revision,
+        tokenizer_sha256=sha256(tokenizer_path),
+        config_sha256=sha256(config_path),
+        runtime_limit=runtime_limit,
+        library_versions={"tokenizers": tokenizers.__version__, "huggingface_hub": huggingface_hub.__version__},
+    )
+
+
+def print_token_report(
+    *, manifest: dict[str, Any], counter: TokenCounter, token_lengths: Sequence[int]
+) -> None:
+    max_tokens, mean_tokens = describe_counts(token_lengths)
+    total_tokens = sum(token_lengths)
+    truncated_tokens = sum(max(0, count - counter.runtime_limit) for count in token_lengths)
+    truncated_percent = 100 * truncated_tokens / total_tokens if total_tokens else 0.0
+    print("token_audit_status: COMPLETE")
+    print(f"model_identity: {counter.model_identity}")
+    print(f"tokenizer_snapshot_revision: {counter.snapshot_revision}")
+    print(f"tokenizer_json_sha256: {counter.tokenizer_sha256}")
+    print(f"sentence_bert_config_sha256: {counter.config_sha256}")
+    print("tokenizer_versions: " + ", ".join(f"{key}={value}" for key, value in counter.library_versions.items()))
+    print("counting_mode: tokenizer.json encode_batch + special-token post-processing; truncation=False; padding=False")
+    print("model_prefix: none for this MiniLM passage model")
+    print("baseline_build_tokenizer_revision: unavailable in index metadata; snapshot equivalence is unproven")
+    print(f"runtime_sequence_limit: {counter.runtime_limit}")
+    print(f"baseline_token_limit: {BASELINE_TOKEN_LIMIT}")
+    print(f"doc2query: {bool(manifest.get('doc2query', False))}")
+    if manifest.get("doc2query", False):
+        print("WARNING: doc2query=true; chunk.text excludes embedding augmentation.")
+    print(f"max_tokens: {max_tokens}")
+    print(f"mean_tokens: {mean_tokens:.2f}")
+    print(f"chunks_over_128_tokens: {sum(count > BASELINE_TOKEN_LIMIT for count in token_lengths)}")
+    print(f"chunks_over_runtime_limit: {sum(count > counter.runtime_limit for count in token_lengths)}")
+    print(f"total_tokens_before_truncation: {total_tokens}")
+    print(f"total_tokens_truncated_at_runtime_limit: {truncated_tokens}")
+    print("truncation_denominator: total_tokens_before_truncation")
+    print(f"truncated_token_rate_percent: {truncated_percent:.2f}")
+    print(f"retained_token_rate_percent: {100 - truncated_percent:.2f}")
+
+
 def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Read-only audit of indexed retrieval chunks.")
-    parser.add_argument(
-        "--chunks-path",
-        type=Path,
-        default=DEFAULT_CHUNKS_PATH,
-        help="JSONL retrieval chunk input (default: data/index/chunks.jsonl)",
-    )
+    parser.add_argument("--chunks-path", type=Path, default=DEFAULT_CHUNKS_PATH)
     return parser.parse_args(argv)
 
 
+def configure_output() -> None:
+    """Keep Vietnamese audit evidence printable when Windows inherits a legacy code page."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="backslashreplace")
+
+
 def main(argv: Iterable[str] | None = None) -> int:
+    configure_output()
     args = parse_args(argv)
     chunks_path = args.chunks_path.resolve()
-    index_dir = chunks_path.parent
+    project_root = Path(__file__).resolve().parents[1]
     try:
         rows = read_retrieval_chunks(chunks_path)
-        manifest = read_json(index_dir / "manifest.json")
-        embeddings_meta = read_json(index_dir / "embeddings_meta.json")
-        counter = load_token_counter(model_name_from_metadata(manifest, embeddings_meta))
+        print_character_report(rows, chunks_path, project_root)
+    except AuditError as error:
+        print(f"BLOCKED: {error}", file=sys.stderr)
+        return 2
+    try:
+        manifest = read_json(chunks_path.parent / "manifest.json")
+        embeddings_meta = read_json(chunks_path.parent / "embeddings_meta.json")
+        counter = load_token_counter(resolve_model_identity(manifest, embeddings_meta))
         token_lengths = counter.count([row["text"] for row in rows])
         if len(token_lengths) != len(rows):
             raise AuditError("Tokenizer trả về số lượng token count không khớp input")
-        print_report(
-            chunks_path=chunks_path,
-            manifest=manifest,
-            counter=counter,
-            rows=rows,
-            token_lengths=token_lengths,
-            project_root=Path(__file__).resolve().parents[1],
-        )
+        print_token_report(manifest=manifest, counter=counter, token_lengths=token_lengths)
     except AuditError as error:
-        print(f"BLOCKED: {error}", file=sys.stderr)
+        print("token_audit_status: BLOCKED")
+        print(f"token_audit_reason: {error}")
         return 2
     return 0
 
