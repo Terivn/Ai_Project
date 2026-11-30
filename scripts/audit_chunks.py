@@ -152,7 +152,7 @@ def cache_root() -> Path:
     return Path(os.environ.get("HF_HUB_CACHE", default))
 
 
-def locate_snapshot(model_identity: str) -> tuple[Path, str]:
+def locate_snapshot(model_identity: str, revision: str | None = None) -> tuple[Path, str]:
     repository = cache_root() / f"models--{model_identity.replace('/', '--')}"
     snapshots = repository / "snapshots"
     if not snapshots.is_dir():
@@ -160,7 +160,13 @@ def locate_snapshot(model_identity: str) -> tuple[Path, str]:
             f"Không có cache snapshot cho {model_identity}. Cần tải đúng các artifact: "
             + ", ".join(REQUIRED_TOKENIZER_ARTIFACTS)
         )
-    candidates = sorted(path for path in snapshots.iterdir() if path.is_dir())
+    if revision is not None:
+        candidate = snapshots / revision
+        if not candidate.is_dir():
+            raise AuditError(f"Không có snapshot revision {revision!r} cho {model_identity}")
+        candidates = [candidate]
+    else:
+        candidates = sorted(path for path in snapshots.iterdir() if path.is_dir())
     complete = [
         path for path in candidates if all((path / artifact).is_file() for artifact in REQUIRED_TOKENIZER_ARTIFACTS)
     ]
@@ -172,14 +178,14 @@ def locate_snapshot(model_identity: str) -> tuple[Path, str]:
     return complete[0], complete[0].name
 
 
-def load_token_counter(model_identity: str) -> TokenCounter:
+def load_token_counter(model_identity: str, revision: str | None = None) -> TokenCounter:
     try:
         import huggingface_hub
         import tokenizers
         from tokenizers import Tokenizer
     except ImportError as error:
         raise AuditError(f"Thiếu tokenizer-only dependency: {error.name}") from error
-    snapshot, revision = locate_snapshot(model_identity)
+    snapshot, selected_revision = locate_snapshot(model_identity, revision)
     tokenizer_path = snapshot / "tokenizer.json"
     config_path = snapshot / "sentence_bert_config.json"
     try:
@@ -188,12 +194,14 @@ def load_token_counter(model_identity: str) -> TokenCounter:
         runtime_limit = config.get("max_seq_length")
         if not isinstance(runtime_limit, int) or runtime_limit <= 0:
             raise AuditError(f"sentence_bert_config.json thiếu max_seq_length hợp lệ: {config_path}")
-    except (OSError, ValueError) as error:
-        raise AuditError(f"Không thể nạp tokenizer/config từ snapshot {revision}: {error}") from error
+    except Exception as error:
+        raise AuditError(
+            f"Không thể nạp tokenizer/config từ snapshot {selected_revision}: {error}"
+        ) from error
     return TokenCounter(
         tokenizer=tokenizer,
         model_identity=model_identity,
-        snapshot_revision=revision,
+        snapshot_revision=selected_revision,
         tokenizer_sha256=sha256(tokenizer_path),
         config_sha256=sha256(config_path),
         runtime_limit=runtime_limit,
@@ -236,6 +244,10 @@ def print_token_report(
 def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Read-only audit of indexed retrieval chunks.")
     parser.add_argument("--chunks-path", type=Path, default=DEFAULT_CHUNKS_PATH)
+    parser.add_argument(
+        "--tokenizer-revision",
+        help="Pinned Hugging Face snapshot revision; default requires exactly one complete local snapshot.",
+    )
     return parser.parse_args(argv)
 
 
@@ -261,7 +273,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     try:
         manifest = read_json(chunks_path.parent / "manifest.json")
         embeddings_meta = read_json(chunks_path.parent / "embeddings_meta.json")
-        counter = load_token_counter(resolve_model_identity(manifest, embeddings_meta))
+        counter = load_token_counter(
+            resolve_model_identity(manifest, embeddings_meta), args.tokenizer_revision
+        )
         token_lengths = counter.count([row["text"] for row in rows])
         if len(token_lengths) != len(rows):
             raise AuditError("Tokenizer trả về số lượng token count không khớp input")
