@@ -476,8 +476,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         cached = cache.get(cache_key)
         if cached is not None:
-            cached["cached"] = True
-            return cached
+            # Trả bản sao để không sửa giá trị đã lưu trong cache.
+            return {**cached, "cached": True}
         try:
             # Chọn nhánh offline *trước* khi khởi tạo answerer LLM mặc định:
             # request offline vẫn chạy được dù provider lỗi/thiếu key.
