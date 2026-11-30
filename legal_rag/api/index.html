@@ -271,6 +271,17 @@ function renderAnswer(data) {
   } else {
     meta.push(`<span class="pill err">✗ Không đủ căn cứ</span>`);
   }
+  // C5 (claim guard) sẽ bổ sung các trường này; chỉ hiển thị khi có.
+  if (data.citation_faithfulness != null) {
+    const cf = Number(data.citation_faithfulness);
+    const cls = cf >= 0.8 ? "ok" : cf >= 0.5 ? "warn" : "err";
+    meta.push(`<span class="pill ${cls}">Citation faithfulness ${(cf * 100).toFixed(0)}%</span>`);
+  }
+  if (data.claim_support != null) {
+    const cs = Number(data.claim_support);
+    const cls = cs >= 0.8 ? "ok" : cs >= 0.5 ? "warn" : "err";
+    meta.push(`<span class="pill ${cls}">Claim support ${(cs * 100).toFixed(0)}%</span>`);
+  }
   $("#resultMeta").innerHTML = meta.join("");
 
   // Warnings first
@@ -282,7 +293,7 @@ function renderAnswer(data) {
   }
 
   // Answer body
-  const isRefusal = !data.evidence_sufficient || /không đủ thông tin|không đủ căn cứ|chưa đủ/i.test(data.answer);
+  const isRefusal = !data.evidence_sufficient || /^\s*(không đủ thông tin|không đủ căn cứ|chưa đủ thông tin|chưa đủ căn cứ)/i.test(data.answer);
   const parts = [];
   if (isRefusal) {
     parts.push(`<div class="answer refusal">${esc(data.answer)}</div>`);

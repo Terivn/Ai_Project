@@ -20,6 +20,7 @@ Chỉ mục được nạp **lười** ở request đầu tiên để ``import``
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import threading
@@ -201,9 +202,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             answerer = state.answerer
             if offline:
-                orig_provider = answerer.settings.llm_provider
-                if orig_provider != "extractive":
-                    import copy
+                if answerer.settings.llm_provider != "extractive":
                     overridden = copy.copy(answerer.settings)
                     overridden.llm_provider = "extractive"
                     from ..generate.answerer import RAGAnswerer

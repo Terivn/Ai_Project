@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from legal_rag.api.app import create_app
 from legal_rag.config import default_settings
 from legal_rag.generate.answerer import RAGAnswerer
+from legal_rag.generate.llm import LLMError
 from legal_rag.index import HashingEmbedder, LegalIndex
 from legal_rag.ingest.pipeline import ingest
 
@@ -173,3 +174,53 @@ def test_health_before_ask_still_works(tmp_path):
     assert client.get("/health").status_code == 200
     asked = client.post("/ask", json={"question": QUESTION, "top_k": 5})
     assert asked.status_code == 200
+
+
+class _FailLLM:
+    """LLM giả luôn lỗi để kiểm tra đường fallback extractive."""
+
+    name = "fail"
+
+    def chat(self, system: str, user: str) -> str:
+        raise LLMError("timeout giả lập")
+
+
+def test_extractive_mode_is_not_marked_as_fallback(tmp_path):
+    """Chế độ extractive cấu hình sẵn không phải fallback."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    answer = RAGAnswerer(settings, index=index).ask(QUESTION)
+    assert answer.mode == "extractive"
+    assert answer.llm_fallback is False
+
+
+def test_llm_error_marks_fallback(tmp_path):
+    """Khi LLM lỗi, câu trả lời extractive phải bật cờ fallback."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    answerer = RAGAnswerer(settings, index=index)
+    answerer.llm = _FailLLM()
+    answer = answerer.ask(QUESTION)
+    assert answer.mode == "extractive"
+    assert answer.llm_fallback is True
+    assert answer.evidence_sufficient
+    assert any("LLM không khả dụng" in w for w in answer.warnings)
+
+
+def test_ask_offline_reports_mode_without_fallback(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    client = TestClient(create_app(settings))
+    body = client.post("/ask?offline=1", json={"question": QUESTION}).json()
+    assert body["mode"] == "extractive"
+    assert body["llm_fallback"] is False
+    assert body["debug"]["retrieved"][0]["text"]

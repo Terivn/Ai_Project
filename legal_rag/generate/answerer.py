@@ -85,7 +85,10 @@ class RAGAnswerer:
             )
 
         debug = {
-            "retrieved": [c.to_dict(with_text=False) for c in chunks[:10]],
+            "retrieved": [
+                {**c.to_dict(with_text=False), "text": (c.chunk.text or "")[:600]}
+                for c in chunks[:10]
+            ],
             "doc_hint": analysis.doc_hint,
             "article_ref": analysis.article_ref,
             "question_type": analysis.question_type,
@@ -191,12 +194,6 @@ class RAGAnswerer:
                 llm_fallback = True
 
         # --- Extractive offline
-        if self.llm is not None and not llm_fallback:
-            # LLM path succeeded; llm_fallback kept as False.
-            pass
-        else:
-            llm_fallback = True
-
         selected = extractive.select_sentences(
             question,
             focus,
