@@ -217,3 +217,25 @@ def test_soft_filter_does_not_infinite_loop(tmp_path):
     answerer = RAGAnswerer(settings, index=index)
     answer = answerer.ask("Nghỉ thai sản bao lâu?", doc_ids=[])
     assert answer is not None
+
+
+def test_soft_filter_really_relaxes_doc_hint(tmp_path):
+    """Retry soft-filter phải bỏ doc_hint, không lặp lại đúng bộ lọc cũ."""
+    settings = _settings(tmp_path)
+    settings.allow_soft_filter = True
+    settings.article_ranking = False
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    dat_dai_id = next(d.doc_id for d in index.docs if "Đất" in d.title)
+    lao_dong_id = next(d.doc_id for d in index.docs if "Lao" in d.title)
+
+    result = index.search(
+        "Luật Đất đai quy định về nghỉ thai sản bao lâu?", top_k=5
+    )
+
+    assert result.trace.soft_filtered is True
+    assert dat_dai_id not in result.trace.filters["doc_ids"]
+    assert any(c.chunk.doc_id == lao_dong_id for c in result.chunks)
+

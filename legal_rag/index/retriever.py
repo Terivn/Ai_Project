@@ -273,7 +273,9 @@ class LegalIndex:
         analysis = analyze_query(question, self.docs, expand=use_exp)
 
         explicit_docs = set(doc_ids) if doc_ids else None
-        if explicit_docs is None and analysis.doc_hint:
+        # Khi retry soft-filter, bỏ luôn gợi ý văn bản (doc_hint) để thực sự
+        # mở rộng tìm kiếm; nếu vẫn giữ doc_hint thì retry lại lọc đúng như cũ.
+        if explicit_docs is None and analysis.doc_hint and not _soft_filtered:
             explicit_docs = {analysis.doc_hint}
         allowed = self._allowed_mask(explicit_docs, doc_type)
 
@@ -346,7 +348,6 @@ class LegalIndex:
         # Chỉ một lần: cờ ``_soft_filtered`` chặn đệ quy vô hạn.
         # Không thử lại nếu người dùng chỉ định ``doc_ids`` hoặc tắt ``allow_soft_filter``.
         if not _soft_filtered and self.settings.allow_soft_filter and allowed is not None and not doc_ids and len(fused) < 3:
-            logger.info("Lọc theo văn bản '%s' quá ít kết quả, mở rộng tìm kiếm.", analysis.doc_hint)
             logger.info("Lọc theo văn bản '%s' quá ít kết quả, mở rộng tìm kiếm.", analysis.doc_hint)
             result = self.search(
                 question,
@@ -435,9 +436,16 @@ class LegalIndex:
                     agg += 0.15 * signals["expansion_cover"] + 0.10 * signals["condition_hit"]
                     scored_articles.append((agg, key, items))
                 scored_articles.sort(reverse=True, key=lambda x: x[0])
+                # Xen kẽ chunk tốt nhất của từng Điều trước, rồi mới tới chunk
+                # thứ hai… Nhờ vậy ``expand_parent=True`` vẫn giữ đúng thứ tự
+                # Điều (khử trùng lấy chunk đầu), còn ``/search`` với
+                # ``expand_parent=False`` không bị dồn toàn bộ top-k vào một Điều.
                 ranked = []
-                for _, key, items in scored_articles:
-                    ranked.extend(items)
+                max_depth = max(len(items) for _, _, items in scored_articles)
+                for depth in range(max_depth):
+                    for _, _, items in scored_articles:
+                        if depth < len(items):
+                            ranked.append(items[depth])
                 trace.article_ranking = True
 
         # --- Mở rộng lên toàn bộ Điều (small-to-big), khử trùng theo Điều.
