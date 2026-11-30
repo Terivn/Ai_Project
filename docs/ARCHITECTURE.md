@@ -225,7 +225,25 @@ Các lựa chọn khác:
 - `cross`: cross-encoder có sẵn.
 - `mmr`: Maximal Marginal Relevance nếu `LEGAL_RAG_MMR_LAMBDA > 0`.
 
-### 4.7 Chọn ngữ cảnh (`generate/answerer.py::_focus_chunks`)
+### 4.7 Article-level ranking (`index/retriever.py`)
+
+Sau rerank, #12 gom chunk theo `(doc_id, article_no)` và xếp hạng lại ở mức Điều:
+
+- Điểm Điều = điểm chunk tốt nhất + 0,1 × tổng điểm top-3 chunk.
+- Cộng 0,15 × `expansion_cover` và 0,10 × `condition_hit` từ tiêu đề Điều.
+- Các Điều xếp giảm dần; chunk được xen kẽ (chunk tốt nhất của từng Điều trước)
+  để `/search` không dồn toàn bộ top-k vào một Điều.
+- `trace.article_ranking = True`; tắt bằng `article_ranking=False` để ablation.
+
+Khi `expand_parent=True` (answerer bật mặc định khi article ranking bật), mỗi
+Điều được thay bằng parent/full article và khử trùng theo Điều. Direct lookup
+(`lookup_article`) trả parent full article thay vì chỉ chunk đầu.
+
+Soft filter: nếu `doc_hint` lọc còn dưới 3 kết quả, `allow_soft_filter` cho retry
+đúng một lần với `doc_hint` đã bỏ; `trace.soft_filtered = True`. Không retry khi
+người dùng chỉ định `doc_ids`.
+
+### 4.8 Chọn ngữ cảnh (`generate/answerer.py::_focus_chunks`)
 
 Sau rerank, hệ thống không đưa toàn bộ top-k vào bước trả lời. Nó:
 

@@ -100,6 +100,8 @@ Chạy với cấu hình mặc định trong `legal_rag/config.py`:
 | `top_k_final` | 6 |
 | Fusion | RRF, `k=60` |
 | Reranker | `heuristic` |
+| `article_ranking` | `true` (bật mặc định, tắt được để ablation) |
+| `allow_soft_filter` | `true` |
 | `min_confidence` | 0,60 |
 | `answer_max_sentences` | 4 (12 khi câu hỏi liệt kê) |
 | LLM | Không dùng (`extractive`) |
@@ -126,11 +128,11 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 
 | Nhóm | Thước đo | Giá trị |
 |---|---|---:|
-| Truy hồi | Recall@10 | **0,9600** |
-| Truy hồi | Full recall@10 | **0,9600** |
-| Truy hồi | MRR@10 | **0,9333** |
-| Truy hồi | nDCG@10 | **0,9400** |
-| Truy hồi | Hit@1 | **0,9200** |
+| Truy hồi | Recall@10 | **1,0000** |
+| Truy hồi | Full recall@10 | **1,0000** |
+| Truy hồi | MRR@10 | **0,9733** |
+| Truy hồi | nDCG@10 | **0,9800** |
+| Truy hồi | Hit@1 | **0,9600** |
 | Trích dẫn | Precision | **0,9200** |
 | Trích dẫn | Recall | **0,9200** |
 | Trích dẫn | F1 | **0,9200** |
@@ -138,8 +140,12 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 | Câu trả lời | all_rate | **0,9600** |
 | Từ chối | answer_rate (câu có đáp án) | **1,0000** |
 | Từ chối | refusal_accuracy (câu ngoài miền) | **1,0000** (5/5) |
-| Độ trễ | mean | **98,5 ms** |
-| Độ trễ | p50 / p95 | **74,5 / 113,8 ms** |
+| Độ trễ | mean | **92,9 ms** |
+| Độ trễ | p50 / p95 | **86,0 / 133,2 ms** |
+
+Số liệu trên đo sau khi bật **article-level ranking** (#12). Baseline trước #12:
+Recall@10 0,96; MRR 0,933; nDCG 0,94; Hit@1 0,92; Citation F1 0,907;
+contains_rate 0,92.
 
 Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
 ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.
@@ -153,41 +159,49 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 | Căn cước | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Đất đai | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Nhà ở | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
-| Bảo hiểm xã hội | 3 | 0,67 | 0,67 | 0,67 | 1,00 |
-| Doanh nghiệp | 3 | 0,67 | 1,00 | 0,67 | 1,00 |
+| Bảo hiểm xã hội | 3 | 1,00 | 1,00 | 0,67 | 1,00 |
+| Doanh nghiệp | 3 | 0,67 | 1,00 | 0,67 | 0,67 |
 | Ngoài miền | 5 | — | — | — | từ chối đúng 5/5 |
 
-Hai nhóm có lỗi chính là hai câu được phân tích dưới đây.
+Sau #12, q20 đã lên top-1 nhưng bước sinh câu trả lời vẫn có thể chọn Điều 70;
+q25 vẫn xếp Điều 204 trên Điều 47. Phân tích dưới đây giữ làm hồ sơ lỗi và
+trạng thái xử lý.
 
 ## 5. Phân tích lỗi
 
-### q20 — Điều 64 không nằm trong top-10
+### q20 — Điều 64 đã lên top-1, citation vẫn có thể là Điều 70
 
 - Câu hỏi: “Người lao động tham gia bảo hiểm xã hội bắt buộc cần có thời gian
   đóng bao nhiêu năm để được hưởng lương hưu?”
 - Vàng: `luat-bao-hiem-xa-hoi-2024` — Điều 64.
-- Hệ thống trả lời: trích Điều 70 (“Hưởng bảo hiểm xã hội một lần”), trong đó có
-  cụm “chưa đủ 20 năm” và “15 năm”, nên câu trả lời vẫn chứa thông tin số nhưng
-  **sai Điều**.
+- Trước #12: hệ thống trả lời bằng Điều 70 (“Hưởng bảo hiểm xã hội một lần”),
+  trong đó có cụm “chưa đủ 20 năm” và “15 năm”, nên câu trả lời vẫn chứa thông
+  tin số nhưng **sai Điều**.
+- Sau #12: Điều 64 đứng **#1** (hit@1 = 1). Tuy vậy `_focus_chunks` vẫn giữ
+  thêm Điều 70 trong nhóm điểm ≥ 95 %, và extractive chọn câu từ Điều 70; vì
+  vậy citation F1 của q20 vẫn bằng 0. Đây là lỗi còn lại ở tầng chọn ngữ cảnh
+  và sinh câu trả lời, không phải tầng truy hồi.
 
-Nguyên nhân:
+Nguyên nhân truy hồi:
 
 - Điều 70 chứa nhiều từ khoá trùng câu hỏi (“thời gian đóng”, “năm”, “hưởng”,
   “bảo hiểm xã hội”) và các con số 15/20 năm, nên BM25 và dense đều xếp cao.
 - Tiêu đề Điều 64 có thể là “Điều kiện hưởng lương hưu” nhưng tín hiệu tiêu đề
   chưa đủ mạnh so với độ phủ nội dung của Điều 70.
 
-Hướng cải thiện: tăng trọng số khớp **tiêu đề Điều** khi câu hỏi có ý định điều
-kiện; thêm bước xếp hạng theo Article (gom toàn bộ khoản trước khi chọn top-k);
-hoặc dùng cross-encoder để phân biệt “điều kiện hưởng” với “hưởng một lần”.
+Đã áp dụng: tăng tín hiệu khớp **tiêu đề Điều** khi câu hỏi có ý định điều kiện
+(`condition_hit`) và xếp hạng theo Article (gom toàn bộ khoản trước khi chọn
+top-k). Hướng tiếp theo: lọc ngữ cảnh theo Điều dẫn đầu hoặc cross-encoder.
 
-### q25 — Điều 47 bị Điều 204 lấn
+### q25 — Điều 47 vẫn bị Điều 204 lấn
 
 - Câu hỏi: “Thành viên công ty trách nhiệm hữu hạn hai thành viên trở lên phải
   góp vốn trong thời hạn bao nhiêu ngày?”
 - Vàng: `luat-doanh-nghiep-2020` — Điều 47.
 - Hệ thống trích Điều 204 (“Chuyển đổi công ty cổ phần thành công ty TNHH hai
   thành viên trở lên”), nơi có “thời hạn 10 ngày” và “góp vốn”.
+- Sau #12: article-level ranking **chưa sửa** q25; Điều 204 vẫn top-1, Điều 47
+  ở vị trí 3. Citation và câu trả lời vẫn sai (citation F1 = 0).
 
 Nguyên nhân:
 
@@ -198,7 +212,7 @@ Nguyên nhân:
 
 Hướng cải thiện: thêm đặc trưng “động từ hành vi” (góp vốn thành lập, đăng ký
 thay đổi…), hard negative mining từ các Điều có tiêu đề gần giống, hoặc
-cross-encoder.
+cross-encoder. A2 (#13) sẽ đo on/off article-level và các cấu hình liên quan.
 
 ## 6. Những gì **chưa** được đánh giá
 
