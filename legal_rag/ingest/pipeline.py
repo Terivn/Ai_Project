@@ -10,6 +10,7 @@ from ..config import Settings
 from ..types import Chunk, LegalDocument
 from .chunker import ChunkingResult, chunk_documents
 from .loader import load_documents
+from .token_counter import load_sentence_transformer_token_counter
 
 
 @dataclass
@@ -87,12 +88,24 @@ def ingest(
             continue
         valid.append(doc)
 
+    token_counter = load_sentence_transformer_token_counter(
+        settings.st_model,
+        revision=settings.chunk_tokenizer_revision or None,
+    )
+    if settings.chunk_token_budget > token_counter.runtime_limit:
+        raise ValueError(
+            "chunk_token_budget vượt giới hạn tokenizer/model "
+            f"({settings.chunk_token_budget}>{token_counter.runtime_limit})."
+        )
     result = chunk_documents(
         valid,
         max_chars=settings.chunk_max_chars,
         min_chars=settings.chunk_min_chars,
         overlap_clauses=settings.chunk_overlap_clauses,
         context_header=settings.context_header,
+        token_counter=token_counter,
+        token_budget=settings.chunk_token_budget,
+        overlap_tokens=settings.chunk_overlap_tokens,
     )
 
     per_doc: list[dict] = []

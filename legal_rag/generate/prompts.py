@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ..types import ScoredChunk
 
 SYSTEM_PROMPT = """Bạn là trợ lý hỏi đáp văn bản pháp luật Việt Nam.
@@ -21,8 +23,14 @@ QUY TẮC BẮT BUỘC:
 7. Không nhắc đến việc bạn là mô hình ngôn ngữ."""
 
 
-def build_context(chunks: list[ScoredChunk], max_chars: int = 9000) -> tuple[str, list[ScoredChunk]]:
-    """Tạo ngữ liệu đánh số [S1]… và cắt theo ngân sách ký tự."""
+def build_context(
+    chunks: list[ScoredChunk],
+    max_chars: int = 9000,
+    *,
+    max_tokens: int = 0,
+    token_count: Callable[[str], int] | None = None,
+) -> tuple[str, list[ScoredChunk]]:
+    """Tạo ngữ liệu đánh số [S1]…; token budget, khi được cấu hình, là hard cap."""
     blocks: list[str] = []
     used: list[ScoredChunk] = []
     total = 0
@@ -39,7 +47,12 @@ def build_context(chunks: list[ScoredChunk], max_chars: int = 9000) -> tuple[str
             head += f" | Khoản {c.clause}"
         body = c.text.strip()
         block = f"{head}\n{body}"
-        if total + len(block) > max_chars and used:
+        exceeds_chars = total + len(block) > max_chars
+        candidate_context = "\n\n".join(blocks + [block])
+        exceeds_tokens = bool(
+            max_tokens and token_count is not None and token_count(candidate_context) > max_tokens
+        )
+        if (exceeds_chars or exceeds_tokens) and used:
             break
         blocks.append(block)
         used.append(cand)

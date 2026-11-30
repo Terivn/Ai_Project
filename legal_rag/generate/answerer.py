@@ -7,6 +7,7 @@ import re
 import time
 
 from ..config import Settings
+from ..ingest.token_counter import load_sentence_transformer_token_counter
 from ..index.retriever import LegalIndex, SearchResult
 from ..types import Answer, Citation
 from . import extractive
@@ -146,7 +147,18 @@ class RAGAnswerer:
         warnings: list[str] = []
         if self.llm is not None:
             try:
-                context, used = build_context(focus, self.settings.max_context_chars)
+                token_count = None
+                if self.settings.max_context_tokens:
+                    token_count = load_sentence_transformer_token_counter(
+                        self.settings.st_model,
+                        revision=self.settings.chunk_tokenizer_revision or None,
+                    ).count
+                context, used = build_context(
+                    focus,
+                    self.settings.max_context_chars,
+                    max_tokens=self.settings.max_context_tokens,
+                    token_count=token_count,
+                )
                 raw = self.llm.chat(
                     SYSTEM_PROMPT, build_user_prompt(question, context, analysis)
                 )

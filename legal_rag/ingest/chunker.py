@@ -13,12 +13,159 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from ..text.normalize import sentence_split, word_count
 from ..types import Chunk, LegalDocument
 from .structure import Article, is_toc_like, parse_legal_structure, split_clauses
 
 _WS = re.compile(r"\s+")
+
+
+class TokenCounter(Protocol):
+    """Minimum tokenizer surface needed by the token-budget chunker."""
+
+    runtime_limit: int
+
+    def count(self, text: str) -> int: ...
+
+    def content_ids(self, text: str) -> list[int]: ...
+
+    def decode_content(self, ids: list[int]) -> str: ...
+
+
+class ChunkingError(ValueError):
+    """A document cannot satisfy the configured chunking contract."""
+
+
+def _token_split(
+    text: str,
+    *,
+    header: str,
+    counter: TokenCounter,
+    token_budget: int,
+    overlap_tokens: int,
+) -> list[str]:
+    """Split one unit by sentences, then by tokenizer ids when strictly needed.
+
+    The budget is checked on ``header + body`` every time.  Overlap is carried
+    only between hard-split pieces of this one unit, never by copying a prior
+    clause into the next clause group.
+    """
+    def complete(body: str) -> str:
+        return f"{header}\n{body}" if header else body
+
+    if counter.count(complete(text)) <= token_budget:
+        return [text]
+    if counter.count(header) >= token_budget:
+        raise ChunkingError(
+            f"Context header cần {counter.count(header)} token, không còn chỗ trong budget {token_budget}."
+        )
+
+    pieces: list[str] = []
+    for sentence in sentence_split(text):
+        candidate = f"{pieces[-1]} {sentence}".strip() if pieces else sentence
+        if pieces and counter.count(complete(candidate)) <= token_budget:
+            pieces[-1] = candidate
+        elif counter.count(complete(sentence)) <= token_budget:
+            pieces.append(sentence)
+        else:
+            ids = counter.content_ids(sentence)
+            start = 0
+            while start < len(ids):
+                end = len(ids)
+                body = ""
+                while end > start:
+                    body = counter.decode_content(ids[start:end])
+                    if body and counter.count(complete(body)) <= token_budget:
+                        break
+                    end -= 1
+                if end == start or not body:
+                    raise ChunkingError("Không thể tạo mảnh token hợp lệ trong ngân sách đã cấu hình.")
+                pieces.append(body)
+                if end == len(ids):
+                    break
+                start = max(end - overlap_tokens, start + 1)
+    return pieces
+
+
+def _token_chunk_article(
+    doc: LegalDocument,
+    article: Article,
+    *,
+    min_chars: int,
+    context_header: bool,
+    start_order: int,
+    counter: TokenCounter,
+    token_budget: int,
+    overlap_tokens: int,
+) -> tuple[list[Chunk], Chunk | None]:
+    """Create article chunks with the full retrieval text inside token budget."""
+    body = article.text.strip()
+    if not body or is_toc_like(body):
+        return [], None
+    base_id = f"{doc.doc_id}::a{article.number}"
+    clauses = split_clauses(body)
+    if not clauses:
+        clauses = [("", body)]
+
+    units: list[tuple[str, str]] = []
+    for number, clause_text in clauses:
+        clause_header = _header(doc, article, number) if context_header else ""
+        for piece in _token_split(
+            clause_text.strip(), header=clause_header, counter=counter,
+            token_budget=token_budget, overlap_tokens=overlap_tokens,
+        ):
+            units.append((number, piece))
+
+    groups: list[list[tuple[str, str]]] = []
+    current: list[tuple[str, str]] = []
+    for number, piece in units:
+        candidate = current + [(number, piece)]
+        labels = [n for n, _ in candidate if n]
+        label = labels[0] if len(set(labels)) == 1 else f"{labels[0]}-{labels[-1]}" if labels else ""
+        candidate_body = "\n".join(value for _, value in candidate)
+        candidate_header = _header(doc, article, label) if context_header else ""
+        if current and counter.count(f"{candidate_header}\n{candidate_body}" if candidate_header else candidate_body) > token_budget:
+            groups.append(current)
+            current = [(number, piece)]
+        else:
+            current = candidate
+    if current:
+        groups.append(current)
+
+    chunks: list[Chunk] = []
+    for idx, group in enumerate(groups):
+        group_text = "\n".join(value for _, value in group).strip()
+        # Token splitting can leave a legally meaningful short tail.  Unlike the
+        # legacy character chunker, never discard it merely to meet a statistic.
+        if not group_text:
+            continue
+        nums = list(dict.fromkeys(n for n, _ in group if n))
+        label = nums[0] if len(nums) == 1 else f"{nums[0]}-{nums[-1]}" if nums else ""
+        head = _header(doc, article, label) if context_header else ""
+        text = f"{head}\n{group_text}" if head else group_text
+        observed = counter.count(text)
+        if observed > token_budget:
+            raise ChunkingError(f"Chunk {base_id}::{idx} vượt budget {observed}>{token_budget} token.")
+        chunks.append(Chunk(
+            chunk_id=f"{base_id}::c{idx}", doc_id=doc.doc_id, text=text,
+            raw_text=group_text, doc_title=doc.title, doc_number=doc.doc_number,
+            doc_type=doc.doc_type, chapter=article.chapter, section=article.section,
+            article_no=article.number, article_title=article.title, clause=label,
+            parent_id=f"{base_id}::full", order=start_order + idx,
+            char_start=article.char_start, char_end=article.char_end, source_url=doc.source_url,
+        ))
+    parent_header = _header(doc, article)
+    parent = Chunk(
+        chunk_id=f"{base_id}::full", doc_id=doc.doc_id,
+        text=f"{parent_header}\n{body}" if context_header else body, raw_text=body,
+        doc_title=doc.title, doc_number=doc.doc_number, doc_type=doc.doc_type,
+        chapter=article.chapter, section=article.section, article_no=article.number,
+        article_title=article.title, order=start_order, char_start=article.char_start,
+        char_end=article.char_end, source_url=doc.source_url,
+    )
+    return chunks, parent
 
 
 @dataclass
@@ -263,6 +410,38 @@ def _fallback_chunks(
     return ChunkingResult(chunks=chunks, parents={}, stats=stats)
 
 
+def _token_fallback_chunks(
+    doc: LegalDocument,
+    *,
+    min_chars: int,
+    context_header: bool,
+    counter: TokenCounter,
+    token_budget: int,
+    overlap_tokens: int,
+) -> ChunkingResult:
+    """Token-budget equivalent for documents without two recognized articles."""
+    header = doc.title if context_header else ""
+    text = doc.text.strip()
+    pieces = _token_split(
+        text, header=header, counter=counter, token_budget=token_budget,
+        overlap_tokens=overlap_tokens,
+    )
+    chunks = [
+        Chunk(
+            chunk_id=f"{doc.doc_id}::seg{idx}", doc_id=doc.doc_id,
+            text=f"{header}\n{piece}" if header else piece, raw_text=piece,
+            doc_title=doc.title, doc_number=doc.doc_number, doc_type=doc.doc_type,
+            order=idx, char_start=0, char_end=len(text), source_url=doc.source_url,
+        )
+        for idx, piece in enumerate(pieces) if piece.strip()
+    ]
+    return ChunkingResult(
+        chunks=chunks,
+        stats={"articles": 0, "chunks": len(chunks), "parents": 0,
+               "avg_chars": int(sum(len(c.text) for c in chunks) / max(1, len(chunks)))},
+    )
+
+
 def chunk_document(
     doc: LegalDocument,
     *,
@@ -270,10 +449,23 @@ def chunk_document(
     min_chars: int = 80,
     overlap_clauses: int = 1,
     context_header: bool = True,
+    token_counter: TokenCounter | None = None,
+    token_budget: int | None = None,
+    overlap_tokens: int = 16,
 ) -> ChunkingResult:
     """Chia một văn bản thành chunk; tự chọn chiến lược theo cấu trúc."""
     parsed = parse_legal_structure(doc.text)
     if not parsed.has_structure:
+        if token_counter is not None and token_budget is not None:
+            if token_budget <= 0 or token_budget > token_counter.runtime_limit:
+                raise ChunkingError(
+                    f"chunk_token_budget={token_budget} phải trong khoảng 1..{token_counter.runtime_limit}."
+                )
+            return _token_fallback_chunks(
+                doc, min_chars=min_chars, context_header=context_header,
+                counter=token_counter, token_budget=token_budget,
+                overlap_tokens=overlap_tokens,
+            )
         return _fallback_chunks(
             doc, max_chars=max_chars, min_chars=min_chars, context_header=context_header
         )
@@ -282,15 +474,26 @@ def chunk_document(
     parents: dict[str, Chunk] = {}
     order = 0
     for article in parsed.articles:
-        art_chunks, parent = _chunk_article(
-            doc,
-            article,
-            max_chars=max_chars,
-            min_chars=min_chars,
-            overlap_clauses=overlap_clauses,
-            context_header=context_header,
-            start_order=order,
-        )
+        if token_counter is not None and token_budget is not None:
+            if token_budget <= 0 or token_budget > token_counter.runtime_limit:
+                raise ChunkingError(
+                    f"chunk_token_budget={token_budget} phải trong khoảng 1..{token_counter.runtime_limit}."
+                )
+            art_chunks, parent = _token_chunk_article(
+                doc, article, min_chars=min_chars, context_header=context_header,
+                start_order=order, counter=token_counter, token_budget=token_budget,
+                overlap_tokens=overlap_tokens,
+            )
+        else:
+            art_chunks, parent = _chunk_article(
+                doc,
+                article,
+                max_chars=max_chars,
+                min_chars=min_chars,
+                overlap_clauses=overlap_clauses,
+                context_header=context_header,
+                start_order=order,
+            )
         chunks.extend(art_chunks)
         order += len(art_chunks)
         if parent:
@@ -313,6 +516,9 @@ def chunk_documents(
     min_chars: int = 80,
     overlap_clauses: int = 1,
     context_header: bool = True,
+    token_counter: TokenCounter | None = None,
+    token_budget: int | None = None,
+    overlap_tokens: int = 16,
 ) -> ChunkingResult:
     out = ChunkingResult()
     for doc in docs:
@@ -322,6 +528,9 @@ def chunk_documents(
             min_chars=min_chars,
             overlap_clauses=overlap_clauses,
             context_header=context_header,
+            token_counter=token_counter,
+            token_budget=token_budget,
+            overlap_tokens=overlap_tokens,
         )
         out.chunks.extend(res.chunks)
         out.parents.update(res.parents)

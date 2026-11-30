@@ -54,6 +54,9 @@ class Settings:
     chunk_max_chars: int = 900
     chunk_min_chars: int = 80
     chunk_overlap_clauses: int = 1
+    chunk_token_budget: int = 120
+    chunk_overlap_tokens: int = 16
+    chunk_tokenizer_revision: str = ""
     context_header: bool = True
 
     # ---- Truy hồi ----
@@ -68,6 +71,7 @@ class Settings:
     mmr_lambda: float = 0.0
     expand_parent: bool = False
     max_context_chars: int = 9000
+    max_context_tokens: int = 0
     query_expansion: bool = True
 
     # ---- Sinh câu trả lời ----
