@@ -74,6 +74,7 @@ def ingest(
     settings: Settings,
     *,
     limit: int | None = None,
+    token_counter=None,
 ) -> tuple[list[LegalDocument], ChunkingResult, IngestReport]:
     settings.ensure_dirs()
     docs = load_documents(paths)
@@ -88,9 +89,8 @@ def ingest(
             continue
         valid.append(doc)
 
-    token_counter = load_sentence_transformer_token_counter(
-        settings.st_model,
-        revision=settings.chunk_tokenizer_revision or None,
+    token_counter = token_counter or load_sentence_transformer_token_counter(
+        settings.st_model, revision=settings.chunk_tokenizer_revision or None
     )
     if settings.chunk_token_budget > token_counter.runtime_limit:
         raise ValueError(

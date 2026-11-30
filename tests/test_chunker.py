@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
+import re
 
 import pytest
 
 from legal_rag.ingest.chunker import ChunkingError, chunk_document, chunk_documents
-from legal_rag.ingest.token_counter import load_sentence_transformer_token_counter
 from legal_rag.types import LegalDocument
 
 
@@ -36,12 +35,20 @@ def _structured_doc(article_one_body: str, article_two_body: str = "Nội dung �
     )
 
 
-@lru_cache(maxsize=1)
+class _DeterministicTokenCounter:
+    """Unit-test double; exact MiniLM verification belongs to the audit command."""
+
+    runtime_limit = 128
+
+    def count(self, text: str) -> int:
+        return len(self.content_offsets(text)) + 2  # CLS/SEP-like special tokens
+
+    def content_offsets(self, text: str) -> list[tuple[int, int]]:
+        return [match.span() for match in re.finditer(r"\S+", text)]
+
+
 def _minilm_counter():
-    """Tokenizer-only fixture: local cache, no network and no model weights."""
-    return load_sentence_transformer_token_counter(
-        "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    )
+    return _DeterministicTokenCounter()
 
 
 def _token_kwargs() -> dict:
@@ -236,3 +243,20 @@ def test_token_chunker_rejects_budget_above_model_limit():
             token_counter=_minilm_counter(),
             token_budget=_minilm_counter().runtime_limit + 1,
         )
+
+
+def test_hard_token_split_keeps_source_substrings_without_decode_rewrite():
+    """Hard split slices original offsets so punctuation/diacritics are not decoded anew."""
+    clause = "1. " + "Điều-kiện, quyền; nghĩa-vụ! " * 24 + "DẤU_MỐC_CUỐI."
+    result = chunk_document(
+        _structured_doc(clause),
+        context_header=False,
+        min_chars=1,
+        token_counter=_minilm_counter(),
+        token_budget=12,
+        overlap_tokens=2,
+    )
+    chunks = [chunk for chunk in result.chunks if chunk.article_no == "1"]
+    assert len(chunks) > 1
+    assert all(chunk.raw_text in _structured_doc(clause).text for chunk in chunks)
+    assert any("DẤU_MỐC_CUỐI." in chunk.raw_text for chunk in chunks)

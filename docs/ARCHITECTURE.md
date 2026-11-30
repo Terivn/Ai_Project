@@ -127,6 +127,9 @@ Mục lục (nhiều dấu chấm dẫn trang) bị loại bằng `is_toc_like`.
   khoản ngắn.
 - Điều dài lưu thêm **parent** `…::aN::full` chứa toàn bộ Điều, không cắt theo
   giới hạn context. `max_context_tokens` chỉ áp dụng khi chọn ngữ liệu cho prompt.
+  Parent và retrieval chunk lưu `token_count` của text hoàn chỉnh (gồm special
+  tokens). Khi parent đầu tiên vượt ngân sách prompt, nó bị loại khỏi context;
+  dữ liệu parent trên đĩa không bị rút ngắn hay ghi đè.
 - Văn bản không có cấu trúc Điều (công văn, biểu mẫu) rơi vào chunk theo đoạn
   `…::segN`.
 
@@ -178,6 +181,9 @@ pickle hoá.
   cần FAISS. Có thể thay `search` bằng FAISS/HNSW mà giữ interface.
 - Chỉ mục lưu `signature` của embedder; nạp sai model sẽ cảnh báo và tắt dense
   thay vì trả kết quả sai thầm lặng.
+- Build candidate MiniLM còn xác minh tokenizer model/runtime limit và mọi chunk
+  trước embedding. Nếu SentenceTransformer không nạp được, build dừng rõ ràng;
+  không dùng hashing rồi gắn nhãn MiniLM candidate.
 
 ### 4.4 Phân tích câu hỏi (`index/query.py`)
 

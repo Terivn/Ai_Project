@@ -160,3 +160,17 @@ def test_main_preserves_character_report_when_tokenizer_unavailable(
     assert "chunks_over_900_characters: 1" in output
     assert "token_audit_status: BLOCKED" in output
     assert "token_audit_reason: tokenizer unavailable" in output
+
+
+def test_corpus_audit_uses_explicit_model_without_index_metadata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    chunks = tmp_path / "chunks.jsonl"
+    _write_jsonl(chunks, [{"chunk_id": "a::c0", "text": "x" * 121}])
+    monkeypatch.setattr(audit_chunks, "load_token_counter", lambda model, revision=None: _counter())
+    assert audit_chunks.main(
+        ["--chunks-path", str(chunks), "--corpus-audit", "--model-id", "org/model", "--token-budget", "120"]
+    ) == 0
+    output = capsys.readouterr().out
+    assert "audit_subject: corpus" in output
+    assert "chunks_over_configured_budget: 1" in output

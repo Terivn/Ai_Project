@@ -43,18 +43,40 @@ chunk <20 token, duplicate/empty, dung lượng index, retrieval/answer metrics
 và latency trên cùng corpus/configuration. Không điều chỉnh công thức để ép
 số lượng chunk hoặc metric.
 
-### Kết quả checkpoint 2026-11-30
+### Kết quả checkpoint 2026-12-01
 
-Ingest candidate đã chạy read-only trên nguồn `data/raw/documents.jsonl` và chỉ
-ghi `data/corpus_v2`/`data/index_v2`: 7 documents, 6.634 retrieval chunks và
-1.216 parents. Character audit của `data/corpus_v2/chunks.jsonl` cho max 527,
-mean 359,22 và 0 chunk >900 ký tự; duplicate text/ID đều 0. Đây **chưa** là
-candidate index hoàn chỉnh: `torch_python.dll` bị Windows Application Control
-chặn (WinError 4551), nên không thể chạy SentenceTransformer/MiniLM để build
-dense index, manifest/embeddings metadata hay evaluation. Không dùng hashing để
-thay thế. Vì vậy `audit_chunks.py` in character report rồi `BLOCKED` token audit
-do candidate chưa có manifest/index metadata; đây không phải kết quả MiniLM
-candidate.
+Candidate corpus được tái tạo từ `data/raw/documents.jsonl` và chỉ ghi
+`data/corpus_v2`/`data/index_v2`: 7 documents, **6.981** retrieval chunks và
+1.216 parents. Số chunk cao hơn baseline 3.281 vì budget 120 token bao gồm
+header/special tokens, tách Khoản → câu → token và không bỏ tail ngắn; đây không
+phải mục tiêu cần tối ưu theo số lượng.
+
+`python scripts/audit_chunks.py --chunks-path data/corpus_v2/chunks.jsonl
+--corpus-audit --model-id sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+--tokenizer-revision e8f8c211226b894fcb81acc59f3b34ba3efd5f42 --token-budget 120`
+đo bằng tokenizer thật: max 120 token, mean 93,98 token, 0 chunk >120, 0 chunk
+>128/runtime limit, 0 empty, 0 duplicate text/ID, retained rate 100%. Có 0 chunk
+dưới 20 token. Mười hai parent dài hơn 6.000 ký tự (max 12.498) vẫn lưu đầy đủ;
+`token_count` lưu khớp tokenizer cho toàn bộ 6.981 chunks và 1.216 parents.
+
+Đây là **corpus audit**, không phải index audit: dense candidate index/manifest,
+retrieval và evaluation chưa tồn tại. `torch_python.dll` bị Windows Application
+Control chặn (WinError 4551); thử khởi tạo SentenceTransformer có thể treo, nên
+đã dừng process do tác vụ khởi tạo và không thay bằng hashing. Cần một môi trường
+được phép nạp PyTorch/SentenceTransformer để build MiniLM thật, sau đó mới chạy
+index audit và eval baseline/candidate cùng cấu hình.
+
+## Evidence bổ sung sau review
+
+- Unit tests dùng deterministic token-counter double, không dùng HF cache hay
+  model weights. Exact-tokenizer verification nằm ở corpus/index audit nêu trên.
+- Test `expand_parent` dựng Điều >6.000 ký tự, xác nhận retrieval trả parent đầy
+  đủ và context budget loại parent vượt ngưỡng thay vì cắt dữ liệu lưu trữ.
+- Hard split dùng token offsets của chuỗi gốc, không decode/re-encode fragment;
+  regression test xác nhận raw fragment là substring của source.
+- Build-index MiniLM kiểm tra model identity, prefix hiện tại là `none`, special
+  tokens, runtime limit và budget trước embedding; fallback hashing tự động bị từ
+  chối cho build candidate.
 
 ## Hạn chế và handoff
 

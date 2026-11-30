@@ -29,9 +29,7 @@ class TokenCounter(Protocol):
 
     def count(self, text: str) -> int: ...
 
-    def content_ids(self, text: str) -> list[int]: ...
-
-    def decode_content(self, ids: list[int]) -> str: ...
+    def content_offsets(self, text: str) -> list[tuple[int, int]]: ...
 
 
 class ChunkingError(ValueError):
@@ -70,20 +68,20 @@ def _token_split(
         elif counter.count(complete(sentence)) <= token_budget:
             pieces.append(sentence)
         else:
-            ids = counter.content_ids(sentence)
+            offsets = counter.content_offsets(sentence)
             start = 0
-            while start < len(ids):
-                end = len(ids)
+            while start < len(offsets):
+                end = len(offsets)
                 body = ""
                 while end > start:
-                    body = counter.decode_content(ids[start:end])
+                    body = sentence[offsets[start][0] : offsets[end - 1][1]]
                     if body and counter.count(complete(body)) <= token_budget:
                         break
                     end -= 1
                 if end == start or not body:
                     raise ChunkingError("Không thể tạo mảnh token hợp lệ trong ngân sách đã cấu hình.")
                 pieces.append(body)
-                if end == len(ids):
+                if end == len(offsets):
                     break
                 start = max(end - overlap_tokens, start + 1)
     return pieces
@@ -155,6 +153,7 @@ def _token_chunk_article(
             article_no=article.number, article_title=article.title, clause=label,
             parent_id=f"{base_id}::full", order=start_order + idx,
             char_start=article.char_start, char_end=article.char_end, source_url=doc.source_url,
+            token_count=observed,
         ))
     parent_header = _header(doc, article)
     parent = Chunk(
@@ -164,6 +163,7 @@ def _token_chunk_article(
         chapter=article.chapter, section=article.section, article_no=article.number,
         article_title=article.title, order=start_order, char_start=article.char_start,
         char_end=article.char_end, source_url=doc.source_url,
+        token_count=counter.count(f"{parent_header}\n{body}" if context_header else body),
     )
     return chunks, parent
 
@@ -432,6 +432,7 @@ def _token_fallback_chunks(
             text=f"{header}\n{piece}" if header else piece, raw_text=piece,
             doc_title=doc.title, doc_number=doc.doc_number, doc_type=doc.doc_type,
             order=idx, char_start=0, char_end=len(text), source_url=doc.source_url,
+            token_count=counter.count(f"{header}\n{piece}" if header else piece),
         )
         for idx, piece in enumerate(pieces) if piece.strip()
     ]

@@ -4,14 +4,17 @@ Dùng ``HashingEmbedder`` thay cho mô hình neural để test nhanh, không c�
 mạng. Đây cũng chính là chế độ fallback của hệ thống trong CI.
 """
 
+import re
 import threading
 
+import pytest
 from fastapi.testclient import TestClient
 
 from legal_rag.api.app import create_app
 from legal_rag.config import default_settings
 from legal_rag.generate.answerer import RAGAnswerer
 from legal_rag.index import HashingEmbedder, LegalIndex
+from legal_rag.index import retriever as retriever_module
 from legal_rag.ingest.pipeline import ingest
 
 LAO_DONG = """LUẬT LAO ĐỘNG 2019
@@ -48,6 +51,18 @@ Chương I. QUY ĐỊNH CHUNG
 QUESTION = "Lao động nữ được nghỉ thai sản bao lâu?"
 
 
+class _UnitTokenCounter:
+    """Keep unit tests independent from the machine's Hugging Face cache."""
+
+    runtime_limit = 128
+
+    def content_offsets(self, text):
+        return [match.span() for match in re.finditer(r"\S+", text)]
+
+    def count(self, text):
+        return len(self.content_offsets(text)) + 2
+
+
 def _settings(tmp_path):
     return default_settings(
         root_dir=tmp_path,
@@ -67,7 +82,7 @@ def _ingest_mini_corpus(tmp_path, settings):
     settings.raw_dir.mkdir(parents=True, exist_ok=True)
     (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
     (settings.raw_dir / "dat-dai.txt").write_text(DAT_DAI, encoding="utf-8")
-    return ingest([settings.raw_dir], settings)
+    return ingest([settings.raw_dir], settings, token_counter=_UnitTokenCounter())
 
 
 def test_ingest_build_answer_and_api(tmp_path):
@@ -173,3 +188,18 @@ def test_health_before_ask_still_works(tmp_path):
     assert client.get("/health").status_code == 200
     asked = client.post("/ask", json={"question": QUESTION, "top_k": 5})
     assert asked.status_code == 200
+
+
+def test_minilm_candidate_build_refuses_automatic_hashing_fallback(tmp_path, monkeypatch):
+    """A blocked MiniLM runtime cannot silently produce a falsely-labelled candidate."""
+    settings = _settings(tmp_path)
+    settings.embedder = "auto"
+    _ingest_mini_corpus(tmp_path, settings)
+    monkeypatch.setattr(
+        retriever_module, "load_sentence_transformer_token_counter", lambda *args, **kwargs: _UnitTokenCounter()
+    )
+    monkeypatch.setattr(
+        retriever_module, "get_embedder", lambda _settings: HashingEmbedder(256)
+    )
+    with pytest.raises(RuntimeError, match="từ chối fallback hashing"):
+        LegalIndex.build(settings, progress=False)

@@ -26,11 +26,10 @@ class SentenceTransformerTokenCounter:
     def count(self, text: str) -> int:
         return len(self.tokenizer.encode(text, add_special_tokens=True).ids)
 
-    def content_ids(self, text: str) -> list[int]:
-        return list(self.tokenizer.encode(text, add_special_tokens=False).ids)
-
-    def decode_content(self, ids: list[int]) -> str:
-        return self.tokenizer.decode(ids, skip_special_tokens=True).strip()
+    def content_offsets(self, text: str) -> list[tuple[int, int]]:
+        """Return source offsets for content tokens without decode/re-encoding text."""
+        encoding = self.tokenizer.encode(text, add_special_tokens=False)
+        return [(start, end) for start, end in encoding.offsets if end > start]
 
 
 def _cache_root() -> Path:

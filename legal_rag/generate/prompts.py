@@ -52,8 +52,11 @@ def build_context(
         exceeds_tokens = bool(
             max_tokens and token_count is not None and token_count(candidate_context) > max_tokens
         )
-        if (exceeds_chars or exceeds_tokens) and used:
-            break
+        # A full parent can be larger than the prompt allowance.  Do not mutate
+        # the stored parent; exclude this candidate and keep searching for a
+        # bounded source so the returned context is always within its limits.
+        if exceeds_chars or exceeds_tokens:
+            continue
         blocks.append(block)
         used.append(cand)
         total += len(block)
