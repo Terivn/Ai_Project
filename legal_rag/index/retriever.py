@@ -286,28 +286,52 @@ class LegalIndex:
             filters={"doc_ids": sorted(explicit_docs) if explicit_docs else [], "doc_type": doc_type or ""},
         )
 
-        # --- 1. Tra cứu trực tiếp theo Điều (độ chính xác cao cho câu hỏi có số Điều)
+        # --- 1. Tra cứu trực tiếp theo Điều (độ chính xác cao cho câu hỏi có số Điều).
+        # Luôn lấy **toàn bộ** Điều (parent hoặc mọi chunk theo order); không
+        # giới hạn theo ``top_k`` vì ``top_k`` là số Điều/đoạn trả về, không
+        # phải số chunk cấu thành một Điều. Cũng phải tôn trọng doc_ids/doc_type
+        # do người dùng chỉ định (trước đây nhánh này bỏ qua allowed mask).
         direct: list[ScoredChunk] = []
-        if analysis.article_ref and analysis.doc_hint:
-            direct = self.lookup_article(analysis.doc_hint, analysis.article_ref, limit=top_k)
-        elif analysis.article_ref:
-            cand_docs = []
-            for c in self.chunks:
-                if c.article_no == analysis.article_ref:
-                    cand_docs.append(c)
-            if cand_docs:
+        if analysis.article_ref:
+            if analysis.doc_hint:
+                direct = self.lookup_article(analysis.doc_hint, analysis.article_ref)
+            else:
                 q_terms = set(content_terms(question))
-                scored = []
-                for c in cand_docs:
-                    title_terms = set(content_terms(c.article_title))
-                    score = len(q_terms & title_terms) / max(1, len(q_terms))
-                    scored.append((score, c))
-                scored.sort(key=lambda x: -x[0])
-                if scored and scored[0][0] > 0:
-                    direct = [
-                        ScoredChunk(chunk=c, score=1.0, source="lookup", components={"lookup": 1.0})
-                        for s, c in scored[:top_k]
-                    ]
+                by_doc: dict[str, list[Chunk]] = {}
+                for c in self.chunks:
+                    if c.article_no != analysis.article_ref:
+                        continue
+                    if allowed is not None and not allowed[self._pos[c.chunk_id]]:
+                        continue
+                    by_doc.setdefault(c.doc_id, []).append(c)
+
+                def _title_score(candidates: list[Chunk]) -> float:
+                    return max(
+                        len(q_terms & set(content_terms(c.article_title)))
+                        / max(1, len(q_terms))
+                        for c in candidates
+                    )
+
+                if by_doc:
+                    best_doc = max(by_doc, key=lambda d: _title_score(by_doc[d]))
+                    if _title_score(by_doc[best_doc]) > 0:
+                        direct = self.lookup_article(best_doc, analysis.article_ref)
+            if direct and allowed is not None:
+                filtered: list[ScoredChunk] = []
+                for c in direct:
+                    chunk = c.chunk
+                    pos = self._pos.get(chunk.chunk_id)
+                    if pos is not None:
+                        ok = bool(allowed[pos])
+                    else:
+                        # Parent chunk không nằm trong mảng con (không có vector
+                        # riêng); kiểm tra trực tiếp doc_id/doc_type.
+                        ok = (not explicit_docs or chunk.doc_id in explicit_docs) and (
+                            not doc_type or chunk.doc_type == doc_type
+                        )
+                    if ok:
+                        filtered.append(c)
+                direct = filtered
         if direct:
             trace.direct_hit = f"{direct[0].chunk.doc_id}#Điều {analysis.article_ref}"
             trace.took_ms = (time.perf_counter() - t0) * 1000
@@ -346,8 +370,21 @@ class LegalIndex:
 
         # Nếu lọc theo văn bản cho kết quả quá ít, thử lại không lọc (soft filter).
         # Chỉ một lần: cờ ``_soft_filtered`` chặn đệ quy vô hạn.
-        # Không thử lại nếu người dùng chỉ định ``doc_ids`` hoặc tắt ``allow_soft_filter``.
-        if not _soft_filtered and self.settings.allow_soft_filter and allowed is not None and not doc_ids and len(fused) < 3:
+        # Chỉ retry khi có ``doc_hint`` thật sự đang được áp dụng và có thể bỏ;
+        # nếu chỉ có ``doc_type`` thì retry với cùng phạm vi là vô ích. Không
+        # retry khi người dùng chỉ định ``doc_ids`` hoặc tắt ``allow_soft_filter``.
+        inferred_hint = bool(
+            not _soft_filtered
+            and explicit_docs == {analysis.doc_hint}
+            and analysis.doc_hint
+        )
+        if (
+            inferred_hint
+            and self.settings.allow_soft_filter
+            and allowed is not None
+            and not doc_ids
+            and len(fused) < 3
+        ):
             logger.info("Lọc theo văn bản '%s' quá ít kết quả, mở rộng tìm kiếm.", analysis.doc_hint)
             result = self.search(
                 question,
@@ -421,32 +458,49 @@ class LegalIndex:
         # --- Article-level ranking: gom theo Điều rồi xếp hạng lại.
         if self.settings.article_ranking:
             groups: dict[tuple[str, str], list[ScoredChunk]] = {}
+            standalone: list[ScoredChunk] = []
             for c in ranked:
-                key = (c.chunk.doc_id, c.chunk.article_no)
-                groups.setdefault(key, []).append(c)
-            if groups:
-                scored_articles: list[tuple[float, tuple[str, str], list[ScoredChunk]]] = []
-                for key, items in groups.items():
-                    items.sort(key=lambda x: -x.score)
-                    best = items[0]
-                    # Article score = best chunk score + 10% của tổng top-3.
-                    agg = best.score + 0.1 * sum(x.score for x in items[:3])
-                    # Bonus nếu expansion terms phủ tiêu đề Điều.
-                    signals = article_title_signals(analysis, best.chunk.article_title)
-                    agg += 0.15 * signals["expansion_cover"] + 0.10 * signals["condition_hit"]
-                    scored_articles.append((agg, key, items))
+                if c.chunk.article_no:
+                    groups.setdefault((c.chunk.doc_id, c.chunk.article_no), []).append(c)
+                else:
+                    # Fallback chunk (công văn/biểu mẫu) không phải một Điều:
+                    # không gom chúng thành "Điều rỗng" và không cộng bonus.
+                    standalone.append(c)
+
+            # (article_score, items). ``None`` = chunk độc lập, không phải Điều.
+            scored_articles: list[tuple[float, list[ScoredChunk] | None]] = []
+            for items in groups.values():
+                items.sort(key=lambda x: -x.score)
+                best = items[0]
+                # Article score = best chunk score + 10% của tổng top-3.
+                agg = best.score + 0.1 * sum(x.score for x in items[:3])
+                # Bonus nếu expansion terms phủ tiêu đề Điều.
+                signals = article_title_signals(analysis, best.chunk.article_title)
+                agg += 0.15 * signals["expansion_cover"] + 0.10 * signals["condition_hit"]
+                scored_articles.append((agg, items))
+            for c in standalone:
+                scored_articles.append((c.score, [c]))
+
+            if scored_articles:
                 scored_articles.sort(reverse=True, key=lambda x: x[0])
                 # Xen kẽ chunk tốt nhất của từng Điều trước, rồi mới tới chunk
                 # thứ hai… Nhờ vậy ``expand_parent=True`` vẫn giữ đúng thứ tự
                 # Điều (khử trùng lấy chunk đầu), còn ``/search`` với
                 # ``expand_parent=False`` không bị dồn toàn bộ top-k vào một Điều.
                 ranked = []
-                max_depth = max(len(items) for _, _, items in scored_articles)
+                for rank, (agg, items) in enumerate(scored_articles, start=1):
+                    for item in items:
+                        # Giữ ``score`` là điểm chunk (phục vụ chọn câu/confidence),
+                        # đồng thời bảo toàn điểm và thứ hạng Điều để answerer
+                        # không xếp lại bằng chunk score.
+                        item.components["article_score"] = agg
+                        item.components["article_rank"] = float(rank)
+                max_depth = max(len(items) for _, items in scored_articles)
                 for depth in range(max_depth):
-                    for _, _, items in scored_articles:
+                    for _, items in scored_articles:
                         if depth < len(items):
                             ranked.append(items[depth])
-                trace.article_ranking = True
+                trace.article_ranking = bool(groups)
 
         # --- Mở rộng lên toàn bộ Điều (small-to-big), khử trùng theo Điều.
         if expand_parent:

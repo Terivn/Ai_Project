@@ -133,19 +133,24 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 | Truy hồi | MRR@10 | **0,9733** |
 | Truy hồi | nDCG@10 | **0,9800** |
 | Truy hồi | Hit@1 | **0,9600** |
-| Trích dẫn | Precision | **0,9200** |
-| Trích dẫn | Recall | **0,9200** |
-| Trích dẫn | F1 | **0,9200** |
+| Trích dẫn | Precision | **0,9600** |
+| Trích dẫn | Recall | **0,9600** |
+| Trích dẫn | F1 | **0,9600** |
 | Câu trả lời | contains_rate | **0,9600** |
 | Câu trả lời | all_rate | **0,9600** |
 | Từ chối | answer_rate (câu có đáp án) | **1,0000** |
 | Từ chối | refusal_accuracy (câu ngoài miền) | **1,0000** (5/5) |
-| Độ trễ | mean | **92,9 ms** |
-| Độ trễ | p50 / p95 | **86,0 / 133,2 ms** |
+| Độ trễ | mean | **92,8 ms** |
+| Độ trễ | p50 / p95 | **90,4 / 128,4 ms** |
 
-Số liệu trên đo sau khi bật **article-level ranking** (#12). Baseline trước #12:
-Recall@10 0,96; MRR 0,933; nDCG 0,94; Hit@1 0,92; Citation F1 0,907;
-contains_rate 0,92.
+Số liệu trên đo sau #12 với `article_ranking=True` **và** `expand_parent=True`
+(cấu hình demo, hai cờ độc lập). Baseline trước #12: Recall@10 0,96; MRR 0,933;
+nDCG 0,94; Hit@1 0,92; Citation F1 0,907; contains_rate 0,92.
+
+`results.json`/`results.md` do `python -m legal_rag eval` sinh ra có thêm
+`git_commit`, `dataset.sha256`, `n_questions` và toàn bộ cờ truy hồi trong
+`settings` để tái lập đúng snapshot. Không trộn số giữa các lần chạy khác cấu
+hình.
 
 Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
 ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.
@@ -159,17 +164,16 @@ contains_rate 0,92.
 | Căn cước | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Đất đai | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Nhà ở | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
-| Bảo hiểm xã hội | 3 | 1,00 | 1,00 | 0,67 | 1,00 |
+| Bảo hiểm xã hội | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Doanh nghiệp | 3 | 0,67 | 1,00 | 0,67 | 0,67 |
 | Ngoài miền | 5 | — | — | — | từ chối đúng 5/5 |
 
-Sau #12, q20 đã lên top-1 nhưng bước sinh câu trả lời vẫn có thể chọn Điều 70;
-q25 vẫn xếp Điều 204 trên Điều 47. Phân tích dưới đây giữ làm hồ sơ lỗi và
-trạng thái xử lý.
+Sau #12, q20 đã được sửa cả truy hồi **và** citation (Điều 64); q25 vẫn xếp
+Điều 204 trên Điều 47. Phân tích dưới đây giữ làm hồ sơ lỗi và trạng thái xử lý.
 
 ## 5. Phân tích lỗi
 
-### q20 — Điều 64 đã lên top-1, citation vẫn có thể là Điều 70
+### q20 — đã sửa: Điều 64 top-1 và citation cũng là Điều 64
 
 - Câu hỏi: “Người lao động tham gia bảo hiểm xã hội bắt buộc cần có thời gian
   đóng bao nhiêu năm để được hưởng lương hưu?”
@@ -177,12 +181,14 @@ trạng thái xử lý.
 - Trước #12: hệ thống trả lời bằng Điều 70 (“Hưởng bảo hiểm xã hội một lần”),
   trong đó có cụm “chưa đủ 20 năm” và “15 năm”, nên câu trả lời vẫn chứa thông
   tin số nhưng **sai Điều**.
-- Sau #12: Điều 64 đứng **#1** (hit@1 = 1). Tuy vậy `_focus_chunks` vẫn giữ
-  thêm Điều 70 trong nhóm điểm ≥ 95 %, và extractive chọn câu từ Điều 70; vì
-  vậy citation F1 của q20 vẫn bằng 0. Đây là lỗi còn lại ở tầng chọn ngữ cảnh
-  và sinh câu trả lời, không phải tầng truy hồi.
+- Sau #12: Điều 64 đứng **#1** (hit@1 = 1), nhưng `_focus_chunks` vẫn giữ thêm
+  Điều 70 trong nhóm điểm ≥ 95 % và extractive chọn câu từ Điều 70, nên
+  citation F1 vẫn 0.
+- Sau khi sửa chọn ngữ cảnh (R-02): `_focus_chunks` dùng `article_score` do
+  retriever bảo toàn thay vì xếp lại bằng chunk score. Kết quả hiện tại:
+  retrieval top-1 = Điều 64, citation = **Điều 64**, citation F1 của q20 = 1.
 
-Nguyên nhân truy hồi:
+Nguyên nhân truy hồi (đã xử lý):
 
 - Điều 70 chứa nhiều từ khoá trùng câu hỏi (“thời gian đóng”, “năm”, “hưởng”,
   “bảo hiểm xã hội”) và các con số 15/20 năm, nên BM25 và dense đều xếp cao.
@@ -190,8 +196,8 @@ Nguyên nhân truy hồi:
   chưa đủ mạnh so với độ phủ nội dung của Điều 70.
 
 Đã áp dụng: tăng tín hiệu khớp **tiêu đề Điều** khi câu hỏi có ý định điều kiện
-(`condition_hit`) và xếp hạng theo Article (gom toàn bộ khoản trước khi chọn
-top-k). Hướng tiếp theo: lọc ngữ cảnh theo Điều dẫn đầu hoặc cross-encoder.
+(`condition_hit`), xếp hạng theo Article (gom toàn bộ khoản trước khi chọn
+top-k), và bảo toàn `article_score`/`article_rank` sang bước chọn ngữ cảnh.
 
 ### q25 — Điều 47 vẫn bị Điều 204 lấn
 

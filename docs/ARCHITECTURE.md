@@ -233,25 +233,39 @@ Sau rerank, #12 gom chunk theo `(doc_id, article_no)` và xếp hạng lại ở
 - Cộng 0,15 × `expansion_cover` và 0,10 × `condition_hit` từ tiêu đề Điều.
 - Các Điều xếp giảm dần; chunk được xen kẽ (chunk tốt nhất của từng Điều trước)
   để `/search` không dồn toàn bộ top-k vào một Điều.
-- `trace.article_ranking = True`; tắt bằng `article_ranking=False` để ablation.
+- Mỗi chunk giữ nguyên `score` (điểm chunk, phục vụ chọn câu/độ tin cậy) và
+  được gắn thêm `components["article_score"]` + `components["article_rank"]`.
+  Nhờ vậy bước chọn ngữ cảnh không xếp lại Điều chỉ bằng điểm chunk.
+- Chunk fallback không có `article_no` (công văn, biểu mẫu) **không** bị gom
+  thành một “Điều rỗng”: mỗi chunk là một nhóm độc lập, `article_score = score`,
+  không cộng bonus.
+- `trace.article_ranking = True` khi thực sự có nhóm Điều; tắt bằng
+  `article_ranking=False` để ablation.
 
-Khi `expand_parent=True` (answerer bật mặc định khi article ranking bật), mỗi
-Điều được thay bằng parent/full article và khử trùng theo Điều. Direct lookup
-(`lookup_article`) trả parent full article thay vì chỉ chunk đầu.
+`expand_parent` và `article_ranking` là **hai cờ độc lập** (mặc định đều `True`
+trong cấu hình demo): `article_ranking` chỉ xếp hạng lại theo Điều, còn
+`expand_parent` mới quyết định thay mỗi Điều bằng parent/full article và khử
+trùng theo Điều. Không còn ràng buộc `expand_parent or article_ranking`, nên
+ablation tách được đóng góp của từng yếu tố. Direct lookup (`lookup_article`)
+luôn trả **toàn bộ** Điều — parent nếu có, nếu không thì mọi chunk theo
+`order` — không cắt theo `top_k` và tôn trọng `doc_ids`/`doc_type`.
 
 Soft filter: nếu `doc_hint` lọc còn dưới 3 kết quả, `allow_soft_filter` cho retry
 đúng một lần với `doc_hint` đã bỏ; `trace.soft_filtered = True`. Không retry khi
-người dùng chỉ định `doc_ids`.
+người dùng chỉ định `doc_ids`, và không retry vô ích khi chỉ có `doc_type`.
 
 ### 4.8 Chọn ngữ cảnh (`generate/answerer.py::_focus_chunks`)
 
 Sau rerank, hệ thống không đưa toàn bộ top-k vào bước trả lời. Nó:
 
-1. Gom chunk theo `(doc_id, article_no)`.
-2. Giữ tối đa **2 Điều** có điểm nhóm ≥ 95 % điểm nhóm dẫn đầu.
+1. Gom chunk theo `(doc_id, article_no)`; chunk không có Điều là nhóm riêng.
+2. Chấm nhóm bằng `article_score` do retriever gán (fallback: điểm chunk lớn
+   nhất), giữ tối đa **2 Điều** có điểm nhóm ≥ 95 % điểm nhóm dẫn đầu.
 3. Giữ tối đa **4 chunk/Điều** (tối đa 8 chunk) để không bỏ sót khoản 3–4.
 
-Cách này cân bằng giữa “đủ ngữ cảnh” và “không trả lời lan man”.
+Dùng `article_score` thay vì xếp lại bằng chunk score sửa được trường hợp Điều
+đúng đứng đầu nhưng một chunk của Điều khác có điểm cao hơn (q20: Điều 64 vs
+Điều 70). Cách này cân bằng giữa “đủ ngữ cảnh” và “không trả lời lan man”.
 
 ## 5. Sinh câu trả lời
 
@@ -298,6 +312,14 @@ từ chối thay vì đưa ra câu trả lời thiếu căn cứ.
 Nếu câu hỏi nêu “Điều N” và nhận diện được văn bản, hệ thống trả về nội dung
 Điều đó (hoặc các câu liên quan), độ tin cậy 0,92, kèm cảnh báo rằng đây là
 tra cứu trực tiếp.
+
+- Evidence là **toàn bộ** Điều: ghép mọi chunk theo `order`, khử phần overlap
+  giữa các nhóm khoản (chunker giữ lại khoản cuối ở nhóm sau), không chỉ
+  `chunks[0]`.
+- Câu hỏi dạng “quy định gì / nội dung / là gì” trả toàn văn (giới hạn hiển thị
+  4.000 ký tự kèm cảnh báo nếu bị cắt).
+- Câu hỏi cụ thể chọn câu bằng extractive trên toàn bộ chunk của Điều; citation
+  lấy từ **chunk thực sự chứa câu được chọn**, không mặc định chunk đầu.
 
 ## 6. API và giao diện
 

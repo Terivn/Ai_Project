@@ -3,8 +3,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ..config import Settings
@@ -33,6 +36,19 @@ def load_questions(path: str | Path) -> list[dict]:
             if line:
                 rows.append(json.loads(line))
     return rows
+
+
+def _git_commit() -> str:
+    """SHA ngắn của commit hiện tại (rỗng nếu không chạy trong git repo)."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=Path(__file__).resolve().parents[2],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except Exception:  # pragma: no cover - môi trường không có git
+        return ""
 
 
 def _retrieved_keys(debug: dict) -> list[tuple[str, str]]:
@@ -152,6 +168,11 @@ class Evaluator:
             "min_confidence": self.settings.min_confidence,
             "fusion": self.settings.fusion,
             "top_k_final": self.settings.top_k_final,
+            # Các cờ quyết định kết quả truy hồi — phải ghi để tái lập (#12/R-07).
+            "article_ranking": self.settings.article_ranking,
+            "expand_parent": self.settings.expand_parent,
+            "allow_soft_filter": self.settings.allow_soft_filter,
+            "query_expansion": self.settings.query_expansion,
         }
         report["index"] = self.index.stats()
         return report
@@ -164,8 +185,17 @@ class Evaluator:
         k: int = 10,
         progress: bool = True,
     ) -> dict:
+        questions_path = Path(questions_path)
         questions = load_questions(questions_path)
         report = self.evaluate(questions, k=k, progress=progress)
+        # Provenance: cùng dataset/sha256 + commit + cấu hình mới so sánh được.
+        report["dataset"] = {
+            "path": str(questions_path),
+            "sha256": hashlib.sha256(questions_path.read_bytes()).hexdigest(),
+            "n_questions": len(questions),
+        }
+        report["git_commit"] = _git_commit()
+        report["generated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         out_dir = Path(out_dir or self.settings.eval_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "results.json").write_text(
