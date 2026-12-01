@@ -269,7 +269,9 @@ def test_offline_switch_skips_configured_llm(tmp_path):
     assert fake.calls == 1  # offline không chạm LLM
     assert offline["citations"]
 
-    again = client.post("/ask", json={"question": QUESTION}).json()
+    again = client.post(
+        "/ask", json={"question": "Lao động nữ nghỉ thai sản bao nhiêu tháng?"}
+    ).json()
     assert again["mode"] == "llm:counting"
     assert fake.calls == 2
     # Settings/answerer dùng chung không bị mutate bởi request offline.
@@ -534,3 +536,23 @@ def test_health_normalizes_offline_alias(tmp_path):
 
     assert body["mode"] == "extractive"
     assert body["llm_status"] == "offline"
+
+
+def test_ask_cache_tach_biet_offline(tmp_path):
+    """Cache phải phân biệt request thường và ``?offline=1``."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    client = TestClient(create_app(settings))
+
+    first = client.post("/ask", json={"question": QUESTION}).json()
+    second = client.post("/ask", json={"question": QUESTION}).json()
+    offline = client.post("/ask?offline=1", json={"question": QUESTION}).json()
+
+    assert first["cached"] is False
+    assert second["cached"] is True
+    # Không được lấy bản cache của request thường cho request offline.
+    assert offline["cached"] is False
+    assert client.get("/health").json()["cache"]["size"] == 2
