@@ -118,8 +118,25 @@ Chạy lại:
 
 ```powershell
 cd E:\Ai_Project
-& $PY -m legal_rag eval
+& $PY -m legal_rag eval --warmup 3
 ```
+
+Từ #1 (W1-C1), lệnh `eval`:
+
+- mặc định chạy **extractive**, bỏ qua `LEGAL_RAG_LLM_PROVIDER` trong `.env`;
+  thêm `--llm` để đo chế độ LLM, `--no-llm` để ép extractive;
+- chạy `--warmup N` câu đầu (mặc định 3) để nạp model/cache, không tính điểm
+  và không tính độ trễ;
+- `--out <thư mục>` để ghi báo cáo ra chỗ khác, không ghi đè bản chính;
+- ghi thêm vào báo cáo: `settings.mode`, `warmup`, `index_manifest_hash`,
+  `generation` (số câu theo chế độ, `llm_used`, `llm_fallback`, lỗi LLM theo
+  loại) và `latency_ms.retrieval` / `latency_ms.generation`; mỗi câu có
+  `answer_mode`, `llm_used`, `llm_fallback`, `llm_error`, `retrieval_ms`,
+  `generation_ms`.
+- `index_manifest_hash` là sha256 của **nội dung** `manifest.json` đã chuẩn hoá
+  JSON (`sort_keys`), nên checkout CRLF (Windows, git autocrlf) hay LF cho cùng
+  giá trị; 12 ký tự đầu trùng `index_version` của `/health`. Giá trị này khác
+  sha256 tính theo byte của file (byte phụ thuộc CRLF/LF của checkout).
 
 hoặc:
 
@@ -168,10 +185,11 @@ hình.
 [`docs/eval/w1-a1-results.json`](eval/w1-a1-results.json) và bảng tóm tắt tại
 [`docs/eval/w1-a1-results.md`](eval/w1-a1-results.md). Đây là bản chạy trên
 đúng head của nhánh `feat/w1-a1-article-ranking`; commit/trạng thái dirty và
-định danh index được ghi trong file. `data/eval/results.json` vẫn bị
-`.gitignore` (output tạm), nên artifact trong `docs/eval/` mới là bản được
-đính kèm để review. Baseline trước #12 không còn artifact gốc — ghi
-`NOT_AVAILABLE` thay vì dựng lại số.
+định danh index được ghi trong file. Từ #1 (W1-C1), `data/eval/results.json|md`
+không còn bị `.gitignore` và là nguồn số chính thức của lần chạy chuẩn
+(`python -m legal_rag eval --warmup 3`); artifact trong `docs/eval/` là snapshot
+lịch sử của #12, giữ nguyên để đối chiếu. Baseline trước #12 không còn artifact
+gốc — ghi `NOT_AVAILABLE` thay vì dựng lại số.
 
 Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
 ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.
