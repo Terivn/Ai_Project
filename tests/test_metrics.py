@@ -104,3 +104,79 @@ def test_aggregate_and_markdown_report():
     assert "# Kết quả đánh giá Legal-RAG" in markdown
     assert "| Recall@10 | 1.0000 |" in markdown
     assert "| q2 |" in markdown
+
+
+# ------------------------------------------------------------- #2 (W1-C2)
+from legal_rag.eval.metrics import (  # noqa: E402
+    QuestionResult,
+    aggregate,
+    bootstrap_ci,
+    joint_proxy,
+    joint_strict,
+)
+
+
+def test_citation_recall_counts_every_gold_article():
+    gold = {("d", "1"), ("d", "2")}
+    p, r, f1 = citation_scores([("d", "1")], gold)
+    assert p == 1.0
+    assert r == pytest.approx(0.5)  # trước #2 là 1.0
+    assert f1 == pytest.approx(2 * 1.0 * 0.5 / 1.5)
+
+
+def test_citation_scores_deduplicate_by_article():
+    gold = {("d", "1")}
+    p, r, _ = citation_scores([("d", "1"), ("d", "1"), ("d", "9")], gold)
+    assert p == pytest.approx(0.5)  # 1 đúng / 2 Điều duy nhất, không phải 2/3
+    assert r == 1.0
+
+
+def test_wrong_article_with_matching_snippet_fails_both_joints():
+    # Như q20 cũ: chứa "15 năm" nhưng trả sai Điều → không được tính đúng.
+    hit1, cit_p, cit_r, full_r, contains = 0.0, 0.0, 0.0, 1.0, 1.0
+    assert joint_proxy(hit1, cit_p, contains) == 0.0
+    assert joint_strict(full_r, cit_r, 1, contains) == 0.0
+
+
+def test_missing_one_of_two_articles_fails_strict_but_not_proxy():
+    hit1, contains = 1.0, 1.0
+    cit_p, cit_r = 1.0, 0.5  # trích 1/2 Điều vàng
+    full_r = 0.5             # chỉ 1/2 Điều trong top-k
+    assert joint_proxy(hit1, cit_p, contains) == 1.0
+    assert joint_strict(full_r, cit_r, 2, contains) == 0.0
+    assert joint_strict(1.0, 1.0, 2, contains) == 1.0
+
+
+def test_joint_strict_uses_claim_support_when_available():
+    assert joint_strict(1.0, 1.0, 1, 1.0, claim_support=0.69) == 0.0
+    assert joint_strict(1.0, 1.0, 1, 1.0, claim_support=0.7) == 1.0
+
+
+def test_bootstrap_ci_is_deterministic_and_brackets_mean():
+    values = [1.0] * 20 + [0.0] * 5
+    lo, hi = bootstrap_ci(values)
+    assert (lo, hi) == bootstrap_ci(values)
+    assert lo <= sum(values) / len(values) <= hi
+    assert bootstrap_ci([]) == (0.0, 0.0)
+    assert bootstrap_ci([1.0] * 10) == (1.0, 1.0)
+
+
+def test_aggregate_reports_joint_ci_and_categories():
+    rows = [
+        QuestionResult(id="a", question="", category="duration", answerable=True,
+                       metrics={"hit@1": 1.0, "joint_proxy": 1.0, "joint_strict": 1.0,
+                                "citation_f1": 1.0, "contains_all": 1.0}),
+        QuestionResult(id="b", question="", category="multi", answerable=True,
+                       metrics={"hit@1": 1.0, "joint_proxy": 1.0, "joint_strict": 0.0,
+                                "citation_f1": 0.67, "contains_all": 1.0}),
+        QuestionResult(id="c", question="", category="ood", answerable=False,
+                       evidence_sufficient=False),
+    ]
+    report = aggregate(rows, k=10)
+    assert report["joint"] == {"joint_proxy": 1.0, "joint_strict": 0.5}
+    assert set(report["ci95"]) >= {"hit@1", "joint_proxy", "joint_strict", "citation_f1"}
+    assert report["by_category"]["multi"]["joint_strict"] == 0.0
+    assert report["by_category"]["ood"]["refusal_accuracy"] == 1.0
+    md = to_markdown(report)
+    assert "joint_strict" in md and "không** phải đúng tuyệt đối" in md
+    assert "Khoảng tin cậy 95%" in md and "Theo nhóm câu hỏi" in md
