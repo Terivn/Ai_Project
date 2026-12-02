@@ -230,6 +230,19 @@ class Evaluator:
                     0.0 if ans.evidence_sufficient else 1.0
                 )
 
+            # Hành vi mong đợi (#3): answer / refuse / clarify, chấm riêng từng loại.
+            behavior = str(row.get("expected_behavior") or ("answer" if answerable else "refuse"))
+            result.expected_behavior = behavior
+            if behavior == "answer":
+                ok = ans.evidence_sufficient and result.metrics.get("contains_all", 0.0) >= 1.0
+            elif behavior == "clarify":
+                # Chấp nhận hỏi lại hoặc từ chối có giải thích; không chấp nhận
+                # khẳng định một câu trả lời khi câu hỏi thiếu dữ kiện.
+                ok = (not ans.evidence_sufficient) or ans.mode == "clarify"
+            else:
+                ok = not ans.evidence_sufficient
+            result.metrics["behavior_correct"] = 1.0 if ok else 0.0
+
             results.append(result)
             if progress:
                 status = ""

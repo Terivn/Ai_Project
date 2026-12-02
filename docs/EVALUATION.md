@@ -49,6 +49,32 @@ Hạn chế của bộ vàng:
 - Một số câu hỏi được viết theo cách diễn đạt gần với văn bản luật, nên có thể
   dễ hơn câu hỏi thực tế của người dùng.
 
+### Bộ câu hỏi khó (#3, W1-C3)
+
+Ba bộ tự soạn, cùng schema `id, question, answerable, category, reason,
+expected_behavior, doc_id, gold_articles, answer_contains` (sinh từ
+`data/eval/hard_sets.src.py`):
+
+| Tệp | Số câu | `expected_behavior` | Nội dung |
+|---|---:|---|---|
+| `ood_hard.jsonl` | 27 | `refuse` | 7 luật ngoài corpus, 7 văn bản đã hết hiệu lực, 7 đúng chủ đề nhưng thiếu số liệu (mức phạt, lệ phí, giá đất…), 6 hỏi đúng Điều nhưng nội dung không có trong Điều đó |
+| `robustness.jsonl` | 18 | `answer` | 7 không dấu, 1 Telex, 3 viết tắt (NLĐ, HĐLĐ, BHXH, cty TNHH), 4 diễn đạt đời thường, 3 câu cần 2 Điều |
+| `ambiguous.jsonl` | 10 | `clarify` | Câu thiếu dữ kiện hoặc đại từ mơ hồ; chấp nhận hỏi lại hoặc từ chối có giải thích |
+
+`python scripts/verify_eval_sets.py` kiểm tra: schema, số câu tối thiểu, Điều
+vàng và `answer_contains` của `robustness` có thật trong corpus, các cụm
+`check_absent` của `ood_hard` không có trong corpus (so khớp giữ dấu), và không
+câu nào trùng hoặc giống ≥ 0,6 (3-gram ký tự, bỏ dấu) với `questions.jsonl` hay
+`demo_questions.jsonl`.
+
+Báo cáo eval có khối `behavior` chấm **riêng** từng hành vi mong đợi:
+`answer` = có căn cứ và chứa đủ thông tin vàng; `refuse` = không khẳng định
+có căn cứ; `clarify` = hỏi lại hoặc từ chối (hệ thống hiện chưa có chế độ hỏi
+lại, nên chỉ từ chối mới được tính đúng). Không gộp ba tỷ lệ thành một số.
+
+Giới hạn: bộ câu do một người soạn, chưa qua review chéo (cần A hoặc B ghi tên
+và ngày review vào đây trước khi dùng số liệu cho báo cáo cuối).
+
 ## 2. Thước đo
 
 Cài đặt trong `legal_rag/eval/metrics.py`, bám Chương 8 của *Introduction to
