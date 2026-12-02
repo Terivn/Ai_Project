@@ -274,11 +274,19 @@ function esc(text) {
   }[c]));
 }
 
-function modeBadge(mode, isFallback) {
+function modeBadge(mode, isFallback, claimGuard) {
+  if (isFallback && claimGuard === "fallback")
+    return '<span class="mode-badge mode-fallback">⚠️ Fallback: claim LLM không được nguồn hỗ trợ</span>';
   if (isFallback) return '<span class="mode-badge mode-fallback">⚠️ Fallback (extractive)</span>';
   if (mode === "extractive") return '<span class="mode-badge mode-extractive">🔍 Trích xuất</span>';
   if (mode === "article-lookup") return '<span class="mode-badge mode-article">📖 Tra cứu Điều</span>';
-  if (mode && mode.startsWith("llm:")) return '<span class="mode-badge mode-llm">🧠 LLM</span>';
+  if (mode && mode.startsWith("llm:")) {
+    if (claimGuard === "filtered")
+      return '<span class="mode-badge mode-llm">🧠 LLM + kiểm chứng claim (đã bỏ câu không có căn cứ)</span>';
+    if (claimGuard === "passed")
+      return '<span class="mode-badge mode-llm">🧠 LLM + kiểm chứng claim</span>';
+    return '<span class="mode-badge mode-llm">🧠 LLM</span>';
+  }
   return `<span class="pill">${esc(mode)}</span>`;
 }
 
@@ -292,7 +300,7 @@ function confidenceBar(conf) {
 
 function renderAnswer(data) {
   const meta = [];
-  meta.push(modeBadge(data.mode, data.llm_fallback));
+  meta.push(modeBadge(data.mode, data.llm_fallback, data.claim_guard));
   meta.push(confidenceBar(data.confidence));
   if (data.cached) {
     // ``latency_ms`` là thời gian sinh câu trả lời gốc, không phải thời gian
@@ -318,7 +326,7 @@ function renderAnswer(data) {
   } else {
     meta.push(`<span class="pill err">✗ Không đủ căn cứ</span>`);
   }
-  // C5 (claim guard) sẽ bổ sung các trường này; chỉ hiển thị khi có.
+  // Trường của claim guard (#5); null với extractive/tra cứu Điều nên ẩn.
   if (data.citation_faithfulness != null) {
     const cf = Number(data.citation_faithfulness);
     const cls = cf >= 0.8 ? "ok" : cf >= 0.5 ? "warn" : "err";
