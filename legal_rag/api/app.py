@@ -21,6 +21,7 @@ Chỉ mục được nạp **lười** ở request đầu tiên để ``import``
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import logging
 import threading
@@ -65,6 +66,7 @@ class _State:
         self._lock = threading.RLock()
         self._index = None
         self._answerer = None
+        self._offline_answerer = None
 
     def ensure_index(self):
         """Nạp chỉ mục một lần, an toàn khi nhiều request đồng thời."""
@@ -97,9 +99,81 @@ class _State:
                     self._answerer = RAGAnswerer(self.settings, index=index)
         return self._answerer
 
+    @property
+    def offline_answerer(self):
+        """Answerer extractive dùng cho ``/ask?offline=1``.
+
+        Tạo **trước** khi chạm tới answerer LLM mặc định để request offline
+        không phụ thuộc việc khởi tạo provider (có thể lỗi/thiếu key). Cache
+        riêng để không dựng lại mỗi request; settings gốc không bị sửa.
+        """
+        if self._offline_answerer is None:
+            index = self.ensure_index()
+            with self._lock:
+                if self._offline_answerer is None:
+                    from ..generate.answerer import RAGAnswerer
+
+                    overridden = copy.copy(self.settings)
+                    overridden.llm_provider = "extractive"
+                    self._offline_answerer = RAGAnswerer(overridden, index=index)
+        return self._offline_answerer
+
+
+def _read_index_manifest(settings: Settings) -> dict:
+    """Đọc manifest chỉ mục (rỗng nếu thiếu/hỏng — health sẽ báo degraded)."""
+    path = settings.index_dir / "manifest.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _index_identity(settings: Settings) -> str:
+    """Định danh nội dung chỉ mục, tách khỏi ``__version__`` của ứng dụng.
+
+    Băm manifest chuẩn hoá (không phụ thuộc thứ tự key) để hai lần build cùng
+    dữ liệu/cấu hình cho cùng identity. Trả ``""`` nếu chưa có manifest.
+    """
+    manifest = _read_index_manifest(settings)
+    if not manifest:
+        return ""
+    canonical = json.dumps(manifest, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+
 
 def _index_ready(settings: Settings) -> bool:
-    return (settings.index_dir / "bm25.pkl").exists()
+    """Chỉ mục sẵn sàng khi đủ file mà ``LegalIndex.load`` cần."""
+    index_dir = settings.index_dir
+    return all(
+        (index_dir / name).exists()
+        for name in ("bm25.pkl", "chunks.jsonl", "manifest.json")
+    )
+
+
+def _normalized_mode(provider: str) -> str:
+    """Gộp các alias không dùng LLM về ``extractive`` cho UI/health."""
+    provider = (provider or "extractive").lower()
+    return "extractive" if provider in {"extractive", "offline", "none"} else provider
+
+
+def _llm_status(settings: Settings) -> str:
+    """Trạng thái **cấu hình** của LLM — không gọi mạng để kiểm chứng.
+
+    * ``offline``      — chế độ extractive, không dùng LLM;
+    * ``configured``   — provider cần thiết đã có (key với OpenAI, base_url với
+      Ollama) nhưng chưa chứng minh gọi được;
+    * ``unconfigured`` — thiếu điều kiện tối thiểu (ví dụ OpenAI không có key).
+
+    UI phải dùng nhãn "được cấu hình", không phải "sẵn sàng".
+    """
+    provider = _normalized_mode(settings.llm_provider)
+    if provider == "extractive":
+        return "offline"
+    if provider == "openai":
+        return "configured" if settings.llm_api_key else "unconfigured"
+    if provider == "ollama":
+        return "configured" if settings.llm_base_url else "unconfigured"
+    return "configured"
 
 
 # ------------------------------------------------------------------- app factory
@@ -126,24 +200,50 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/health")
     def health() -> dict:
         ready = _index_ready(settings)
+        mode = _normalized_mode(settings.llm_provider)
         info = {
             "status": "ok" if ready else "index-missing",
+            # ``version`` là phiên bản ứng dụng; ``index_version`` là identity
+            # của đúng snapshot chỉ mục đang nạp (băm manifest) — không lẫn hai
+            # khái niệm như trước.
             "version": __version__,
+            "index_version": _index_identity(settings) if ready else "",
             "index_ready": ready,
             "llm_provider": settings.llm_provider,
+            "configured_provider": settings.llm_provider,
+            "mode": mode,
+            "llm_status": _llm_status(settings),
+            # Không gọi provider trong /health: không được tuyên bố "ready".
+            "llm_verified": False,
             "embedder": settings.embedder,
-            "mode": settings.llm_provider,
         }
         if ready:
             try:
+                stats = state.index.stats()
                 info.update(
                     {
-                        "documents": state.index.stats()["documents"],
-                        "chunks": state.index.stats()["chunks"],
+                        "documents": stats["documents"],
+                        "chunks": stats["chunks"],
+                        "parents": stats.get("parents", 0),
                     }
                 )
+                manifest = _read_index_manifest(settings)
+                if manifest:
+                    info["index_manifest"] = {
+                        key: manifest.get(key)
+                        for key in (
+                            "n_chunks",
+                            "n_docs",
+                            "n_parents",
+                            "embedder",
+                            "avgdl",
+                            "vocab",
+                        )
+                    }
             except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
+                # File tồn tại nhưng load hỏng: không được giữ index_ready=True.
                 info["status"] = "degraded"
+                info["index_ready"] = False
                 info["error"] = str(exc)
         return info
 
@@ -200,13 +300,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/ask")
     def ask(req: AskRequest, offline: bool = Query(default=False)) -> dict:
         try:
-            answerer = state.answerer
-            if offline:
-                if answerer.settings.llm_provider != "extractive":
-                    overridden = copy.copy(answerer.settings)
-                    overridden.llm_provider = "extractive"
-                    from ..generate.answerer import RAGAnswerer
-                    answerer = RAGAnswerer(overridden, index=state.index)
+            # Chọn nhánh offline *trước* khi khởi tạo answerer LLM mặc định:
+            # request offline vẫn chạy được dù provider lỗi/thiếu key.
+            answerer = state.offline_answerer if offline else state.answerer
             answer = answerer.ask(
                 req.question,
                 top_k=req.top_k,

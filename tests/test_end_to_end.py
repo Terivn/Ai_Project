@@ -6,12 +6,13 @@ mạng. Đây cũng chính là chế độ fallback của hệ thống trong CI.
 
 import threading
 
+import pytest
 from fastapi.testclient import TestClient
 
 from legal_rag.api.app import create_app
 from legal_rag.config import default_settings
 from legal_rag.generate.answerer import RAGAnswerer
-from legal_rag.generate.llm import LLMError
+from legal_rag.generate.llm import LLMError, OpenAICompatibleClient
 from legal_rag.index import HashingEmbedder, LegalIndex
 from legal_rag.ingest.pipeline import ingest
 
@@ -224,3 +225,224 @@ def test_ask_offline_reports_mode_without_fallback(tmp_path):
     assert body["mode"] == "extractive"
     assert body["llm_fallback"] is False
     assert body["debug"]["retrieved"][0]["text"]
+
+
+class _CountingLLM:
+    """LLM giả trả lời hợp lệ; đếm số lần thực sự được gọi."""
+
+    name = "counting"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def chat(self, system: str, user: str) -> str:
+        self.calls += 1
+        return "Lao động nữ được nghỉ thai sản 06 tháng [1]."
+
+
+def test_offline_switch_skips_configured_llm(tmp_path):
+    """Provider openai + offline=1: LLM không bị gọi; request sau vẫn dùng LLM."""
+    settings = _settings(tmp_path)
+    settings.llm_provider = "openai"
+    settings.llm_api_key = "test-key"
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    app = create_app(settings)
+    state = app.state.legal
+    state._index = index
+    fake = _CountingLLM()
+    answerer = RAGAnswerer(settings, index=index)
+    answerer.llm = fake
+    state._answerer = answerer
+    client = TestClient(app)
+
+    first = client.post("/ask", json={"question": QUESTION}).json()
+    assert first["mode"] == "llm:counting"
+    assert fake.calls == 1
+
+    offline = client.post("/ask?offline=1", json={"question": QUESTION}).json()
+    assert offline["mode"] == "extractive"
+    assert offline["llm_fallback"] is False
+    assert fake.calls == 1  # offline không chạm LLM
+    assert offline["citations"]
+
+    again = client.post("/ask", json={"question": QUESTION}).json()
+    assert again["mode"] == "llm:counting"
+    assert fake.calls == 2
+    # Settings/answerer dùng chung không bị mutate bởi request offline.
+    assert answerer.settings.llm_provider == "openai"
+    assert state._answerer is answerer
+
+
+def test_offline_does_not_construct_default_llm_answerer(tmp_path):
+    """Offline chọn nhánh trước, không khởi tạo answerer LLM mặc định."""
+    settings = _settings(tmp_path)
+    settings.llm_provider = "openai"  # thiếu key: provider mặc định có thể lỗi
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    app = create_app(settings)
+    client = TestClient(app)
+    body = client.post("/ask?offline=1", json={"question": QUESTION}).json()
+
+    assert body["mode"] == "extractive"
+    assert app.state.legal._answerer is None
+
+
+class _TimeoutRequests:
+    """Transport giả luôn timeout; ghi lại timeout/số lần gọi."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.timeouts: list[int] = []
+
+    def post(self, url, **kwargs):
+        self.calls += 1
+        self.timeouts.append(kwargs.get("timeout"))
+        raise TimeoutError("timeout giả lập")
+
+
+def test_llm_client_retries_before_raising(monkeypatch):
+    """OpenAICompatibleClient thử lại max_retries+1 lần rồi mới raise LLMError."""
+    slept: list[float] = []
+    monkeypatch.setattr("legal_rag.generate.llm.time.sleep", slept.append)
+
+    transport = _TimeoutRequests()
+    client = OpenAICompatibleClient(
+        base_url="http://example.invalid/v1",
+        model="fake",
+        timeout=5,
+        max_retries=2,
+    )
+    client._requests = transport
+
+    with pytest.raises(LLMError):
+        client.chat("system", "user")
+
+    assert transport.calls == 3
+    assert transport.timeouts == [5, 5, 5]
+    assert slept == [1.5, 3.0]
+
+
+def test_api_returns_fallback_after_llm_retries_fail(tmp_path):
+    """/ask với LLM lỗi (sau retry) trả extractive + cảnh báo fallback."""
+    settings = _settings(tmp_path)
+    settings.llm_provider = "openai"
+    settings.llm_api_key = "test-key"
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    app = create_app(settings)
+    state = app.state.legal
+    state._index = index
+    answerer = RAGAnswerer(settings, index=index)
+    answerer.llm = _FailLLM()
+    state._answerer = answerer
+
+    body = TestClient(app).post("/ask", json={"question": QUESTION}).json()
+
+    assert body["mode"] == "extractive"
+    assert body["llm_fallback"] is True
+    assert any("LLM không khả dụng" in w for w in body["warnings"])
+
+
+def test_health_exposes_index_identity_and_llm_status(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["status"] == "ok"
+    assert body["index_ready"] is True
+    assert body["version"]
+    assert body["index_version"]  # identity của chỉ mục, không phải app version
+    assert body["mode"] == "extractive"
+    assert body["llm_status"] == "offline"
+    assert body["llm_verified"] is False
+    assert body["documents"] >= 1
+    assert body["chunks"] >= 1
+    assert body["index_manifest"]["n_chunks"] == body["chunks"]
+
+
+def test_health_missing_index_is_not_ready(tmp_path):
+    settings = _settings(tmp_path)
+    settings.index_dir.mkdir(parents=True, exist_ok=True)
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["status"] == "index-missing"
+    assert body["index_ready"] is False
+    assert body["index_version"] == ""
+
+
+def test_ask_missing_index_returns_503(tmp_path):
+    settings = _settings(tmp_path)
+    settings.index_dir.mkdir(parents=True, exist_ok=True)
+
+    response = TestClient(create_app(settings)).post(
+        "/ask", json={"question": QUESTION}
+    )
+
+    assert response.status_code == 503
+    assert "build-index" in response.json()["detail"]
+
+
+def test_health_marks_degraded_when_index_load_fails(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    app = create_app(settings)
+
+    class _BrokenIndex:
+        def stats(self):
+            raise RuntimeError("file hỏng")
+
+    app.state.legal._index = _BrokenIndex()
+    body = TestClient(app).get("/health").json()
+
+    assert body["status"] == "degraded"
+    assert body["index_ready"] is False
+    assert "file hỏng" in body["error"]
+
+
+def test_health_openai_provider_is_configured_not_ready(tmp_path):
+    settings = _settings(tmp_path)
+    settings.llm_provider = "openai"
+    settings.llm_api_key = ""
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["configured_provider"] == "openai"
+    assert body["mode"] == "openai"
+    assert body["llm_status"] == "unconfigured"
+    assert body["llm_verified"] is False
+
+
+def test_health_normalizes_offline_alias(tmp_path):
+    settings = _settings(tmp_path)
+    settings.llm_provider = "offline"
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["mode"] == "extractive"
+    assert body["llm_status"] == "offline"

@@ -138,12 +138,19 @@
   .conf-bar-fill.medium { background: var(--warn); }
   .conf-bar-fill.low { background: var(--err); }
   .offline-toggle {
+    position: relative;
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 12px; padding: 5px 12px; border-radius: 999px;
     background: #f1f5f9; color: var(--muted); border: 1px solid var(--line); cursor: pointer; user-select: none;
   }
   .offline-toggle.active { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
-  .offline-toggle input { display: none; }
+  /* Checkbox vẫn nhận keyboard focus; ẩn bằng visually-hidden, không display:none. */
+  .offline-toggle input {
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .offline-toggle:focus-within { outline: 2px solid #0369a1; outline-offset: 2px; }
   @media (max-width: 620px) {
     .card { padding: 15px; }
     .controls button { flex: 1 1 auto; }
@@ -175,7 +182,7 @@
         <label for="question" style="font-weight:600">Câu hỏi của bạn</label>
         <label class="offline-toggle" id="offlineToggle">
           <input type="checkbox" id="offlineCheck" />
-          <span>🔒 Chế độ offline</span>
+          <span id="offlineLabel">🔒 Chế độ offline</span>
         </label>
       </div>
       <textarea id="question" placeholder="Ví dụ: Người lao động làm việc đủ 12 tháng được nghỉ hằng năm bao nhiêu ngày?"></textarea>
@@ -342,6 +349,21 @@ function showError(err) {
   $("#tabs").hidden = true;
 }
 
+function resetResultBody() {
+  // Luôn xóa errbox/nội dung của request trước khi render request hiện tại.
+  $("#resultBody").innerHTML = "";
+}
+
+function showAnswerTab() {
+  resetResultBody();
+  $("#tabs").hidden = false;
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.classList.toggle("active", t.dataset.tab === "answer");
+  });
+  $("#answerPane").hidden = false;
+  $("#hitsPane").hidden = true;
+}
+
 async function ask() {
   const question = $("#question").value.trim();
   if (!question) { $("#question").focus(); return; }
@@ -364,7 +386,7 @@ async function ask() {
     } else {
       renderHits([]);
     }
-    $("#tabs").hidden = false;
+    showAnswerTab();
   } catch (err) {
     showError(err);
   } finally {
@@ -383,6 +405,7 @@ async function search() {
     if (docId) params.append("doc_id", docId);
     const data = await api.get(`/search?${params.toString()}`);
     $("#result").classList.add("visible");
+    resetResultBody();
     $("#resultMeta").innerHTML = `
       <span class="pill">${data.results.length} đoạn</span>
       <span class="pill">${data.trace.took_ms.toFixed(0)} ms</span>
@@ -404,8 +427,14 @@ async function boot() {
     const health = await api.get("/health");
     const badge = $("#healthBadge");
     if (health.index_ready) {
-      let modeLabel = health.mode === "extractive" ? "🔍 Ngoại tuyến" : "🧠 LLM sẵn sàng";
-      badge.textContent = `Chỉ mục sẵn sàng · ${health.documents} văn bản · ${health.chunks.toLocaleString("vi-VN")} chunk · ${modeLabel}`;
+      const modeLabel =
+        health.mode === "extractive"
+          ? "🔍 Ngoại tuyến"
+          : health.llm_status === "configured"
+            ? `🧠 LLM được cấu hình (${esc(health.configured_provider)})`
+            : `⚠️ LLM chưa cấu hình (${esc(health.configured_provider)})`;
+      const idx = health.index_version ? ` · index ${health.index_version}` : "";
+      badge.textContent = `Chỉ mục sẵn sàng · ${health.documents} văn bản · ${health.chunks.toLocaleString("vi-VN")} chunk${idx} · ${modeLabel}`;
     } else {
       badge.textContent = "Chưa có chỉ mục — chạy build-index";
     }
@@ -437,14 +466,14 @@ async function boot() {
     });
   } catch { /* bỏ qua */ }
 
-  // Offline toggle — show state on badge
+  // Offline toggle — show state in text (không chỉ màu) + badge.
   const updateOfflineLabel = () => {
     const toggle = $("#offlineToggle");
-    if ($("#offlineCheck").checked) {
-      toggle.classList.add("active");
-    } else {
-      toggle.classList.remove("active");
-    }
+    const checked = $("#offlineCheck").checked;
+    toggle.classList.toggle("active", checked);
+    $("#offlineLabel").textContent = checked
+      ? "🔓 Đang offline (trích xuất)"
+      : "🔒 Chế độ offline";
   };
   $("#offlineCheck").addEventListener("change", updateOfflineLabel);
   updateOfflineLabel();
