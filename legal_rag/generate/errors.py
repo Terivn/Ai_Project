@@ -30,7 +30,8 @@ def safe_error_summary(exc: BaseException) -> str:
         name = "Error"
     parts: list[str] = []
     error_type = getattr(exc, "error_type", "")
-    if isinstance(error_type, str) and _ERROR_TYPE.fullmatch(error_type):
+    # "error" là loại mặc định của LLMError gốc, không thêm thông tin.
+    if isinstance(error_type, str) and error_type != "error" and _ERROR_TYPE.fullmatch(error_type):
         parts.append(error_type)
     status = getattr(exc, "status", None)
     if status is None:

@@ -191,7 +191,10 @@ class RAGAnswerer:
         warnings: list[str] = []
         llm_fallback = False
         llm_error = ""
+        llm_error_type = ""
+        llm_ms = 0.0
         if self.llm is not None:
+            t_llm = time.perf_counter()
             try:
                 token_count = None
                 if self.settings.max_context_tokens:
@@ -212,6 +215,7 @@ class RAGAnswerer:
                     raw = self.llm.chat(
                         SYSTEM_PROMPT, build_user_prompt(question, context, analysis)
                     )
+                    llm_ms = (time.perf_counter() - t_llm) * 1000
                     source_citations = [
                         Citation(
                             index=i,
@@ -241,6 +245,7 @@ class RAGAnswerer:
                         confidence=confidence,
                         evidence_sufficient=sufficient,
                         mode=f"llm:{self.llm.name}",
+                        llm_ms=llm_ms,
                         retrieval=trace,
                         latency_ms=(time.perf_counter() - t0) * 1000,
                         warnings=warnings,
@@ -257,6 +262,8 @@ class RAGAnswerer:
                 logger.warning("LLM lỗi, chuyển sang extractive: %s", llm_error)
                 warnings.append(f"LLM không khả dụng ({llm_error}); đã dùng trích xuất offline.")
                 llm_fallback = True
+                llm_error_type = getattr(exc, "error_type", "error")
+                llm_ms = (time.perf_counter() - t_llm) * 1000
 
         # --- Extractive offline
         selected = extractive.select_sentences(
@@ -287,6 +294,8 @@ class RAGAnswerer:
             mode="extractive",
             llm_fallback=llm_fallback,
             llm_error=llm_error,
+            llm_error_type=llm_error_type,
+            llm_ms=llm_ms,
             retrieval=trace,
             latency_ms=(time.perf_counter() - t0) * 1000,
             warnings=warnings,
