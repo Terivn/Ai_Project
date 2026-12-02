@@ -102,7 +102,9 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 - Nếu bấm nút "LLM" (có API key): LLM diễn đạt lại mượt hơn
 - 📍 **Điểm nhấn:** toggle chế độ, so sánh mức độ tự nhiên
 
-> **Note:** Câu 8 này đang là điểm yếu trên baseline: truy hồi lấy Điều 70 thay vì 64. Với article ranking (#12), Điều 64 được ưu tiên hơn. Nếu PR #22 chưa merge, ghi rõ giới hạn này.
+> **Note:** Trên baseline cũ, câu 8 truy hồi Điều 70 thay vì 64. Sau #12/#22,
+> Điều 64 đứng top-1 **và** citation cũng là Điều 64 (R-02). Nếu demo trên `main`
+> trước khi #22 merge, ghi rõ giới hạn baseline.
 
 ### 5:30–7:00 — Số liệu + Hạn chế + Hướng phát triển (90s)
 
@@ -117,9 +119,9 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 | MRR@10 | **0.97** |
 | nDCG@10 | **0.98** |
 | Hit@1 | **0.96** |
-| Citation F1 | **0.92** |
+| Citation F1 | **0.96** |
 | Từ chối (5 câu ngoài miền) | **100%** |
-| Độ trễ trung bình | **90 ms** |
+| Độ trễ trung bình | **93 ms** |
 
 **Hạn chế:**
 - Chỉ 7 luật; câu ngoài phạm vi bị từ chối
@@ -135,8 +137,8 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 - Cache/rate limit cho API
 - Reranker chéo (cross-encoder) để nâng độ chính xác
 
-> **Backup video:** q20 đã lên top-1 ở tầng truy hồi nhưng câu trả lời vẫn có
-> thể trích Điều 70. Nếu vậy, nói: "Đây là giới hạn còn lại ở bước chọn ngữ
+> **Backup video:** q20 giờ đã đúng cả truy hồi lẫn citation (Điều 64). Nếu vẫn
+> thấy câu trả lời lệch Điều, nói: "Đây là giới hạn còn lại ở bước chọn ngữ
 > cảnh/sinh câu trả lời; truy hồi đã đúng Điều 64."
 
 ---
@@ -172,7 +174,7 @@ Chạy trên **http://127.0.0.1:8000/**, chế độ offline (`LEGAL_RAG_LLM_PRO
 | LLM API key hết hạn | Fallback tự động → extractive |
 | Index thiếu | `python -m legal_rag build-index` (2 phút) |
 | Laptop crash | Pre-record B-roll riêng, có thể ghép sau |
-| Q20 sai vẫn sai | Nói rõ giới hạn, không bỏ qua |
+| Q25 sai vẫn sai | Nói rõ giới hạn, không bỏ qua (không dùng trong demo chính) |
 
 ---
 
