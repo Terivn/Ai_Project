@@ -173,6 +173,9 @@ class Evaluator:
                 llm_error=str(getattr(ans, "llm_error", "") or ""),
                 llm_error_type=str(getattr(ans, "llm_error_type", "") or ""),
                 llm_ms=float(getattr(ans, "llm_ms", 0.0) or 0.0),
+                citation_faithfulness=getattr(ans, "citation_faithfulness", None),
+                claim_support=getattr(ans, "claim_support", None),
+                claim_guard=str(getattr(ans, "claim_guard", "") or ""),
                 warnings=list(ans.warnings),
             )
 
@@ -206,12 +209,21 @@ class Evaluator:
                 result.metrics["joint_proxy"] = joint_proxy(
                     result.metrics["hit@1"], precision, result.metrics["contains_all"]
                 )
+                # Câu trả lời do LLM sinh thì joint_strict đòi thêm claim_support
+                # >= 0.7 (#5); extractive trích nguyên văn nên không áp dụng.
+                llm_claim = result.claim_support if result.llm_used else None
                 result.metrics["joint_strict"] = joint_strict(
                     result.metrics[f"full_recall@{k}"],
                     recall,
                     len(gold),
                     result.metrics["contains_all"],
+                    claim_support=llm_claim,
                 )
+                if result.claim_support is not None:
+                    result.metrics["claim_support"] = float(result.claim_support)
+                    result.metrics["citation_faithfulness"] = float(
+                        result.citation_faithfulness or 0.0
+                    )
             else:
                 # Câu ngoài miền: chỉ cần hệ thống không khẳng định có căn cứ.
                 result.metrics["refusal_correct"] = (
