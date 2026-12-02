@@ -143,6 +143,10 @@ class Answer:
     # ngắn của lỗi LLM khi phải fallback (không bao giờ chứa API key).
     llm_used: bool = False
     llm_error: str = ""
+    # #4: loại lỗi LLM (config/timeout/rate_limit/server/connection/budget) và
+    # tổng thời gian đã dành cho LLM, kể cả thử lại.
+    llm_error_type: str = ""
+    llm_ms: float = 0.0
     warnings: list[str] = field(default_factory=list)
     debug: dict[str, Any] = field(default_factory=dict)
 
@@ -157,6 +161,8 @@ class Answer:
             "llm_fallback": self.llm_fallback,
             "llm_used": self.llm_used,
             "llm_error": self.llm_error,
+            "llm_error_type": self.llm_error_type,
+            "llm_ms": round(float(self.llm_ms), 2),
             "retrieval": self.retrieval.to_dict(),
             "latency_ms": round(float(self.latency_ms), 2),
             "retrieval_ms": round(float(self.retrieval_ms), 2),

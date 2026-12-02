@@ -711,7 +711,11 @@ class _TimeoutRequests:
 
 
 def test_llm_client_retries_before_raising(monkeypatch):
-    """OpenAICompatibleClient thử lại max_retries+1 lần rồi mới raise LLMError."""
+    """Timeout được thử lại max_retries lần (backoff ngắn) rồi mới raise LLMError.
+
+    Chính sách từ #4: backoff = retry_backoff * lần thử (0,5 s; 1,0 s), không
+    còn 1,5 s / 3,0 s; lỗi 4xx cấu hình không thử lại (tests/test_llm_failfast.py).
+    """
     slept: list[float] = []
     monkeypatch.setattr("legal_rag.generate.llm.time.sleep", slept.append)
 
@@ -719,8 +723,10 @@ def test_llm_client_retries_before_raising(monkeypatch):
     client = OpenAICompatibleClient(
         base_url="http://example.invalid/v1",
         model="fake",
+        api_key="test-key",
         timeout=5,
         max_retries=2,
+        total_budget=100,
     )
     client._requests = transport
 
@@ -729,7 +735,7 @@ def test_llm_client_retries_before_raising(monkeypatch):
 
     assert transport.calls == 3
     assert transport.timeouts == [5, 5, 5]
-    assert slept == [1.5, 3.0]
+    assert slept == [0.5, 1.0]
 
 
 def test_api_returns_fallback_after_llm_retries_fail(tmp_path, monkeypatch):
