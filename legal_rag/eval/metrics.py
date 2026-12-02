@@ -85,14 +85,72 @@ def hit_at_1(ranked: list[ArticleKey], gold: set[ArticleKey]) -> float:
 def citation_scores(
     citations: list[ArticleKey], gold: set[ArticleKey]
 ) -> tuple[float, float, float]:
-    """Trả về (precision, recall, F1) của danh sách trích dẫn."""
-    if not citations:
+    """Trả về (precision, recall, F1) của trích dẫn, khử trùng theo Điều.
+
+    * precision = số Điều trích dẫn đúng / số Điều được trích dẫn (unique);
+    * recall    = số Điều vàng được trích dẫn / số Điều vàng.
+
+    Trước #2, recall = 1.0 chỉ cần **một** trích dẫn đúng nên câu cần 2 Điều
+    mà chỉ trích 1 Điều vẫn đạt recall tối đa.
+    """
+    unique = _dedup(citations)
+    if not unique or not gold:
         return 0.0, 0.0, 0.0
-    correct = sum(1 for c in citations if c in gold)
-    precision = correct / len(citations)
-    recall = 1.0 if correct else 0.0
+    correct = {c for c in unique if c in gold}
+    precision = len(correct) / len(unique)
+    recall = len(correct) / len(gold)
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     return precision, recall, f1
+
+
+def joint_proxy(hit1: float, citation_precision: float, contains_all: float) -> float:
+    """Thước đo **proxy** (không phải "đúng tuyệt đối").
+
+    1 nếu Điều top-1 đúng, ít nhất một nửa trích dẫn đúng và câu trả lời chứa đủ
+    thông tin vàng. Vẫn có thể đạt khi thiếu một Điều bắt buộc.
+    """
+    return 1.0 if hit1 and citation_precision >= 0.5 and contains_all >= 1.0 else 0.0
+
+
+def joint_strict(
+    full_recall: float,
+    citation_recall: float,
+    n_gold: int,
+    contains_all: float,
+    claim_support: float | None = None,
+) -> float:
+    """Thước đo chặt: đủ mọi Điều vàng trong top-k, trích dẫn đủ, chứa đủ thông tin.
+
+    * câu 1 Điều: ``citation_recall >= 0.5``; câu nhiều Điều: ``>= 1.0``;
+    * nếu có ``claim_support`` (claim-level guard, #5) thì cần ``>= 0.7``.
+    """
+    threshold = 0.5 if n_gold <= 1 else 1.0
+    ok = full_recall >= 1.0 and citation_recall >= threshold and contains_all >= 1.0
+    if claim_support is not None:
+        ok = ok and claim_support >= 0.7
+    return 1.0 if ok else 0.0
+
+
+def bootstrap_ci(
+    values: list[float],
+    *,
+    n_resamples: int = 1000,
+    alpha: float = 0.05,
+    seed: int = 13,
+) -> tuple[float, float]:
+    """Khoảng tin cậy bootstrap (percentile) cho trung bình; cố định seed để tái lập."""
+    import random
+
+    if not values:
+        return 0.0, 0.0
+    rng = random.Random(seed)
+    n = len(values)
+    means = sorted(
+        sum(values[rng.randrange(n)] for _ in range(n)) / n for _ in range(n_resamples)
+    )
+    lo = means[int((alpha / 2) * (n_resamples - 1))]
+    hi = means[int((1 - alpha / 2) * (n_resamples - 1))]
+    return round(lo, 4), round(hi, 4)
 
 
 def normalize_for_match(text: str) -> str:
@@ -171,6 +229,27 @@ def percentile(values: list[float], q: float) -> float:
     return ordered[idx]
 
 
+def _by_category(results: list[QuestionResult], k: int) -> dict:
+    """Trung bình theo ``category``; câu ngoài miền chỉ có refusal_correct."""
+    groups: dict[str, list[QuestionResult]] = {}
+    for r in results:
+        groups.setdefault(r.category or "khác", []).append(r)
+    out: dict[str, dict] = {}
+    for cat, rows in sorted(groups.items()):
+        ans = [r for r in rows if r.answerable]
+        una = [r for r in rows if not r.answerable]
+        entry: dict = {"n": len(rows)}
+        for key in ("hit@1", f"recall@{k}", "citation_f1", "contains_all", "joint_proxy", "joint_strict"):
+            if ans:
+                entry[key] = round(sum(r.metrics.get(key, 0.0) for r in ans) / len(ans), 4)
+        if una:
+            entry["refusal_accuracy"] = round(
+                sum(1 for r in una if not r.evidence_sufficient) / len(una), 4
+            )
+        out[cat] = entry
+    return out
+
+
 def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
     """Tổng hợp kết quả thành báo cáo JSON có thể ghi ra đĩa."""
     answerable = [r for r in results if r.answerable]
@@ -233,6 +312,24 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
                 1 for r in answerable if not r.evidence_sufficient
             ),
         },
+        # joint_proxy KHÔNG phải "đúng tuyệt đối" (xem docstring); joint_strict
+        # đòi đủ mọi Điều vàng + trích dẫn đủ + chứa đủ thông tin (#2).
+        "joint": {
+            "joint_proxy": round(mean("joint_proxy", answerable), 4),
+            "joint_strict": round(mean("joint_strict", answerable), 4),
+        },
+        "ci95": {
+            name: list(bootstrap_ci([r.metrics.get(key, 0.0) for r in answerable]))
+            for name, key in (
+                (f"recall@{k}", f"recall@{k}"),
+                (f"mrr@{k}", f"mrr@{k}"),
+                ("hit@1", "hit@1"),
+                ("citation_f1", "citation_f1"),
+                ("joint_proxy", "joint_proxy"),
+                ("joint_strict", "joint_strict"),
+            )
+        },
+        "by_category": _by_category(results, k),
         "refusal": {
             "answer_rate": round(
                 sum(1 for r in answerable if r.evidence_sufficient) / len(answerable), 4
@@ -362,6 +459,51 @@ def to_markdown(report: dict) -> str:
         f"| Tỷ lệ chứa đủ thông tin vàng | {ans['all_rate']:.4f} |",
         f"| Tỷ lệ trả lời câu hỏi có đáp án | {ans['answer_rate']:.4f} |",
         f"| Tỷ lệ từ chối sai trên câu có đáp án | {ans['false_refusal_rate']:.4f} |",
+    ]
+    joint = report.get("joint")
+    if joint:
+        lines += [
+            f"| joint_proxy (proxy, **không** phải đúng tuyệt đối) | {joint['joint_proxy']:.4f} |",
+            f"| joint_strict (đủ Điều vàng + trích dẫn đủ + đủ thông tin) | {joint['joint_strict']:.4f} |",
+        ]
+    ci = report.get("ci95")
+    if ci:
+        lines += [
+            "",
+            "## Khoảng tin cậy 95% (bootstrap 1.000 lần, câu có đáp án)",
+            "",
+            "| Thước đo | Giá trị | CI 95% |",
+            "|---|---:|---|",
+        ]
+        point = {
+            f"recall@{k}": ret.get(f"recall@{k}"),
+            f"mrr@{k}": ret.get(f"mrr@{k}"),
+            "hit@1": ret.get("hit@1"),
+            "citation_f1": cit.get("f1"),
+            "joint_proxy": (joint or {}).get("joint_proxy"),
+            "joint_strict": (joint or {}).get("joint_strict"),
+        }
+        for name, (lo, hi) in ci.items():
+            val = point.get(name)
+            shown = f"{val:.4f}" if isinstance(val, (int, float)) else "—"
+            lines.append(f"| {name} | {shown} | [{lo:.4f}, {hi:.4f}] |")
+    cats = report.get("by_category")
+    if cats:
+        lines += [
+            "",
+            "## Theo nhóm câu hỏi",
+            "",
+            "| Nhóm | n | Hit@1 | Citation F1 | joint_strict | Từ chối đúng |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+        for cat, e in cats.items():
+            def f(key):
+                return f"{e[key]:.2f}" if key in e else "—"
+            lines.append(
+                f"| {cat} | {e['n']} | {f('hit@1')} | {f('citation_f1')} | "
+                f"{f('joint_strict')} | {f('refusal_accuracy')} |"
+            )
+    lines += [
         "",
         "## Từ chối và độ trễ",
         "",

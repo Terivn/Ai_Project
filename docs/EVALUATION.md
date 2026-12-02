@@ -68,10 +68,33 @@ Với danh sách Điều đã truy hồi (khử trùng theo `(doc_id, article_no
 
 ### Trích dẫn
 
-- **Citation precision** — tỷ lệ citation trỏ đúng Điều vàng.
-- **Citation recall** — bằng 1 nếu có ít nhất một citation đúng (đây là cách
-  cài đặt hiện tại; không yêu cầu phủ hết mọi Điều vàng).
+Từ #2 (W1-C2), citation được khử trùng theo `(doc_id, article_no)` trước khi
+tính:
+
+- **Citation precision** — `|Điều trích dẫn đúng| / |Điều được trích dẫn|`.
+- **Citation recall** — `|Điều vàng được trích dẫn| / |G|`. Trước #2, recall
+  bằng 1 chỉ cần **một** citation đúng, nên câu cần 2 Điều mà chỉ trích 1 Điều
+  vẫn đạt recall tối đa. Số liệu citation recall/F1 đo trước #2 (kể cả mục 4
+  bên dưới) dùng định nghĩa cũ.
 - **Citation F1** — trung bình điều hoà của hai giá trị trên.
+
+### Thước đo kết hợp
+
+- **joint_proxy** = `hit@1` **và** `citation_precision >= 0.5` **và**
+  `contains_all`. Chỉ là **proxy**, không phải "đúng tuyệt đối": vẫn đạt khi
+  thiếu một Điều bắt buộc hoặc một nửa citation sai.
+- **joint_strict** = `full_recall@k == 1.0` **và** `citation_recall >= 0.5`
+  (câu một Điều) hoặc `>= 1.0` (câu nhiều Điều) **và** `contains_all`
+  (**và** `claim_support >= 0.7` khi câu trả lời do LLM sinh, xem #5).
+- **article_hit@1** (= Hit@1 của truy hồi, tách khỏi citation) và
+  **gold_coverage@k** (= Full recall@k) được ghi riêng cho từng câu.
+- Báo cáo có **CI 95%** bootstrap (1.000 lần lấy mẫu lại, seed cố định) cho
+  Recall@k, MRR@k, Hit@1, citation F1, joint_proxy, joint_strict, và bảng
+  **theo nhóm câu hỏi** (`category`). Với 25 câu, CI thường rộng ±0,1; chênh
+  lệch nằm trong CI không đủ để kết luận cấu hình nào tốt hơn.
+
+Các hàm trên nằm trong `legal_rag.eval.metrics` để mọi báo cáo dùng chung một
+định nghĩa; script ablation của A2 (#28, chưa gộp) nên gọi lại chúng khi gộp.
 
 ### Câu trả lời
 
