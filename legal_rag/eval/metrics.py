@@ -129,6 +129,12 @@ class QuestionResult:
     confidence: float = 0.0
     evidence_sufficient: bool = False
     latency_ms: float = 0.0
+    retrieval_ms: float = 0.0
+    generation_ms: float = 0.0
+    answer_mode: str = ""
+    llm_used: bool = False
+    llm_fallback: bool = False
+    llm_error: str = ""
     metrics: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -146,6 +152,12 @@ class QuestionResult:
             "confidence": round(float(self.confidence), 4),
             "evidence_sufficient": self.evidence_sufficient,
             "latency_ms": round(float(self.latency_ms), 2),
+            "retrieval_ms": round(float(self.retrieval_ms), 2),
+            "generation_ms": round(float(self.generation_ms), 2),
+            "answer_mode": self.answer_mode,
+            "llm_used": self.llm_used,
+            "llm_fallback": self.llm_fallback,
+            "llm_error": self.llm_error,
             "metrics": {k: round(float(v), 4) for k, v in self.metrics.items()},
             "warnings": self.warnings,
         }
@@ -169,6 +181,23 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
         return sum(vals) / len(vals) if vals else 0.0
 
     latencies = [r.latency_ms for r in results]
+    retrieval_lat = [r.retrieval_ms for r in results]
+    generation_lat = [r.generation_ms for r in results]
+    mode_counts: dict[str, int] = {}
+    error_counts: dict[str, int] = {}
+    for r in results:
+        mode_counts[r.answer_mode or "unknown"] = mode_counts.get(r.answer_mode or "unknown", 0) + 1
+        if r.llm_error:
+            kind = r.llm_error.split(":", 1)[0]
+            error_counts[kind] = error_counts.get(kind, 0) + 1
+
+    def lat_stats(values: list[float]) -> dict[str, float]:
+        return {
+            "mean": round(sum(values) / len(values), 2) if values else 0.0,
+            "p50": round(percentile(values, 0.50), 2),
+            "p95": round(percentile(values, 0.95), 2),
+        }
+
     report = {
         "k": k,
         "n_questions": len(results),
@@ -208,13 +237,48 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
             ),
         },
         "latency_ms": {
-            "mean": round(sum(latencies) / len(latencies), 2) if latencies else 0.0,
-            "p50": round(percentile(latencies, 0.50), 2),
-            "p95": round(percentile(latencies, 0.95), 2),
+            **lat_stats(latencies),
+            # Tách truy hồi / sinh câu trả lời (gồm LLM nếu có) để không nhầm
+            # độ trễ LLM với độ trễ truy hồi.
+            "retrieval": lat_stats(retrieval_lat),
+            "generation": lat_stats(generation_lat),
+        },
+        "generation": {
+            "mode_counts": dict(sorted(mode_counts.items())),
+            "llm_used": sum(1 for r in results if r.llm_used),
+            "llm_fallback": sum(1 for r in results if r.llm_fallback),
+            "llm_errors": dict(sorted(error_counts.items())),
         },
         "per_question": [r.to_dict() for r in results],
     }
     return report
+
+
+def _run_header(report: dict) -> list[str]:
+    """Khối "Cấu hình chạy" để mọi con số truy được về đúng lần chạy."""
+    settings = report.get("settings") or {}
+    dataset = report.get("dataset") or {}
+    index = report.get("index") or {}
+    rows = [
+        ("Thời điểm chạy (UTC)", report.get("generated_at", "")),
+        ("Git commit", report.get("git_commit", "")),
+        ("Bộ câu hỏi", dataset.get("path", "")),
+        ("sha256 bộ câu hỏi", (dataset.get("sha256") or "")[:16]),
+        ("Chế độ trả lời", settings.get("mode", "")),
+        ("Embedder", settings.get("embedder", "")),
+        ("Reranker", settings.get("reranker", "")),
+        ("LLM provider / model", settings.get("llm", "")),
+        ("Warmup (câu, không tính điểm)", report.get("warmup", "")),
+        ("sha256 manifest chỉ mục", (report.get("index_manifest_hash") or "")[:16]),
+        ("Số chunk trong chỉ mục", index.get("n_chunks", index.get("chunks", ""))),
+    ]
+    rows = [(k, v) for k, v in rows if v not in ("", None)]
+    if not rows:
+        return []
+    out = ["## Cấu hình chạy", "", "| Mục | Giá trị |", "|---|---|"]
+    out += [f"| {k} | `{v}` |" for k, v in rows]
+    out.append("")
+    return out
 
 
 def to_markdown(report: dict) -> str:
@@ -232,6 +296,9 @@ def to_markdown(report: dict) -> str:
         f"({report['n_answerable']} trả lời được, {report['n_unanswerable']} ngoài miền)",
         f"- Chỉ mục: top-k = **{k}**",
         "",
+    ]
+    lines.extend(_run_header(report))
+    lines += [
         "## Truy hồi",
         "",
         "| Thước đo | Giá trị |",
@@ -261,6 +328,30 @@ def to_markdown(report: dict) -> str:
         f"| Số câu ngoài miền từ chối đúng | {ref['correct_refusals']} |",
         f"| Độ trễ trung bình (ms) | {lat['mean']:.1f} |",
         f"| Độ trễ p50 / p95 (ms) | {lat['p50']:.1f} / {lat['p95']:.1f} |",
+    ]
+    for part, label in (("retrieval", "truy hồi"), ("generation", "sinh câu trả lời")):
+        if isinstance(lat.get(part), dict):
+            sub = lat[part]
+            lines.append(
+                f"| Độ trễ {label} trung bình / p50 / p95 (ms) | "
+                f"{sub['mean']:.1f} / {sub['p50']:.1f} / {sub['p95']:.1f} |"
+            )
+    gen = report.get("generation")
+    if gen:
+        modes = ", ".join(f"{m}: {n}" for m, n in gen.get("mode_counts", {}).items()) or "—"
+        errors = ", ".join(f"{e}: {n}" for e, n in gen.get("llm_errors", {}).items()) or "không có"
+        lines += [
+            "",
+            "## Chế độ sinh câu trả lời",
+            "",
+            "| Thước đo | Giá trị |",
+            "|---|---|",
+            f"| Số câu theo chế độ | {modes} |",
+            f"| Số câu LLM thực sự trả lời | {gen.get('llm_used', 0)} |",
+            f"| Số câu LLM lỗi → fallback extractive | {gen.get('llm_fallback', 0)} |",
+            f"| Lỗi LLM theo loại | {errors} |",
+        ]
+    lines += [
         "",
         "## Chi tiết theo câu hỏi",
         "",

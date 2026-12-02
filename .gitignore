@@ -11,10 +11,10 @@ venv/
 .env
 
 # Sinh dữ liệu / mô hình
+# (data/eval/results.json|md KHÔNG bị ignore: đó là nguồn số liệu duy nhất mà
+# README/báo cáo trỏ tới — xem #1, #6. Chạy thử nghiệm thì dùng --out.)
 models/
 data/synthetic/
-data/eval/results.json
-data/eval/results.md
 *.log
 
 # Dữ liệu huấn luyện ngoài corpus — quá lớn cho GitHub thường (>100 MB/tệp).

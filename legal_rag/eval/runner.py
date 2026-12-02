@@ -40,15 +40,42 @@ def load_questions(path: str | Path) -> list[dict]:
 
 def _git_commit() -> str:
     """SHA ngắn của commit hiện tại (rỗng nếu không chạy trong git repo)."""
+    root = Path(__file__).resolve().parents[2]
     try:
-        return subprocess.check_output(
+        sha = subprocess.check_output(
             ["git", "rev-parse", "--short", "HEAD"],
-            cwd=Path(__file__).resolve().parents[2],
+            cwd=root,
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
+        dirty = subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=root,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        # "+dirty" = có thay đổi chưa commit: số liệu không gắn được với commit.
+        return f"{sha}+dirty" if sha and dirty else sha
     except Exception:  # pragma: no cover - môi trường không có git
         return ""
+
+
+def _manifest_hash(index_dir: str | Path) -> str:
+    """sha256 nội dung ``manifest.json`` — định danh chỉ mục đã dùng để đo.
+
+    Băm JSON chuẩn hoá (``sort_keys``, UTF-8) thay vì byte của file: cùng chỉ
+    mục checkout trên Windows (git autocrlf → CRLF) hay Linux (LF) cho cùng giá
+    trị. 12 ký tự đầu trùng ``index_version`` mà ``/health`` trả về (A3, #23).
+    """
+    path = Path(index_dir) / "manifest.json"
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not manifest:
+        return ""
+    canonical = json.dumps(manifest, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _retrieved_keys(debug: dict) -> list[tuple[str, str]]:
@@ -76,9 +103,15 @@ class Evaluator:
         *,
         k: int = 10,
         progress: bool = True,
+        warmup: int = 0,
     ) -> dict:
         results: list[QuestionResult] = []
         total = len(questions)
+        # Warmup: chạy vài câu đầu (không tính điểm, không tính độ trễ) để nạp
+        # model/cache trước khi đo — tránh câu đầu tiên làm lệch p95.
+        warmup = max(0, int(warmup or 0))
+        for row in questions[:warmup]:
+            self.answerer.ask(str(row.get("question", "")).strip(), top_k=k)
         for i, row in enumerate(questions, start=1):
             qid = str(row.get("id") or f"q{i:02d}")
             question = str(row.get("question", "")).strip()
@@ -92,6 +125,7 @@ class Evaluator:
             t0 = time.perf_counter()
             ans = self.answerer.ask(question, top_k=k)
             latency = (time.perf_counter() - t0) * 1000
+            retrieval_ms = float(getattr(ans, "retrieval_ms", 0.0) or 0.0)
 
             retrieved = _retrieved_keys(ans.debug)
             citations = [
@@ -116,6 +150,12 @@ class Evaluator:
                 confidence=ans.confidence,
                 evidence_sufficient=ans.evidence_sufficient,
                 latency_ms=latency,
+                retrieval_ms=retrieval_ms,
+                generation_ms=max(0.0, latency - retrieval_ms),
+                answer_mode=ans.mode,
+                llm_used=bool(getattr(ans, "llm_used", ans.mode.startswith("llm:"))),
+                llm_fallback=bool(ans.llm_fallback),
+                llm_error=str(getattr(ans, "llm_error", "") or ""),
                 warnings=list(ans.warnings),
             )
 
@@ -161,7 +201,17 @@ class Evaluator:
                 print(f"[{i:02d}/{total}] {qid}: {status} ({latency:.0f} ms)")
 
         report = aggregate(results, k=k)
+        report["warmup"] = warmup
+        llm = getattr(self.answerer, "llm", None)
         report["settings"] = {
+            # Chế độ thực tế của answerer, không phải giá trị trong .env: nếu
+            # eval chạy extractive thì mode = extractive dù .env đặt openai.
+            "mode": f"llm:{llm.name}" if llm is not None else "extractive",
+            "llm": (
+                f"{self.settings.llm_provider} / {self.settings.llm_model}"
+                if llm is not None
+                else "không dùng"
+            ),
             "embedder": self.settings.embedder,
             "reranker": self.settings.reranker,
             "llm_provider": self.settings.llm_provider,
@@ -184,17 +234,23 @@ class Evaluator:
         out_dir: str | Path | None = None,
         k: int = 10,
         progress: bool = True,
+        warmup: int = 0,
     ) -> dict:
         questions_path = Path(questions_path)
         questions = load_questions(questions_path)
-        report = self.evaluate(questions, k=k, progress=progress)
+        report = self.evaluate(questions, k=k, progress=progress, warmup=warmup)
         # Provenance: cùng dataset/sha256 + commit + cấu hình mới so sánh được.
+        try:
+            shown_path = questions_path.resolve().relative_to(Path(self.settings.root_dir).resolve())
+        except ValueError:
+            shown_path = questions_path
         report["dataset"] = {
-            "path": str(questions_path),
+            "path": shown_path.as_posix(),
             "sha256": hashlib.sha256(questions_path.read_bytes()).hexdigest(),
             "n_questions": len(questions),
         }
         report["git_commit"] = _git_commit()
+        report["index_manifest_hash"] = _manifest_hash(self.settings.index_dir)
         report["generated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         out_dir = Path(out_dir or self.settings.eval_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
