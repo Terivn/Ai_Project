@@ -145,19 +145,10 @@ class LegalIndex:
                 settings.st_model,
                 revision=settings.chunk_tokenizer_revision or None,
             )
-            if settings.chunk_token_budget > token_counter.runtime_limit:
+            if settings.chunk_token_budget <= 0 or settings.chunk_token_budget > token_counter.runtime_limit:
                 raise RuntimeError(
-                    "chunk_token_budget vượt runtime token limit "
-                    f"({settings.chunk_token_budget}>{token_counter.runtime_limit})."
-                )
-            over_budget = [
-                chunk.chunk_id for chunk in chunks
-                if token_counter.count(chunk.text) > settings.chunk_token_budget
-            ]
-            if over_budget:
-                raise RuntimeError(
-                    "Không build MiniLM index với chunk vượt token budget "
-                    f"{settings.chunk_token_budget}; ví dụ: {over_budget[0]}."
+                    "chunk_token_budget phải trong khoảng "
+                    f"1..{token_counter.runtime_limit}; nhận {settings.chunk_token_budget}."
                 )
         embedder = embedder or get_embedder(settings)
         if requires_sentence_transformer and not embedder_signature(embedder).startswith(
@@ -175,6 +166,26 @@ class LegalIndex:
                 extra = doc2query.get(c.chunk_id) or []
                 augmented.append(c.text + "\n" + "\n".join(extra[:3]) if extra else c.text)
             index_texts = augmented
+
+        if requires_sentence_transformer:
+            runtime_limit = getattr(embedder, "runtime_limit", None)
+            if not isinstance(runtime_limit, int) or runtime_limit <= 0:
+                raise RuntimeError("Không xác định được runtime limit của SentenceTransformer đã nạp.")
+            if runtime_limit != token_counter.runtime_limit:
+                raise RuntimeError(
+                    "SentenceTransformer runtime limit không khớp tokenizer cache "
+                    f"({runtime_limit}!={token_counter.runtime_limit}); từ chối build."
+                )
+            prefix = getattr(embedder, "document_prefix", None)
+            if not isinstance(prefix, str):
+                raise RuntimeError("Không xác định được document prefix của SentenceTransformer đã nạp.")
+            for chunk, text in zip(chunks, index_texts):
+                final_count = token_counter.count(prefix + text)
+                if final_count > settings.chunk_token_budget or final_count > runtime_limit:
+                    raise RuntimeError(
+                        f"Chunk {chunk.chunk_id} có final embedding input {final_count} token, "
+                        f"vượt budget {settings.chunk_token_budget} hoặc runtime limit {runtime_limit}."
+                    )
 
         if progress:
             print(f"• BM25: lập chỉ mục {len(chunks):,} chunk …")

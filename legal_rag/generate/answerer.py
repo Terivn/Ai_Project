@@ -7,7 +7,7 @@ import re
 import time
 
 from ..config import Settings
-from ..ingest.token_counter import load_sentence_transformer_token_counter
+from ..ingest.token_counter import TokenizerUnavailableError, load_sentence_transformer_token_counter
 from ..index.retriever import LegalIndex, SearchResult
 from ..types import Answer, Citation
 from . import extractive
@@ -159,43 +159,49 @@ class RAGAnswerer:
                     max_tokens=self.settings.max_context_tokens,
                     token_count=token_count,
                 )
-                raw = self.llm.chat(
-                    SYSTEM_PROMPT, build_user_prompt(question, context, analysis)
-                )
-                source_citations = [
-                    Citation(
-                        index=i,
-                        chunk_id=u.chunk.chunk_id,
-                        doc_title=u.chunk.doc_title,
-                        doc_id=u.chunk.doc_id,
-                        doc_number=u.chunk.doc_number,
-                        article_no=u.chunk.article_no,
-                        article_title=u.chunk.article_title,
-                        chapter=u.chunk.chapter,
-                        quote=(u.chunk.raw_text or u.chunk.text)[:240],
-                        source_url=u.chunk.source_url,
+                if not used:
+                    warnings.append("Không có nguồn nào phù hợp ngân sách context; đã dùng trích xuất offline.")
+                else:
+                    raw = self.llm.chat(
+                        SYSTEM_PROMPT, build_user_prompt(question, context, analysis)
                     )
-                    for i, u in enumerate(used, start=1)
-                ]
-                text, citations, pp_warnings = rewrite_citation_markers(raw, source_citations)
-                warnings.extend(pp_warnings)
-                confidence = self._confidence(question, focus, bool(citations))
-                sufficient = (not is_refusal(text)) and confidence >= self.settings.min_confidence
-                if is_refusal(text):
-                    sufficient = False
-                    confidence = min(confidence, self.settings.min_confidence * 0.8)
-                return Answer(
-                    question=question,
-                    answer=text or refusal_message(),
-                    citations=citations,
-                    confidence=confidence,
-                    evidence_sufficient=sufficient,
-                    mode=f"llm:{self.llm.name}",
-                    retrieval=trace,
-                    latency_ms=(time.perf_counter() - t0) * 1000,
-                    warnings=warnings,
-                    debug=debug,
-                )
+                    source_citations = [
+                        Citation(
+                            index=i,
+                            chunk_id=u.chunk.chunk_id,
+                            doc_title=u.chunk.doc_title,
+                            doc_id=u.chunk.doc_id,
+                            doc_number=u.chunk.doc_number,
+                            article_no=u.chunk.article_no,
+                            article_title=u.chunk.article_title,
+                            chapter=u.chunk.chapter,
+                            quote=(u.chunk.raw_text or u.chunk.text)[:240],
+                            source_url=u.chunk.source_url,
+                        )
+                        for i, u in enumerate(used, start=1)
+                    ]
+                    text, citations, pp_warnings = rewrite_citation_markers(raw, source_citations)
+                    warnings.extend(pp_warnings)
+                    confidence = self._confidence(question, focus, bool(citations))
+                    sufficient = (not is_refusal(text)) and confidence >= self.settings.min_confidence
+                    if is_refusal(text):
+                        sufficient = False
+                        confidence = min(confidence, self.settings.min_confidence * 0.8)
+                    return Answer(
+                        question=question,
+                        answer=text or refusal_message(),
+                        citations=citations,
+                        confidence=confidence,
+                        evidence_sufficient=sufficient,
+                        mode=f"llm:{self.llm.name}",
+                        retrieval=trace,
+                        latency_ms=(time.perf_counter() - t0) * 1000,
+                        warnings=warnings,
+                        debug=debug,
+                    )
+            except TokenizerUnavailableError as exc:
+                logger.warning("Tokenizer không khả dụng, chuyển sang extractive: %s", exc)
+                warnings.append(f"Tokenizer không khả dụng ({exc}); đã dùng trích xuất offline.")
             except LLMError as exc:
                 logger.warning("LLM lỗi, chuyển sang extractive: %s", exc)
                 warnings.append(f"LLM không khả dụng ({exc}); đã dùng trích xuất offline.")

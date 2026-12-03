@@ -36,6 +36,17 @@ class ChunkingError(ValueError):
     """A document cannot satisfy the configured chunking contract."""
 
 
+def _validate_token_chunking(counter: TokenCounter, budget: int, overlap: int) -> None:
+    if budget <= 0 or budget > counter.runtime_limit:
+        raise ChunkingError(
+            f"chunk_token_budget={budget} phải trong khoảng 1..{counter.runtime_limit}."
+        )
+    if overlap < 0 or overlap >= budget:
+        raise ChunkingError(
+            f"overlap_tokens={overlap} phải trong khoảng 0..{budget - 1}."
+        )
+
+
 def _token_split(
     text: str,
     *,
@@ -329,7 +340,7 @@ def _chunk_article(
             )
         )
 
-    parent_text = f"{header}\n{body[:6000]}" if context_header else body[:6000]
+    parent_text = f"{header}\n{body}" if context_header else body
     parent = Chunk(
         chunk_id=f"{base_id}::full",
         doc_id=doc.doc_id,
@@ -455,13 +466,11 @@ def chunk_document(
     overlap_tokens: int = 16,
 ) -> ChunkingResult:
     """Chia một văn bản thành chunk; tự chọn chiến lược theo cấu trúc."""
+    if token_counter is not None and token_budget is not None:
+        _validate_token_chunking(token_counter, token_budget, overlap_tokens)
     parsed = parse_legal_structure(doc.text)
     if not parsed.has_structure:
         if token_counter is not None and token_budget is not None:
-            if token_budget <= 0 or token_budget > token_counter.runtime_limit:
-                raise ChunkingError(
-                    f"chunk_token_budget={token_budget} phải trong khoảng 1..{token_counter.runtime_limit}."
-                )
             return _token_fallback_chunks(
                 doc, min_chars=min_chars, context_header=context_header,
                 counter=token_counter, token_budget=token_budget,
@@ -476,10 +485,6 @@ def chunk_document(
     order = 0
     for article in parsed.articles:
         if token_counter is not None and token_budget is not None:
-            if token_budget <= 0 or token_budget > token_counter.runtime_limit:
-                raise ChunkingError(
-                    f"chunk_token_budget={token_budget} phải trong khoảng 1..{token_counter.runtime_limit}."
-                )
             art_chunks, parent = _token_chunk_article(
                 doc, article, min_chars=min_chars, context_header=context_header,
                 start_order=order, counter=token_counter, token_budget=token_budget,

@@ -42,7 +42,7 @@ class Settings:
     eval_dir: Path = PROJECT_ROOT / "data" / "eval"
 
     # ---- Embedding ----
-    # auto: dùng sentence-transformers nếu nạp được, ngược lại hashing.
+    # auto có thể fallback khi serving; ingest/build candidate MiniLM là strict.
     embedder: str = "auto"
     st_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embed_batch_size: int = 32

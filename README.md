@@ -209,6 +209,25 @@ $env:LEGAL_RAG_MIN_CONFIDENCE = "0.55"
 & $PY -m legal_rag ask "..."
 ```
 
+Để ingest và build một **index hashing offline** mới, đặt
+`LEGAL_RAG_EMBEDDER=hashing` trước cả hai lệnh và cấu hình
+`LEGAL_RAG_CORPUS_DIR`/`LEGAL_RAG_INDEX_DIR` tới thư mục candidate riêng.
+Đường ingest này dùng chunking ký tự và không cần MiniLM tokenizer; kết quả
+không được coi là candidate MiniLM. Parent của dữ liệu mới vẫn lưu đủ Điều.
+
+Để build **candidate MiniLM**, dùng `embedder=st` hoặc `auto` với tokenizer
+đúng revision trong HF cache và SentenceTransformer runtime khả dụng. Ingest
+dùng 120 token tổng, overlap 16 trong cùng Khoản. Build kiểm tra text sau
+doc2query/prefix trước embedding; thiếu tokenizer/model hoặc vượt budget sẽ
+fail rõ ràng, không tự dùng hashing thay MiniLM. Không chạy ingest/build-index
+vào đường dẫn baseline mặc định khi thử candidate.
+
+`LEGAL_RAG_MAX_CONTEXT_TOKENS` giới hạn riêng phần context gửi LLM, không phải
+toàn bộ prompt. Nếu tokenizer không khả dụng hoặc không nguồn nào vừa ngân
+sách, `/ask` dùng extractive fallback với warning; parent lưu trên đĩa vẫn đủ.
+`chunk_min_chars` chỉ áp dụng cho đường chunking ký tự; đường token giữ fragment
+pháp lý ngắn.
+
 ### Dùng LLM (tuỳ chọn)
 
 Mặc định không cần LLM. Để bật diễn đạt bằng LLM tương thích OpenAI hoặc Ollama:
@@ -229,7 +248,7 @@ và từ chối nếu ngữ cảnh không đủ. Nếu LLM lỗi, hệ thống t
 
 ```powershell
 & $PY -m pytest tests -q
-# 64 passed
+# Xem số test hiện tại trong output pytest
 ```
 
 Test dùng `HashingEmbedder` cho bài tích hợp, không tải mô hình neural và không

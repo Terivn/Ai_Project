@@ -16,6 +16,8 @@ from legal_rag.generate.answerer import RAGAnswerer
 from legal_rag.index import HashingEmbedder, LegalIndex
 from legal_rag.index import retriever as retriever_module
 from legal_rag.ingest.pipeline import ingest
+from legal_rag.ingest import pipeline as pipeline_module
+from legal_rag.ingest.token_counter import TokenizerUnavailableError
 
 LAO_DONG = """LUẬT LAO ĐỘNG 2019
 
@@ -82,7 +84,7 @@ def _ingest_mini_corpus(tmp_path, settings):
     settings.raw_dir.mkdir(parents=True, exist_ok=True)
     (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
     (settings.raw_dir / "dat-dai.txt").write_text(DAT_DAI, encoding="utf-8")
-    return ingest([settings.raw_dir], settings, token_counter=_UnitTokenCounter())
+    return ingest([settings.raw_dir], settings)
 
 
 def test_ingest_build_answer_and_api(tmp_path):
@@ -140,6 +142,33 @@ def test_ingest_build_answer_and_api(tmp_path):
     assert searched.json()["results"]
 
 
+def test_explicit_hashing_ingest_never_loads_minilm_tokenizer(tmp_path, monkeypatch):
+    settings = _settings(tmp_path)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("MiniLM tokenizer was loaded for hashing")
+    monkeypatch.setattr(pipeline_module, "load_sentence_transformer_token_counter", forbidden)
+    monkeypatch.setattr(retriever_module, "load_sentence_transformer_token_counter", forbidden)
+    docs, result, report = _ingest_mini_corpus(tmp_path, settings)
+    assert docs and result.chunks and report.chunks
+    assert all(chunk.token_count == 0 for chunk in result.chunks)
+    index = LegalIndex.build(settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False)
+    answer = RAGAnswerer(settings, index=index).ask(QUESTION)
+    assert answer.mode == "extractive" and answer.citations
+
+
+def test_minilm_ingest_requires_real_tokenizer(tmp_path, monkeypatch):
+    settings = _settings(tmp_path)
+    settings.embedder = "st"
+    settings.raw_dir.mkdir(parents=True, exist_ok=True)
+    (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
+    def unavailable(*args, **kwargs):
+        raise TokenizerUnavailableError("cache absent")
+    monkeypatch.setattr(pipeline_module, "load_sentence_transformer_token_counter", unavailable)
+    with pytest.raises(TokenizerUnavailableError, match="cache absent"):
+        ingest([settings.raw_dir], settings)
+    assert not settings.chunks_path.exists()
+
+
 def _run_with_timeout(fn, timeout=5.0):
     """Chạy ``fn`` trong luồng daemon và trả kết quả, tránh treo cả pytest."""
     result: dict = {}
@@ -194,7 +223,9 @@ def test_minilm_candidate_build_refuses_automatic_hashing_fallback(tmp_path, mon
     """A blocked MiniLM runtime cannot silently produce a falsely-labelled candidate."""
     settings = _settings(tmp_path)
     settings.embedder = "auto"
-    _ingest_mini_corpus(tmp_path, settings)
+    settings.raw_dir.mkdir(parents=True, exist_ok=True)
+    (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
+    ingest([settings.raw_dir], settings, token_counter=_UnitTokenCounter())
     monkeypatch.setattr(
         retriever_module, "load_sentence_transformer_token_counter", lambda *args, **kwargs: _UnitTokenCounter()
     )

@@ -89,10 +89,11 @@ def ingest(
             continue
         valid.append(doc)
 
-    token_counter = token_counter or load_sentence_transformer_token_counter(
-        settings.st_model, revision=settings.chunk_tokenizer_revision or None
-    )
-    if settings.chunk_token_budget > token_counter.runtime_limit:
+    if token_counter is None and settings.embedder.lower() != "hashing":
+        token_counter = load_sentence_transformer_token_counter(
+            settings.st_model, revision=settings.chunk_tokenizer_revision or None
+        )
+    if token_counter is not None and settings.chunk_token_budget > token_counter.runtime_limit:
         raise ValueError(
             "chunk_token_budget vượt giới hạn tokenizer/model "
             f"({settings.chunk_token_budget}>{token_counter.runtime_limit})."
