@@ -267,6 +267,40 @@ hoặc:
 Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 `data/eval/results.md` (bảng tóm tắt).
 
+## Báo cáo cuối: một lệnh (#6, W1-C6)
+
+```powershell
+python scripts/run_final_eval.py            # extractive, warmup 3
+python scripts/run_final_eval.py --llm --out data/eval/llm   # đo LLM khi có key + ngân sách
+```
+
+Giống `python -m legal_rag eval`: chỉ lần chạy chuẩn (extractive, `k=10`) mới ghi
+vào `data/eval/` chính thức; `--llm` hoặc `--k` khác mà thiếu `--out` sẽ bị từ
+chối.
+
+Lệnh chạy cùng một chỉ mục và cấu hình trên `questions.jsonl` (ghi
+`data/eval/results.json|md`, nguồn số chính), `ood_hard`, `robustness`,
+`ambiguous`, `demo_questions` (ghi `data/eval/final/<bộ>/`), rồi sinh
+`data/eval/final_report.md|json`: snapshot (commit, sha256 manifest, embedder,
+chế độ), bảng truy hồi/trích dẫn/joint, CI 95%, answer/refuse/clarify tách riêng
+từng bộ, độ trễ tách truy hồi/sinh, số câu fallback, phân loại lỗi theo taxonomy
+của #6 (`legal_rag/eval/analysis.py`) với top 10 lỗi, và ví dụ định tính.
+Bộ nào có câu có đáp án mà thiếu `doc_id` (ví dụ `demo_questions.jsonl` cũ, trước
+khi có bộ demo có gold kiểm chứng của B4, #10) thì không chấm được truy hồi/trích
+dẫn: lệnh bỏ qua cả bộ và ghi lý do ở mục "Bộ bị bỏ qua" của báo cáo.
+
+Số chính thức phải chạy trên máy có PyTorch + MiniLM với đúng chỉ mục
+`data/index` trên `main` (3.281 chunk, `index_version` `8ea5b356f433`). Việc chốt
+và kiểm tra chỉ mục thuộc B3 (#9, PR #32 chưa gộp): khi #32 vào `main`, đối chiếu
+`docs/BASELINE.md` và chạy `python scripts/verify_index.py` trước khi chạy eval
+cuối. Báo cáo ghi commit và `index_manifest_hash` (12 ký tự đầu = `index_version`)
+để đối chiếu. Số chạy bằng embedder hashing chỉ để kiểm tra pipeline.
+
+Nhóm **không có bộ test độc lập**: mọi bộ trên đều do nhóm soạn, và bộ ngoài
+YuITC/BKAI chưa xác minh được quyền sử dụng nên không dùng (B5, #19 —
+[`docs/experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md`](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md)).
+Báo cáo cuối ghi rõ giới hạn này ở mục "Hạn chế".
+
 ## 4. Kết quả hiện tại
 
 `k = 10`, 30 câu, đo trên máy CPU (Windows 11, Python 3.14):
