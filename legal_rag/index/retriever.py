@@ -12,6 +12,7 @@ import numpy as np
 
 from ..config import Settings
 from ..ingest.pipeline import read_chunks, read_documents, read_parents
+from ..ingest.token_counter import load_sentence_transformer_token_counter
 from ..text.tokenizer import content_terms, fold_diacritics
 from ..types import Chunk, LegalDocument, RetrievalTrace, ScoredChunk
 from .bm25 import BM25
@@ -134,7 +135,38 @@ class LegalIndex:
             )
         docs = read_documents(settings.documents_path)
         parents = read_parents(settings.parents_path)
+        requested_embedder = settings.embedder.lower()
+        requires_sentence_transformer = requested_embedder in {
+            "auto", "st", "sentence-transformers"
+        }
+        token_counter = None
+        if requires_sentence_transformer:
+            token_counter = load_sentence_transformer_token_counter(
+                settings.st_model,
+                revision=settings.chunk_tokenizer_revision or None,
+            )
+            if settings.chunk_token_budget > token_counter.runtime_limit:
+                raise RuntimeError(
+                    "chunk_token_budget vượt runtime token limit "
+                    f"({settings.chunk_token_budget}>{token_counter.runtime_limit})."
+                )
+            over_budget = [
+                chunk.chunk_id for chunk in chunks
+                if token_counter.count(chunk.text) > settings.chunk_token_budget
+            ]
+            if over_budget:
+                raise RuntimeError(
+                    "Không build MiniLM index với chunk vượt token budget "
+                    f"{settings.chunk_token_budget}; ví dụ: {over_budget[0]}."
+                )
         embedder = embedder or get_embedder(settings)
+        if requires_sentence_transformer and not embedder_signature(embedder).startswith(
+            f"st-{settings.st_model}"
+        ):
+            raise RuntimeError(
+                "Không nạp được SentenceTransformer đã cấu hình; từ chối fallback hashing "
+                "cho build MiniLM candidate index."
+            )
 
         index_texts = [c.text for c in chunks]
         if doc2query:
@@ -170,6 +202,10 @@ class LegalIndex:
             "doc2query": bool(doc2query),
             "avgdl": round(bm25.avgdl, 3),
             "vocab": bm25.n_tokens,
+            "tokenizer_model": token_counter.model_id if token_counter else "",
+            "runtime_token_limit": token_counter.runtime_limit if token_counter else 0,
+            "chunk_token_budget": settings.chunk_token_budget if token_counter else 0,
+            "document_prefix": "",
         }
         (index_dir / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"

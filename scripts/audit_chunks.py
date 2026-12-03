@@ -226,6 +226,10 @@ def print_token_report(
     print("model_prefix: none for this MiniLM passage model")
     print("baseline_build_tokenizer_revision: unavailable in index metadata; snapshot equivalence is unproven")
     print(f"runtime_sequence_limit: {counter.runtime_limit}")
+    subject = manifest.get("audit_subject", "index")
+    token_budget = manifest.get("chunk_token_budget", BASELINE_TOKEN_LIMIT)
+    print(f"audit_subject: {subject}")
+    print(f"chunk_token_budget: {token_budget}")
     print(f"baseline_token_limit: {BASELINE_TOKEN_LIMIT}")
     print(f"doc2query: {bool(manifest.get('doc2query', False))}")
     if manifest.get("doc2query", False):
@@ -233,6 +237,7 @@ def print_token_report(
     print(f"max_tokens: {max_tokens}")
     print(f"mean_tokens: {mean_tokens:.2f}")
     print(f"chunks_over_128_tokens: {sum(count > BASELINE_TOKEN_LIMIT for count in token_lengths)}")
+    print(f"chunks_over_configured_budget: {sum(count > token_budget for count in token_lengths)}")
     print(f"chunks_over_runtime_limit: {sum(count > counter.runtime_limit for count in token_lengths)}")
     print(f"total_tokens_before_truncation: {total_tokens}")
     print(f"total_tokens_truncated_at_runtime_limit: {truncated_tokens}")
@@ -248,6 +253,13 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
         "--tokenizer-revision",
         help="Pinned Hugging Face snapshot revision; default requires exactly one complete local snapshot.",
     )
+    parser.add_argument(
+        "--corpus-audit",
+        action="store_true",
+        help="Audit a candidate corpus before a dense index/metadata exists; requires --model-id.",
+    )
+    parser.add_argument("--model-id", help="Explicit model identity for --corpus-audit.")
+    parser.add_argument("--token-budget", type=int, default=120)
     return parser.parse_args(argv)
 
 
@@ -271,11 +283,23 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"BLOCKED: {error}", file=sys.stderr)
         return 2
     try:
-        manifest = read_json(chunks_path.parent / "manifest.json")
-        embeddings_meta = read_json(chunks_path.parent / "embeddings_meta.json")
-        counter = load_token_counter(
-            resolve_model_identity(manifest, embeddings_meta), args.tokenizer_revision
-        )
+        if args.corpus_audit:
+            if not args.model_id:
+                raise AuditError("--corpus-audit yêu cầu --model-id; không suy đoán model từ corpus.")
+            if args.token_budget <= 0:
+                raise AuditError("--token-budget phải lớn hơn 0")
+            manifest = {
+                "audit_subject": "corpus",
+                "doc2query": False,
+                "chunk_token_budget": args.token_budget,
+            }
+            counter = load_token_counter(args.model_id, args.tokenizer_revision)
+        else:
+            manifest = read_json(chunks_path.parent / "manifest.json")
+            embeddings_meta = read_json(chunks_path.parent / "embeddings_meta.json")
+            counter = load_token_counter(
+                resolve_model_identity(manifest, embeddings_meta), args.tokenizer_revision
+            )
         token_lengths = counter.count([row["text"] for row in rows])
         if len(token_lengths) != len(rows):
             raise AuditError("Tokenizer trả về số lượng token count không khớp input")
