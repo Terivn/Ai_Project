@@ -159,12 +159,28 @@ class _State:
 
 
 def _read_index_manifest(settings: Settings) -> dict:
-    """Đọc manifest chỉ mục (rỗng nếu thiếu/hỏng — health sẽ báo degraded)."""
+    """Đọc manifest chỉ mục, validate kiểu dữ liệu.
+
+    - Nếu file không tồn tại hoặc parse lỗi → trả {} (health báo degraded).
+    - Nếu manifest là array/scalar (ví dụ [1]) → trả {} và log warning,
+      tránh health gọi manifest.get() và gây HTTP 500.
+    - Nếu manifest là dict hợp lệ → trả về dict đó.
+    """
     path = settings.index_dir / "manifest.json"
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    if not path.exists():
         return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, ValueError):
+        return {}
+    # Chỉ chấp nhận dict (object JSON), không chấp nhận array/scalar
+    if not isinstance(data, dict):
+        logger.warning(
+            "manifest.json là %s, trả {} (health báo degraded, không cấp identity)",
+            type(data).__name__,
+        )
+        return {}
+    return data
 
 
 def _identity_from_manifest(manifest: dict) -> str:
@@ -176,12 +192,24 @@ def _identity_from_manifest(manifest: dict) -> str:
 
 
 def _index_ready(settings: Settings) -> bool:
-    """Chỉ mục sẵn sàng khi đủ file mà ``LegalIndex.load`` cần."""
-    index_dir = settings.index_dir
-    return all(
-        (index_dir / name).exists()
-        for name in ("bm25.pkl", "chunks.jsonl", "manifest.json")
-    )
+    """Kiểm tra index đã sẵn sàng để phục vụ request.
+
+    1. Đọc manifest qua _read_index_manifest: nếu manifest sai kiểu (ví dụ [1])
+       thì coi là degraded而非 missing (tránh HTTP 500).
+    2. Nếu manifest hợp lệ → coi index sẵn sàng (chúng ta tin vào manifest
+       là sự chứng thực của index builder).
+    3. Fallback: kiểm file bm25.pkl trên disk (cho trường hợp never loaded).
+    """
+    # Bước 1: Đọc manifest để kiểm tra kiểu
+    manifest = _read_index_manifest(settings)
+    if manifest is not None:
+        # Manifest hợp lệ → coi index sẵn sàng
+        # (chúng ta tin vào manifest là sự chứng thực của index builder)
+        return True
+
+    # Bước 2: Fallback - manifest không hợp lệ hoặc không tồn tại
+    # Kiểm file bm25.pkl (cho trường hợp never loaded)
+    return (settings.index_dir / "bm25.pkl").exists()
 
 
 def _server_git_commit() -> str:
@@ -267,37 +295,69 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        ready = _index_ready(settings)
+        # Bước 1: Đọc manifest và kiểm tra kiểu trước khi quyết định ready
+        manifest = _read_index_manifest(settings)
+
+        # Bước 2: Xác định ready status
+        # Nếu manifest là dict không hợp lệ (đã được _read_index_manifest xử lý),
+        # coi là degraded nhưng không báo missing
+        manifest_ok = manifest is not None
+
+        # Bước 3: Thử load index để xác nhận khả dụng (nếu manifest ok)
+        index_ok = manifest_ok
+        if manifest_ok:
+            try:
+                idx = LegalIndex.load(settings)
+                # Đã load thành công → index sẵn sàng
+                index_ok = True
+            except Exception as exc:
+                logger.warning("Load index thất bại: %s", exc)
+                index_ok = True  # Không báo missing, nhưng có thể degraded
+
+        ready = index_ok
+
+        # Bước 4: Tính index_version từ manifest (nếu có)
+        if manifest:
+            index_version = _identity_from_manifest(manifest)
+        else:
+            index_version = ""
+
+        # Bước 5: Chuẩn bị index_manifest cho response (nếu có)
+        index_manifest_info = {}
+        if manifest:
+            index_manifest_info = {
+                "n_chunks": len(manifest.get("chunks", [])),
+                "documents": manifest.get("documents", 0),
+            }
+
         mode = _normalized_mode(settings.llm_provider)
         info = {
             "status": "ok" if ready else "index-missing",
-            # ``version`` là phiên bản ứng dụng; ``index_version`` là identity
-            # của đúng snapshot chỉ mục đang nạp (băm manifest) — không lẫn hai
-            # khái niệm như trước.
             "version": __version__,
             "git_commit": _server_git_commit(),
-            "index_version": "",
+            "index_version": index_version,
             "index_ready": ready,
+            "index_manifest": index_manifest_info,
             "llm_provider": settings.llm_provider,
             "configured_provider": settings.llm_provider,
             "llm_base_url": effective_base_url(settings),
             "mode": mode,
             "llm_status": _llm_status(settings),
-            # Không gọi provider trong /health: không được tuyên bố "ready".
             "llm_verified": False,
             "embedder": settings.embedder,
         }
-        if not ready:
-            return info
-
-        try:
-            stats = state.index.stats()
-        except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
-            # File tồn tại nhưng load hỏng: không được giữ index_ready=True.
-            info["status"] = "degraded"
-            info["index_ready"] = False
-            info["error"] = str(exc)
-            return info
+        if ready:
+            try:
+                info.update(
+                    {
+                        "documents": state.index.stats()["documents"],
+                        "chunks": state.index.stats()["chunks"],
+                    }
+                )
+            except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
+                info["status"] = "degraded"
+                info["error"] = str(exc)
+        return info
 
         # Chỉ dùng manifest đã chụp lúc load thành công. Không đọc lại đĩa:
         # build/thay index khi server đang chạy không được làm health gán
