@@ -92,6 +92,32 @@ def _type_bonus(qtype: str, text: str) -> float:
     return 0.0
 
 
+def article_title_signals(analysis, title: str) -> dict[str, float]:
+    """Tín hiệu khớp tiêu đề Điều dùng cho xếp hạng ở mức Article.
+
+    ``expansion_cover`` đo độ phủ của các cụm mở rộng truy vấn (ví dụ
+    "điều kiện hưởng lương hưu") trong tiêu đề Điều. ``condition_hit`` bật khi
+    câu hỏi hỏi *điều kiện* hưởng và tiêu đề Điều nêu đúng cụm điều kiện đó —
+    tín hiệu này giúp phân biệt "Đối tượng và điều kiện hưởng lương hưu" với
+    "Mức lương hưu hằng tháng".
+    """
+    title_terms = _terms(title)
+    expansions = list(getattr(analysis, "expansions", []) or [])
+    expansion_terms = _terms(" ".join(expansions))
+    expansion_cover = (
+        len(expansion_terms & title_terms) / len(expansion_terms)
+        if expansion_terms
+        else 0.0
+    )
+    condition = next((e for e in expansions if e.startswith("điều kiện ")), "")
+    condition_hit = (
+        1.0
+        if condition and fold_diacritics(condition.lower()) in fold_diacritics(title.lower())
+        else 0.0
+    )
+    return {"expansion_cover": expansion_cover, "condition_hit": condition_hit}
+
+
 def heuristic_rerank(
     analysis,
     candidates: list[ScoredChunk],

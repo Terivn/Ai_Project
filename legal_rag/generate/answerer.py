@@ -66,7 +66,10 @@ class RAGAnswerer:
             doc_type=doc_type,
             method=method,
             reranker=reranker,
-            expand_parent=expand_parent,
+            # Hai cờ độc lập: article_ranking chỉ xếp hạng lại theo Điều,
+            # expand_parent mới quyết định mở rộng lên toàn Điều. Trước đây
+            # ``or article_ranking`` khiến ablation không tách được hai yếu tố.
+            expand_parent=expand_parent if expand_parent is not None else self.settings.expand_parent,
         )
         chunks = result.chunks
         trace = result.trace
@@ -97,8 +100,12 @@ class RAGAnswerer:
 
         # --- Trả lời trực tiếp từ Điều được chỉ định: độ tin cậy cao.
         if trace.direct_hit:
-            c = chunks[0].chunk
-            body = c.raw_text or c.text
+            # Ghép **toàn bộ** chunk của Điều (không chỉ chunks[0]); nếu có
+            # parent thì lookup đã trả parent duy nhất. Chunk không parent được
+            # ghép theo order và khử phần overlap giữa các nhóm khoản.
+            article_chunks = sorted(chunks, key=lambda x: x.chunk.order)
+            c = article_chunks[0].chunk
+            body = self._merge_article_text(article_chunks)
             lines = body.splitlines()
             if lines and re.match(r"^Điều\s+\d+", lines[0].strip()):
                 body = "\n".join(lines[1:]).strip()
@@ -106,33 +113,32 @@ class RAGAnswerer:
                 k in question.lower()
                 for k in ("quy định gì", "nội dung", "gồm những gì", "quy định những gì", "là gì")
             )
+            warnings = ["Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."]
             if asks_summary and body:
-                text = f"Điều {c.article_no}. {c.article_title} ({c.doc_title}):\n{body[:1800]}"
-                selected = []
+                limit = 4000
+                snippet = body[:limit]
+                if len(body) > limit:
+                    warnings.append(
+                        f"Đã rút gọn nội dung Điều còn {limit} ký tự để hiển thị; "
+                        "toàn văn vẫn có trong chỉ mục."
+                    )
+                text = f"Điều {c.article_no}. {c.article_title} ({c.doc_title}):\n{snippet}"
+                # Cite từng chunk thực sự đóng góp vào phần tóm tắt; quote lấy
+                # từ đúng chunk được cite, không lấy từ chuỗi đã ghép.
+                citations = self._chunk_citations(article_chunks)
             else:
                 selected = extractive.select_sentences(
                     question,
-                    chunks,
+                    article_chunks,
                     qtype=analysis.question_type,
                     max_sentences=self.settings.answer_max_sentences,
                 )
-                text, _ = extractive.compose_answer(selected)
-            if not text:
-                text = body[:1500]
-            citations = [
-                Citation(
-                    index=1,
-                    chunk_id=c.chunk_id,
-                    doc_title=c.doc_title,
-                    doc_id=c.doc_id,
-                    doc_number=c.doc_number,
-                    article_no=c.article_no,
-                    article_title=c.article_title,
-                    chapter=c.chapter,
-                    quote=body[:300],
-                    source_url=c.source_url,
-                )
-            ]
+                # compose_answer gắn citation theo chunk thực sự chứa câu được
+                # chọn, không mặc định chunks[0].
+                text, citations = extractive.compose_answer(selected)
+                if not text:
+                    text = body[:1500]
+                    citations = self._chunk_citations(article_chunks)
             return Answer(
                 question=question,
                 answer=text,
@@ -142,7 +148,7 @@ class RAGAnswerer:
                 mode="article-lookup",
                 retrieval=trace,
                 latency_ms=(time.perf_counter() - t0) * 1000,
-                warnings=["Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."],
+                warnings=warnings,
                 debug=debug,
             )
 
@@ -227,28 +233,120 @@ class RAGAnswerer:
             debug=debug,
         )
 
+    @staticmethod
+    def _chunk_citations(chunks, *, quote_chars: int = 300):
+        """Citation cho từng chunk thực sự đóng góp vào câu trả lời.
+
+        Quote luôn lấy từ đúng ``raw_text`` của chunk được cite, không lấy từ
+        chuỗi đã ghép (chuỗi này có thể chứa nội dung của chunk khác).
+        """
+        citations = []
+        for i, sc in enumerate(chunks, start=1):
+            ch = sc.chunk
+            source = (ch.raw_text or ch.text or "").strip()
+            citations.append(
+                Citation(
+                    index=i,
+                    chunk_id=ch.chunk_id,
+                    doc_title=ch.doc_title,
+                    doc_id=ch.doc_id,
+                    doc_number=ch.doc_number,
+                    article_no=ch.article_no,
+                    article_title=ch.article_title,
+                    chapter=ch.chapter,
+                    quote=source[:quote_chars],
+                    source_url=ch.source_url,
+                )
+            )
+        return citations
+
+    @staticmethod
+    def _merge_article_text(chunks) -> str:
+        """Ghép toàn bộ chunk của một Điều, khử phần overlap giữa các nhóm.
+
+        Chunker giữ lại một số khoản cuối của nhóm trước ở nhóm sau để không mất
+        ngữ cảnh, nên nối thẳng ``raw_text`` sẽ lặp. Ưu tiên khử theo **ranh
+        giới dòng/khoản** vì chunker giữ nguyên đơn vị Khoản; chỉ fallback sang
+        so khớp hậu tố/tiền tố ký tự khi chunk không line-aligned. Ngưỡng ký tự
+        cố định 20 không đủ cho các khoản ngắn (ví dụ "2. Đất ở.").
+        """
+        out = ""
+        for sc in sorted(chunks, key=lambda x: x.chunk.order):
+            part = (sc.chunk.raw_text or sc.chunk.text).strip()
+            if not part:
+                continue
+            if not out:
+                out = part
+                continue
+
+            # 1) Khử overlap theo dòng: tìm k dòng cuối của ``out`` trùng k dòng
+            #    đầu của ``part``. Yêu cầu ít nhất một dòng không rỗng để tránh
+            #    coi hai dòng trống là overlap.
+            out_lines = out.splitlines()
+            part_lines = part.splitlines()
+            overlap_lines = 0
+            for size in range(min(len(out_lines), len(part_lines)), 0, -1):
+                tail = [line.strip() for line in out_lines[-size:]]
+                head = [line.strip() for line in part_lines[:size]]
+                if tail == head and any(head):
+                    overlap_lines = size
+                    break
+            if overlap_lines:
+                rest = "\n".join(part_lines[overlap_lines:]).strip()
+                out = out + ("\n" + rest if rest else "")
+                continue
+
+            # 2) Fallback ký tự cho chunk không line-aligned.
+            overlap = 0
+            for size in range(min(len(out), len(part)), 19, -1):
+                if out[-size:] == part[:size]:
+                    overlap = size
+                    break
+            out = out + part[overlap:] if overlap else out + "\n" + part
+        return out
+
     def _focus_chunks(self, chunks):
         """Giữ các nhóm Điều đủ liên quan để tránh trả lời lan man.
 
         Chọn tối đa 2 Điều có điểm xấp xỉ Điều dẫn đầu (>= 95%), rồi giữ tối đa
         4 chunk trong mỗi Điều — mỗi khoản/điểm là một chunk nên câu trả lời có
         thể nằm ở khoản thứ 3-4 dù điểm chunk thấp hơn một chút.
+
+        Khi article-level ranking bật, dùng ``article_score`` do retriever gán
+        để không xếp lại Điều chỉ bằng chunk score (điểm Điều và điểm chunk có
+        thể ngược nhau). Fallback chunk không có ``article_no`` được coi là
+        nhóm riêng, không gộp thành một "Điều rỗng".
         """
         if not chunks:
             return []
-        top = chunks[0].score
-        cutoff = max(top * 0.95, top - 0.10)
+        # Văn bản không có cấu trúc Điều: giữ theo điểm chunk, tối đa 8.
+        # Chỉ dùng fast path khi **không** chunk nào là Điều. Nếu có ít nhất
+        # một Điều (kể cả danh sách hỗn hợp 1 Điều + fallback), phải đi qua
+        # group_score để không bỏ ``article_score`` của Điều.
+        if not any(c.chunk.article_no for c in chunks):
+            return sorted(chunks, key=lambda c: -c.score)[:8]
+
         groups: dict[tuple[str, str], list] = {}
         for c in chunks:
-            key = (c.chunk.doc_id, c.chunk.article_no)
+            key = (
+                (c.chunk.doc_id, c.chunk.article_no)
+                if c.chunk.article_no
+                else (c.chunk.doc_id, f"__chunk__{c.chunk.chunk_id}")
+            )
             groups.setdefault(key, []).append(c)
-        if not groups:
-            return chunks[:1]
-        ordered = sorted(
-            groups.values(),
-            key=lambda g: -max(c.score for c in g),
-        )
-        kept = [g for g in ordered if max(c.score for c in g) >= cutoff][:2] or ordered[:1]
+
+        def group_score(group: list) -> float:
+            scores = [
+                c.components["article_score"]
+                for c in group
+                if "article_score" in c.components
+            ]
+            return max(scores) if scores else max(c.score for c in group)
+
+        ordered = sorted(groups.values(), key=lambda g: -group_score(g))
+        top = group_score(ordered[0])
+        cutoff = max(top * 0.95, top - 0.10)
+        kept = [g for g in ordered if group_score(g) >= cutoff][:2] or ordered[:1]
         focus = []
         for group in kept:
             focus.extend(sorted(group, key=lambda c: -c.score)[:4])
