@@ -1,0 +1,76 @@
+{
+  "generated_at": "2026-12-04T16:04:34+00:00",
+  "mode": "http-cache-miss-hit",
+  "script_git_commit": "0a506a5fa0ea7a55fb4409cb1e36135e8805d24f",
+  "server_git_commit": "0a506a5fa0ea7a55fb4409cb1e36135e8805d24f",
+  "branch": "feat/w1-a5-cache-ratelimit",
+  "base_url": "http://127.0.0.1:8774",
+  "transport": "HTTP thật (uvicorn, requests); không phải TestClient",
+  "server_ready_ms": 10919.3,
+  "index_version": "8ea5b356f433",
+  "cache_config": {
+    "size": 0,
+    "max_size": 100
+  },
+  "rate_limit_config": {
+    "per_minute": 60
+  },
+  "cache_size_after": 8,
+  "miss_questions": [
+    "Người lao động làm việc đủ 12 tháng được nghỉ hằng năm bao nhiêu ngày?",
+    "Lao động nữ được nghỉ thai sản trước và sau khi sinh con bao lâu?",
+    "Nam, nữ kết hôn phải đáp ứng điều kiện về độ tuổi nào?",
+    "Tài sản chung của vợ chồng bao gồm những gì?",
+    "Công dân phải thực hiện cấp đổi thẻ căn cước khi đủ bao nhiêu tuổi?",
+    "Công ty trách nhiệm hữu hạn một thành viên có được phát hành cổ phần không?",
+    "Thời hạn giao đất nông nghiệp cho cá nhân là bao nhiêu năm?",
+    "Người lao động đóng bảo hiểm xã hội bao nhiêu năm để hưởng lương hưu?"
+  ],
+  "hit_question": "Người lao động làm việc đủ 12 tháng được nghỉ hằng năm bao nhiêu ngày?",
+  "cache_miss": {
+    "n": 8,
+    "mean_ms": 67.97,
+    "p50_ms": 72.79,
+    "p95_ms": 78.68,
+    "min_ms": 38.1,
+    "max_ms": 78.68,
+    "raw_ms": [
+      78.68,
+      66.3,
+      64.03,
+      38.1,
+      77.88,
+      70.03,
+      72.79,
+      75.97
+    ]
+  },
+  "cache_hit": {
+    "n": 10,
+    "mean_ms": 3.12,
+    "p50_ms": 1.61,
+    "p95_ms": 15.73,
+    "min_ms": 1.42,
+    "max_ms": 15.73,
+    "raw_ms": [
+      2.2,
+      15.73,
+      1.99,
+      1.56,
+      1.46,
+      1.56,
+      1.42,
+      1.78,
+      1.61,
+      1.9
+    ]
+  },
+  "contracts": {
+    "miss_all_cached_false": true,
+    "hit_all_cached_true": true,
+    "hit_all_have_cache_age": true,
+    "hit_latency_ms_la_thoi_gian_sinh_goc": true,
+    "miss_all_have_answer": true
+  },
+  "note": "cache_hit.latency_ms là thời gian sinh gốc trong payload; cache_hit_ms là wall time HTTP thật của request hit. Không dùng số hit để chứng minh cold-start A3."
+}
