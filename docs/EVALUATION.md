@@ -140,12 +140,15 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 | Câu trả lời | all_rate | **0,9600** |
 | Từ chối | answer_rate (câu có đáp án) | **1,0000** |
 | Từ chối | refusal_accuracy (câu ngoài miền) | **1,0000** (5/5) |
-| Độ trễ | mean | **92,8 ms** |
-| Độ trễ | p50 / p95 | **90,4 / 128,4 ms** |
+| Độ trễ | mean | **73,9 ms** |
+| Độ trễ | p50 / p95 | **70,7 / 98,9 ms** |
 
 Số liệu trên đo sau #12 với `article_ranking=True` **và** `expand_parent=True`
-(cấu hình demo, hai cờ độc lập). Baseline trước #12: Recall@10 0,96; MRR 0,933;
-nDCG 0,94; Hit@1 0,92; Citation F1 0,907; contains_rate 0,92.
+(cấu hình demo, hai cờ độc lập), tại commit
+`ad3b66bfd2d038bb6df5844b963bcc9d6449a53c`, `index_version=8ea5b356f433`.
+Baseline trước #12: Recall@10 0,96; MRR 0,933; nDCG 0,94; Hit@1 0,92;
+Citation F1 0,907; contains_rate 0,92 (artifact gốc **NOT_AVAILABLE** — số này
+được giữ làm mốc lịch sử, không dựng lại từ snapshot hiện tại).
 
 `results.json`/`results.md` do `python -m legal_rag eval` sinh ra có thêm
 `git_commit`, `dataset.sha256`, `n_questions` và toàn bộ cờ truy hồi trong
