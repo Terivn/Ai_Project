@@ -120,20 +120,9 @@ class RAGAnswerer:
                         "toàn văn vẫn có trong chỉ mục."
                     )
                 text = f"Điều {c.article_no}. {c.article_title} ({c.doc_title}):\n{snippet}"
-                citations = [
-                    Citation(
-                        index=1,
-                        chunk_id=c.chunk_id,
-                        doc_title=c.doc_title,
-                        doc_id=c.doc_id,
-                        doc_number=c.doc_number,
-                        article_no=c.article_no,
-                        article_title=c.article_title,
-                        chapter=c.chapter,
-                        quote=snippet[:300],
-                        source_url=c.source_url,
-                    )
-                ]
+                # Cite từng chunk thực sự đóng góp vào phần tóm tắt; quote lấy
+                # từ đúng chunk được cite, không lấy từ chuỗi đã ghép.
+                citations = self._chunk_citations(article_chunks)
             else:
                 selected = extractive.select_sentences(
                     question,
@@ -146,20 +135,7 @@ class RAGAnswerer:
                 text, citations = extractive.compose_answer(selected)
                 if not text:
                     text = body[:1500]
-                    citations = [
-                        Citation(
-                            index=1,
-                            chunk_id=c.chunk_id,
-                            doc_title=c.doc_title,
-                            doc_id=c.doc_id,
-                            doc_number=c.doc_number,
-                            article_no=c.article_no,
-                            article_title=c.article_title,
-                            chapter=c.chapter,
-                            quote=body[:300],
-                            source_url=c.source_url,
-                        )
-                    ]
+                    citations = self._chunk_citations(article_chunks)
             return Answer(
                 question=question,
                 answer=text,
@@ -252,12 +228,41 @@ class RAGAnswerer:
         )
 
     @staticmethod
+    def _chunk_citations(chunks, *, quote_chars: int = 300):
+        """Citation cho từng chunk thực sự đóng góp vào câu trả lời.
+
+        Quote luôn lấy từ đúng ``raw_text`` của chunk được cite, không lấy từ
+        chuỗi đã ghép (chuỗi này có thể chứa nội dung của chunk khác).
+        """
+        citations = []
+        for i, sc in enumerate(chunks, start=1):
+            ch = sc.chunk
+            source = (ch.raw_text or ch.text or "").strip()
+            citations.append(
+                Citation(
+                    index=i,
+                    chunk_id=ch.chunk_id,
+                    doc_title=ch.doc_title,
+                    doc_id=ch.doc_id,
+                    doc_number=ch.doc_number,
+                    article_no=ch.article_no,
+                    article_title=ch.article_title,
+                    chapter=ch.chapter,
+                    quote=source[:quote_chars],
+                    source_url=ch.source_url,
+                )
+            )
+        return citations
+
+    @staticmethod
     def _merge_article_text(chunks) -> str:
         """Ghép toàn bộ chunk của một Điều, khử phần overlap giữa các nhóm.
 
         Chunker giữ lại một số khoản cuối của nhóm trước ở nhóm sau để không mất
-        ngữ cảnh, nên nối thẳng ``raw_text`` sẽ lặp. Ta tìm phần hậu tố/tiền tố
-        trùng dài nhất (>= 20 ký tự) rồi mới nối.
+        ngữ cảnh, nên nối thẳng ``raw_text`` sẽ lặp. Ưu tiên khử theo **ranh
+        giới dòng/khoản** vì chunker giữ nguyên đơn vị Khoản; chỉ fallback sang
+        so khớp hậu tố/tiền tố ký tự khi chunk không line-aligned. Ngưỡng ký tự
+        cố định 20 không đủ cho các khoản ngắn (ví dụ "2. Đất ở.").
         """
         out = ""
         for sc in sorted(chunks, key=lambda x: x.chunk.order):
@@ -267,6 +272,25 @@ class RAGAnswerer:
             if not out:
                 out = part
                 continue
+
+            # 1) Khử overlap theo dòng: tìm k dòng cuối của ``out`` trùng k dòng
+            #    đầu của ``part``. Yêu cầu ít nhất một dòng không rỗng để tránh
+            #    coi hai dòng trống là overlap.
+            out_lines = out.splitlines()
+            part_lines = part.splitlines()
+            overlap_lines = 0
+            for size in range(min(len(out_lines), len(part_lines)), 0, -1):
+                tail = [line.strip() for line in out_lines[-size:]]
+                head = [line.strip() for line in part_lines[:size]]
+                if tail == head and any(head):
+                    overlap_lines = size
+                    break
+            if overlap_lines:
+                rest = "\n".join(part_lines[overlap_lines:]).strip()
+                out = out + ("\n" + rest if rest else "")
+                continue
+
+            # 2) Fallback ký tự cho chunk không line-aligned.
             overlap = 0
             for size in range(min(len(out), len(part)), 19, -1):
                 if out[-size:] == part[:size]:
@@ -290,7 +314,10 @@ class RAGAnswerer:
         if not chunks:
             return []
         # Văn bản không có cấu trúc Điều: giữ theo điểm chunk, tối đa 8.
-        if sum(1 for c in chunks if c.chunk.article_no) < 2:
+        # Chỉ dùng fast path khi **không** chunk nào là Điều. Nếu có ít nhất
+        # một Điều (kể cả danh sách hỗn hợp 1 Điều + fallback), phải đi qua
+        # group_score để không bỏ ``article_score`` của Điều.
+        if not any(c.chunk.article_no for c in chunks):
             return sorted(chunks, key=lambda c: -c.score)[:8]
 
         groups: dict[tuple[str, str], list] = {}

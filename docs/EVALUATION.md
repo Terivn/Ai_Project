@@ -91,7 +91,7 @@ Chạy với cấu hình mặc định trong `legal_rag/config.py`:
 
 | Tham số | Giá trị |
 |---|---|
-| Corpus | 7 văn bản, 3.282 chunk, 697 parent |
+| Corpus | 7 văn bản, 3.281 chunk, 697 parent |
 | Embedder | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384d) |
 | BM25 | `k1=1.5`, `b=0.75`, token `w:`/`f:`/`b:` |
 | `top_k_bm25` | 60 |
@@ -152,6 +152,16 @@ nDCG 0,94; Hit@1 0,92; Citation F1 0,907; contains_rate 0,92.
 `settings` để tái lập đúng snapshot. Không trộn số giữa các lần chạy khác cấu
 hình.
 
+**Provenance của bảng trên:** artifact đầy đủ (per-question, `git_commit`,
+`dataset.sha256`, `index.stats()`, `settings`, `generated_at`) được lưu tại
+[`docs/eval/w1-a1-results.json`](eval/w1-a1-results.json) và bảng tóm tắt tại
+[`docs/eval/w1-a1-results.md`](eval/w1-a1-results.md). Đây là bản chạy trên
+đúng head của nhánh `feat/w1-a1-article-ranking`; commit/trạng thái dirty và
+định danh index được ghi trong file. `data/eval/results.json` vẫn bị
+`.gitignore` (output tạm), nên artifact trong `docs/eval/` mới là bản được
+đính kèm để review. Baseline trước #12 không còn artifact gốc — ghi
+`NOT_AVAILABLE` thay vì dựng lại số.
+
 Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
 ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.
 
@@ -165,7 +175,7 @@ hình.
 | Đất đai | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Nhà ở | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Bảo hiểm xã hội | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
-| Doanh nghiệp | 3 | 0,67 | 1,00 | 0,67 | 0,67 |
+| Doanh nghiệp | 3 | 0,67 | 1,00 | 0,67 | 1,00 |
 | Ngoài miền | 5 | — | — | — | từ chối đúng 5/5 |
 
 Sau #12, q20 đã được sửa cả truy hồi **và** citation (Điều 64); q25 vẫn xếp

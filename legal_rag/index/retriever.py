@@ -504,17 +504,18 @@ class LegalIndex:
 
         # --- Mở rộng lên toàn bộ Điều (small-to-big), khử trùng theo Điều.
         if expand_parent:
-            seen: set[str] = set()
+            seen_parents: set[str] = set()
             expanded: list[ScoredChunk] = []
             for cand in ranked:
-                key = cand.chunk.parent_id or cand.chunk.chunk_id
-                if key in seen:
-                    continue
-                seen.add(key)
-                parent = self.parents.get(key)
-                if parent is None:
-                    expanded.append(cand)
-                else:
+                parent_key = cand.chunk.parent_id
+                parent = self.parents.get(parent_key) if parent_key else None
+                if parent is not None:
+                    # Chỉ dedup khi parent thật sự tồn tại và được dùng để
+                    # thay thế. Nếu parent thiếu, giữ từng child theo chunk_id
+                    # (R-08: tránh mất chunk A1/A2 khi chỉ có A0 được thêm).
+                    if parent_key in seen_parents:
+                        continue
+                    seen_parents.add(parent_key)
                     expanded.append(
                         ScoredChunk(
                             chunk=parent,
@@ -523,6 +524,8 @@ class LegalIndex:
                             components={**cand.components, "expanded": 1.0},
                         )
                     )
+                else:
+                    expanded.append(cand)
             ranked = expanded
 
         final = ranked[:top_k]

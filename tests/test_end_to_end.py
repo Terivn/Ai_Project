@@ -317,17 +317,31 @@ def test_direct_lookup_du_khoan_cuoi_khi_khong_co_parent_va_top_k_nho(tmp_path):
 
 
 def test_direct_citation_tro_dung_chunk_chua_bang_chung(tmp_path):
-    """Câu hỏi cụ thể: citation lấy từ chunk thực sự chứa câu trả lời."""
+    """Câu hỏi có số Điều: citation lấy từ chunk thực sự chứa câu trả lời."""
     settings, index = _build_long_article(tmp_path)
-    index.parents = {}
-    question = "Kinh phí thực hiện hoạt động thử nghiệm được bảo đảm từ nguồn nào?"
+    index.parents = {}  # buộc direct lookup trả nhiều chunk không parent
+    question = (
+        "Theo Luật Thử Nghiệm, Điều 1 quy định kinh phí hoạt động thử nghiệm "
+        "được bảo đảm từ nguồn nào?"
+    )
 
     answer = RAGAnswerer(settings, index=index).ask(question, top_k=2)
+
+    # Test phải thực sự đi qua nhánh direct lookup, không phải retrieval thường.
+    assert answer.retrieval.direct_hit
+    assert answer.mode == "article-lookup"
+    assert index.parents == {}
     assert "ngân sách nhà nước" in answer.answer.lower()
     assert answer.citations
-    assert "ngân sách" in answer.citations[0].quote.lower()
-    source = index.chunk_by_id[answer.citations[0].chunk_id]
+
+    evidence = next(c for c in answer.citations if "ngân sách" in c.quote.lower())
+    source = index.chunk_by_id[evidence.chunk_id]
     assert "ngân sách" in (source.raw_text or source.text).lower()
+    first_chunk_id = sorted(
+        (c for c in index.chunks if c.article_no == "1"), key=lambda c: c.order
+    )[0].chunk_id
+    # Bằng chứng nằm ở khoản 5, không phải chunk đầu của Điều.
+    assert evidence.chunk_id != first_chunk_id
 
 
 def test_soft_filter_khong_retry_khi_chi_co_doc_type(tmp_path):
@@ -349,6 +363,8 @@ def test_fallback_chunk_khong_bi_gom_thanh_dieu_rong(tmp_path):
     """Chunk công văn (article_no rỗng) không nhận bonus article-level."""
     settings = _settings(tmp_path)
     settings.article_ranking = True
+    # Chunk nhỏ để fixture thực sự tách thành nhiều segment cùng doc_id.
+    settings.chunk_max_chars = 150
     settings.raw_dir.mkdir(parents=True, exist_ok=True)
     (settings.raw_dir / "cong-van.txt").write_text(CONG_VAN, encoding="utf-8")
     ingest([settings.raw_dir], settings)
@@ -356,6 +372,8 @@ def test_fallback_chunk_khong_bi_gom_thanh_dieu_rong(tmp_path):
         settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
     )
     assert all(not c.article_no for c in index.chunks)
+    assert len({c.doc_id for c in index.chunks}) == 1
+    assert len(index.chunks) >= 2
 
     result = index.search("thời hạn xử lý hồ sơ thử nghiệm", top_k=5)
     assert result.chunks
@@ -387,4 +405,112 @@ def test_focus_dung_article_score_khi_nguoc_chunk_score(make_chunk, make_scored)
     assert focus
     assert focus[0].chunk.article_no == "A"
     assert [c.chunk.chunk_id for c in focus[:2]] == ["a::c0", "a::c1"]
+
+
+def test_focus_giu_article_score_khi_tron_dieu_va_fallback(make_chunk, make_scored):
+    """Danh sách hỗn hợp 1 Điều + fallback: không xếp lại bằng chunk score."""
+    a = make_scored(
+        make_chunk(chunk_id="a::c0", article_no="A", parent_id="a::full"),
+        score=0.60,
+        article_score=0.88,
+    )
+    b = make_scored(
+        make_chunk(
+            chunk_id="b::c0",
+            doc_id="demo-b",
+            article_no="",
+            parent_id="",
+        ),
+        score=0.90,
+        article_score=0.85,
+    )
+
+    focus = RAGAnswerer._focus_chunks(None, [a, b])
+
+    assert focus
+    # article_score của A (0.88) > B (0.85) dù chunk score A (0.60) < B (0.90).
+    assert focus[0].chunk.chunk_id == "a::c0"
+
+    # Khi article ranking tắt, không có article_score ⇒ giữ hành vi cũ theo
+    # chunk score (B đứng trước).
+    a.components.pop("article_score", None)
+    b.components.pop("article_score", None)
+    focus_off = RAGAnswerer._focus_chunks(None, [a, b])
+    assert focus_off[0].chunk.chunk_id == "b::c0"
+
+
+def test_merge_article_text_khu_overlap_khoan_ngan(make_chunk, make_scored):
+    """Overlap ngắn hơn 20 ký tự vẫn được khử theo ranh giới dòng/khoản."""
+    c0 = make_scored(
+        make_chunk(
+            chunk_id="a::c0",
+            order=0,
+            raw_text="1. Nội dung khoản thứ nhất đủ dài.\n2. Đất ở.",
+        ),
+        score=1.0,
+    )
+    c1 = make_scored(
+        make_chunk(
+            chunk_id="a::c1",
+            order=1,
+            raw_text="2. Đất ở.\n3. Nội dung khoản thứ ba đủ dài.",
+        ),
+        score=1.0,
+    )
+
+    merged = RAGAnswerer._merge_article_text([c1, c0])
+
+    assert merged.count("2. Đất ở.") == 1
+    assert "1. Nội dung khoản thứ nhất" in merged
+    assert "3. Nội dung khoản thứ ba" in merged
+
+
+def test_direct_summary_citation_quote_thuoc_dung_chunk(tmp_path):
+    """Tóm tắt Điều nhiều chunk: mỗi quote phải thuộc chunk được cite."""
+    settings, index = _build_long_article(tmp_path)
+    index.parents = {}
+    question = "Theo Luật Thử Nghiệm, Điều 1 quy định gì?"
+
+    answer = RAGAnswerer(settings, index=index).ask(question, top_k=2)
+
+    assert answer.retrieval.direct_hit
+    assert answer.mode == "article-lookup"
+    assert len(answer.citations) >= 2
+    for citation in answer.citations:
+        source = index.chunk_by_id[citation.chunk_id]
+        raw = (source.raw_text or source.text).strip()
+        assert citation.quote
+        assert citation.quote in raw
+
+
+def test_expand_parent_khong_mat_child_khi_thieu_parent(tmp_path):
+    """expand_parent=True + parent map rỗng: giữ từng child theo chunk_id."""
+    settings, index = _build_long_article(tmp_path)
+    index.parents = {}
+    article_chunks = [c for c in index.chunks if c.article_no == "1"]
+    assert len(article_chunks) >= 3
+
+    result = index.search(
+        "nội dung quy định về hồ sơ và kinh phí hoạt động thử nghiệm",
+        top_k=10,
+    )
+
+    kept = [c for c in result.chunks if c.chunk.article_no == "1"]
+    assert len(kept) >= 2
+    assert len({c.chunk.chunk_id for c in kept}) == len(kept)
+
+
+def test_expand_parent_co_parent_chi_tra_mot_dieu(tmp_path):
+    """Có parent thật: nhiều child cùng Điều được gộp thành một parent."""
+    settings, index = _build_long_article(tmp_path)
+    assert index.parents
+
+    result = index.search(
+        "nội dung quy định về hồ sơ và kinh phí hoạt động thử nghiệm",
+        top_k=10,
+    )
+
+    article_one = [c for c in result.chunks if c.chunk.article_no == "1"]
+    assert len(article_one) == 1
+    assert article_one[0].components.get("expanded") == 1.0
 

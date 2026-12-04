@@ -119,8 +119,6 @@ class RetrievalTrace:
     direct_hit: str | None = None
     article_ranking: bool = False
     soft_filtered: bool = False
-    article_ranking: bool = False
-    soft_filtered: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
