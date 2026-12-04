@@ -15,6 +15,7 @@ from legal_rag.generate.answerer import RAGAnswerer
 from legal_rag.generate.llm import LLMError, OpenAICompatibleClient
 from legal_rag.index import HashingEmbedder, LegalIndex
 from legal_rag.ingest.pipeline import ingest
+from legal_rag.types import Answer
 
 LAO_DONG = """LUẬT LAO ĐỘNG 2019
 
@@ -556,3 +557,135 @@ def test_ask_cache_tach_biet_offline(tmp_path):
     # Không được lấy bản cache của request thường cho request offline.
     assert offline["cached"] is False
     assert client.get("/health").json()["cache"]["size"] == 2
+
+
+class _FixedAnswerer:
+    """Answerer giả trả latency cố định để kiểm tra contract cache."""
+
+    def __init__(self, latency_ms: float = 1500.0) -> None:
+        self.calls = 0
+        self.latency_ms = latency_ms
+
+    def ask(self, question: str, **_kwargs) -> Answer:
+        self.calls += 1
+        return Answer(
+            question=question,
+            answer="Câu trả lời giả lập.",
+            confidence=0.9,
+            evidence_sufficient=True,
+            mode="extractive",
+            latency_ms=self.latency_ms,
+        )
+
+
+def test_cache_hit_giu_latency_goc_va_bao_cache_age(tmp_path):
+    """Hit trả latency sinh gốc + cache_age_ms; không sửa payload đã lưu (R-05)."""
+    settings = _settings(tmp_path)
+    app = create_app(settings)
+    fake = _FixedAnswerer(latency_ms=1500.0)
+    app.state.legal._answerer = fake
+    client = TestClient(app)
+
+    first = client.post("/ask", json={"question": QUESTION}).json()
+    second = client.post("/ask", json={"question": QUESTION}).json()
+    third = client.post("/ask", json={"question": QUESTION}).json()
+
+    assert fake.calls == 1  # chỉ sinh một lần
+    assert first["cached"] is False
+    assert second["cached"] is True
+    assert second["latency_ms"] == 1500.0  # vẫn là thời gian sinh gốc
+    assert second["cache_age_ms"] >= 0
+    assert third["latency_ms"] == 1500.0
+    assert third["cache_age_ms"] >= second["cache_age_ms"]
+
+
+def test_rate_limit_chung_quota_ask_va_search(tmp_path):
+    """Một quota/IP cho /ask (miss + hit) và GET/POST /search (R-06)."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 3
+    app = create_app(settings)
+    client = TestClient(app)
+
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    # Cache hit vẫn tính vào quota.
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert client.get("/search", params={"q": QUESTION}).status_code == 200
+
+    response = client.post("/search", json={"query": QUESTION})
+    assert response.status_code == 429
+    assert "Giới hạn" in response.json()["detail"]
+
+
+def test_rate_limit_429_truoc_answerer_va_search(tmp_path, monkeypatch):
+    """Request vượt hạn bị chặn trước khi gọi answerer/retrieval (R-06)."""
+    import importlib
+
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 1
+    app = create_app(settings)
+    fake = _FixedAnswerer()
+    app.state.legal._answerer = fake
+
+    search_calls: list[int] = []
+    app_module = importlib.import_module("legal_rag.api.app")
+    monkeypatch.setattr(
+        app_module,
+        "_search",
+        lambda *args, **kwargs: search_calls.append(1) or {"results": []},
+    )
+
+    client = TestClient(app)
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert fake.calls == 1
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 429
+    assert fake.calls == 1  # không gọi answerer, kể cả khi cache có thể hit
+
+    # Cùng quota: IP này đã hết lượt nên /search cũng bị chặn trước retrieval.
+    assert client.get("/search", params={"q": QUESTION}).status_code == 429
+    assert client.post("/search", json={"query": QUESTION}).status_code == 429
+    assert search_calls == []
+
+
+def test_rate_limit_ip_khac_doc_lap(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 1
+    app = create_app(settings)
+    client_a = TestClient(app, client=("10.10.0.1", 1000))
+    client_b = TestClient(app, client=("10.10.0.2", 1000))
+
+    assert client_a.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert client_a.post("/ask", json={"question": QUESTION}).status_code == 429
+    # IP khác có cửa sổ riêng.
+    assert client_b.post("/ask", json={"question": QUESTION}).status_code == 200
+
+
+def test_rate_limit_reset_sau_60s_bang_dong_ho_gia(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 1
+    app = create_app(settings)
+    now = [1000.0]
+    app.state.rate_limiter._clock = lambda: now[0]
+    client = TestClient(app)
+
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 429
+
+    now[0] += 60.1  # không sleep thật
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+
