@@ -76,7 +76,10 @@ class LegalIndex:
         index_dir = settings.index_dir
         if not (index_dir / "bm25.pkl").exists():
             raise FileNotFoundError(
-                f"Chưa có chỉ mục tại {index_dir}. Chạy: python -m legal_rag build-index"
+                f"Chưa có hoặc không tìm thấy chỉ mục tại {index_dir}. "
+                "Nếu sử dụng baseline kèm repository, khôi phục artifact từ Git theo README. "
+                "Nếu cần tạo chỉ mục mới, chạy ingest/build-index với đường dẫn corpus "
+                "và index riêng."
             )
         chunks = read_chunks(index_dir / "chunks.jsonl") if (index_dir / "chunks.jsonl").exists() else read_chunks(settings.chunks_path)
         if not chunks:

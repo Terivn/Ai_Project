@@ -2,7 +2,7 @@
 
 - Owner: W1-B2 implementation.
 - Status: VERIFIED for this development-set run; baseline replacement remains a separate decision.
-- Source of truth: this run's candidate artifacts, evaluator output and SHA256 below.
+- Source of truth: this run's candidate artifacts, [baseline evaluator JSON](artifacts/W1-B2/baseline-results.json), [candidate evaluator JSON](artifacts/W1-B2/candidate-results.json) and SHA256 below.
 - Related: [Issue #8](https://github.com/Terivn/Ai_Project/issues/8), [PR #29](https://github.com/Terivn/Ai_Project/pull/29), [W1-B2 implementation record](W1-B2-CHUNK-COMPARISON.md).
 
 ## Protocol and environment
@@ -12,6 +12,8 @@ Run on code revision `510482ccd1e8111df8a4e86603347ddb56c121b3` in Ubuntu 24.04 
 The existing `data/corpus_v2` was reused after exact-tokenizer audit; `data/index_v2` was built with `LEGAL_RAG_EMBEDDER=st`, `LEGAL_RAG_CHUNK_TOKENIZER_REVISION=e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, token budget 120, overlap 16, `doc2query=false`. No ingest or build wrote to default baseline paths. Candidate manifest records MiniLM, runtime limit 128, budget 120 and no document prefix; `embeddings.npy` loads as 6,981 × 384 with the MiniLM signature.
 
 Both indices were evaluated with the repository's `Evaluator` on the same **development set** `data/eval/questions.jsonl` (30 questions: 25 answerable, 5 out-of-domain; SHA256 `68d19c6089f7bf812a8b4eeccbfadf771554cde089a88598ed7be75fd5559844`). Each run used the same code revision, WSL environment, pinned MiniLM query encoder, `embedder=st`, `llm_provider=extractive`, heuristic reranker, RRF fusion, default confidence threshold 0.60 and `k=10`. The first three questions were sent to `answerer.ask(..., top_k=10)` as warmup before `Evaluator.run(..., k=10)`. No evaluation metric or scoring rule was changed.
+
+The original evaluator JSON files verify `embedder=st`, `llm_provider=extractive`, `reranker=heuristic`, `fusion=rrf`, `min_confidence=0.60`, `top_k_final=6`, and evaluation `k=10` for both runs. At code revision `510482c`, article-level ranking was not integrated and `expand_parent` defaulted to `false`. The JSON does not record the effective `expand_parent` value or the warmup calls; those parts of the reported protocol cannot be independently verified from these files alone.
 
 The baseline index predates tokenizer provenance in its manifest. Its original build revision/weights cannot be proven identical to the pinned snapshot; the table compares the **existing frozen baseline** with this candidate under the same query runtime. Latency is one local pass, not a performance guarantee.
 
@@ -36,7 +38,42 @@ The baseline index predates tokenizer provenance in its manifest. Its original b
 
 The candidate has 3,700 more chunks (+112.8%) and a 31.8% larger index. The 120-token **total** budget includes header and special tokens, then splits by Khoản → sentence → token while retaining short legal tails; the baseline used character-based chunks averaging 230.68 tokens under the pinned audit tokenizer. The increase is an expected result of the changed boundary, not a target count imposed on the data.
 
-Recall@10 and refusal accuracy held steady, while MRR@10, Hit@1, citation F1 and answer contains rate declined on this dev set. The shorter candidate chunks coincided with lower measured latency in this one run, but the quality decline and larger index do not support replacing the baseline. **Recommendation: keep `data/index` as the serving baseline; retain `data/index_v2` for review.** No default index was switched.
+On this development-set run, the candidate did not demonstrate an improvement over the existing baseline. Recall@10 and refusal accuracy were unchanged, while MRR@10, Hit@1, citation F1 and answer contains rate were numerically lower. The differences in Hit@1 and answer contains rate each correspond to a net difference of one answerable question out of 25. This small development set does not establish a general degradation in retrieval or answer quality.
+
+The candidate index was 31.8% larger and showed lower measured latency in a single local run. These observations do not establish statistical significance or a general performance advantage.
+
+The current decision is provisional: retain the frozen baseline as the serving index until both indices can be evaluated using the same integrated retrieval configuration, including article-level ranking and parent expansion, after the relevant changes in PR #22 and PR #28 are integrated. The final comparison should use the agreed C2 metric definitions and the C6 evaluation protocol.
+
+## Raw evaluator evidence and per-question comparison
+
+The original WSL evaluator files were copied byte-for-byte after SHA256 verification:
+
+| Run | Artifact | SHA256 |
+|---|---|---|
+| Baseline | [baseline-results.json](artifacts/W1-B2/baseline-results.json) | `b7b670f1584eb0059f124e749ec63042136df835a81554e6c5560b63f73ed707` |
+| Candidate | [candidate-results.json](artifacts/W1-B2/candidate-results.json) | `dcad1fb0d89f800754191373b4cc79b05aa0a207438b22b26ae43ea419deda8f` |
+
+Both files have 30 matching IDs, questions, answerability labels, document IDs and gold article lists, matching `data/eval/questions.jsonl` at the SHA256 above. Their recorded settings and evaluation `k=10` match. The following are all changed values for the requested metrics; unchanged values are omitted.
+
+| Question | Metric | Baseline | Candidate |
+|---|---|---:|---:|
+| q10 | `hit@1` | 1 | 0 |
+| q10 | `contains_all` | 1 | 0 |
+| q10 | `citation_f1` | 1 | 0 |
+| q10 | `mrr@10` | 1 | 0.3333 |
+| q18 | `contains_all` | 0 | 1 |
+| q18 | `citation_f1` | 0.6667 | 1 |
+| q19 | `contains_all` | 1 | 0 |
+| q20 | `recall@10` | 0 | 1 |
+| q20 | `mrr@10` | 0 | 0.25 |
+| q25 | `recall@10` | 1 | 0 |
+| q25 | `mrr@10` | 0.3333 | 0 |
+
+Across the 25 answerable questions, `hit@1` improved on 0 and declined on 1 (net −1); `contains_all` improved on 1 and declined on 2 (net −1); `citation_f1` improved on 1 and declined on 1 (net −0.6667 sum of per-question scores); `recall@10` improved on 1 and declined on 1 (net 0); and `mrr@10` improved on 1 and declined on 2 (net −0.75 sum of per-question scores). Thus the aggregate difference does not mean only one question changed.
+
+Citation metrics in this experiment use the evaluator implementation at revision `510482c`. The C2 changes to gold-article citation recall and deduplication were not applied. These values should not be directly compared with the final C6 results unless both indices are evaluated under the same metric definitions.
+
+Potential test conflicts with PR #22/#23 are deferred to their integration. This B2 branch retains its existing regression tests and does not import either PR's code.
 
 ## Acceptance checklist for Issue #8
 
