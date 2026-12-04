@@ -24,19 +24,23 @@ import copy
 import hashlib
 import json
 import logging
+import subprocess
 import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from .. import __version__
 from ..config import Settings, default_settings
+from ..generate.llm import effective_api_key, effective_base_url
 
 logger = logging.getLogger(__name__)
 
 _HTML_PATH = Path(__file__).with_name("index.html")
+_GIT_COMMIT: str | None = None
 
 
 # --------------------------------------------------------------- request models
@@ -67,6 +71,15 @@ class _State:
         self._index = None
         self._answerer = None
         self._offline_answerer = None
+        # Ảnh chụp manifest/identity tại thời điểm load thành công. Health
+        # đọc snapshot này thay vì đọc lại manifest trên đĩa — nếu build/thay
+        # index khi server đang chạy, /ask vẫn dùng index cũ và /health cũng
+        # phải báo đúng index cũ đó.
+        self._snapshot: dict | None = None
+
+    @property
+    def snapshot(self) -> dict | None:
+        return self._snapshot
 
     def ensure_index(self):
         """Nạp chỉ mục một lần, an toàn khi nhiều request đồng thời."""
@@ -76,11 +89,37 @@ class _State:
                     from ..index import LegalIndex
 
                     try:
-                        self._index = LegalIndex.load(self.settings)
+                        index = LegalIndex.load(self.settings)
                     except Exception as exc:
                         logger.warning("Không nạp được chỉ mục: %s", exc)
                         raise
+                    manifest = _read_index_manifest(self.settings)
+                    self._snapshot = {
+                        "identity": _identity_from_manifest(manifest),
+                        "manifest": manifest,
+                        "manifest_ok": bool(manifest),
+                        "error": (
+                            ""
+                            if manifest
+                            else "manifest.json thiếu hoặc không đọc được"
+                        ),
+                    }
+                    self._index = index
         return self._index
+
+    def prewarm(self) -> None:
+        """Nạp index + answerer trước khi server nhận request.
+
+        Gọi trong startup/lifespan để ``/ask`` đầu tiên không phải trả giá
+        lazy-load model embedding (10+ giây). Lỗi được nuốt để server vẫn
+        khởi động và trả lỗi rõ ràng ở request (ví dụ thiếu index).
+        """
+        try:
+            self.ensure_index()
+            _ = self.answerer
+            logger.info("Prewarm chỉ mục/answerer hoàn tất")
+        except Exception as exc:  # pragma: no cover - phụ thuộc môi trường
+            logger.warning("Prewarm thất bại, sẽ thử lại khi có request: %s", exc)
 
     @property
     def index(self):
@@ -128,13 +167,8 @@ def _read_index_manifest(settings: Settings) -> dict:
         return {}
 
 
-def _index_identity(settings: Settings) -> str:
-    """Định danh nội dung chỉ mục, tách khỏi ``__version__`` của ứng dụng.
-
-    Băm manifest chuẩn hoá (không phụ thuộc thứ tự key) để hai lần build cùng
-    dữ liệu/cấu hình cho cùng identity. Trả ``""`` nếu chưa có manifest.
-    """
-    manifest = _read_index_manifest(settings)
+def _identity_from_manifest(manifest: dict) -> str:
+    """Băm manifest chuẩn hoá (không phụ thuộc thứ tự key)."""
     if not manifest:
         return ""
     canonical = json.dumps(manifest, sort_keys=True, ensure_ascii=False)
@@ -148,6 +182,22 @@ def _index_ready(settings: Settings) -> bool:
         (index_dir / name).exists()
         for name in ("bm25.pkl", "chunks.jsonl", "manifest.json")
     )
+
+
+def _server_git_commit() -> str:
+    """Full SHA của revision server đang chạy (rỗng nếu không phải git repo)."""
+    global _GIT_COMMIT
+    if _GIT_COMMIT is None:
+        try:
+            _GIT_COMMIT = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=Path(__file__).resolve().parents[2],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+        except Exception:  # pragma: no cover - môi trường không có git
+            _GIT_COMMIT = ""
+    return _GIT_COMMIT
 
 
 def _normalized_mode(provider: str) -> str:
@@ -170,9 +220,9 @@ def _llm_status(settings: Settings) -> str:
     if provider == "extractive":
         return "offline"
     if provider == "openai":
-        return "configured" if settings.llm_api_key else "unconfigured"
+        return "configured" if effective_api_key(settings) else "unconfigured"
     if provider == "ollama":
-        return "configured" if settings.llm_base_url else "unconfigured"
+        return "configured" if effective_base_url(settings) else "unconfigured"
     return "configured"
 
 
@@ -181,6 +231,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or default_settings()
     state = _State(settings)
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Prewarm trước khi uvicorn mở cổng: request /ask đầu tiên không phải
+        # trả giá lazy-load index + model embedding (10+ giây).
+        state.prewarm()
+        yield
+
     app = FastAPI(
         title="Legal-RAG API",
         version=__version__,
@@ -188,6 +245,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Hỏi đáp văn bản pháp luật Việt Nam bằng RAG: truy hồi lai "
             "(BM25 + dense), trích dẫn theo Điều, chạy offline không cần API key."
         ),
+        lifespan=lifespan,
     )
     app.state.legal = state
 
@@ -196,6 +254,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if _HTML_PATH.exists():
             return HTMLResponse(_HTML_PATH.read_text(encoding="utf-8"))
         return HTMLResponse("<h1>Legal-RAG</h1><p>Thiếu giao diện index.html.</p>")
+
+    @app.get("/ui_race.js", include_in_schema=False)
+    def ui_race() -> Response:
+        path = Path(__file__).with_name("ui_race.js")
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="Thiếu ui_race.js")
+        return Response(
+            content=path.read_text(encoding="utf-8"),
+            media_type="application/javascript; charset=utf-8",
+        )
 
     @app.get("/health")
     def health() -> dict:
@@ -207,44 +275,61 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # của đúng snapshot chỉ mục đang nạp (băm manifest) — không lẫn hai
             # khái niệm như trước.
             "version": __version__,
-            "index_version": _index_identity(settings) if ready else "",
+            "git_commit": _server_git_commit(),
+            "index_version": "",
             "index_ready": ready,
             "llm_provider": settings.llm_provider,
             "configured_provider": settings.llm_provider,
+            "llm_base_url": effective_base_url(settings),
             "mode": mode,
             "llm_status": _llm_status(settings),
             # Không gọi provider trong /health: không được tuyên bố "ready".
             "llm_verified": False,
             "embedder": settings.embedder,
         }
-        if ready:
-            try:
-                stats = state.index.stats()
-                info.update(
-                    {
-                        "documents": stats["documents"],
-                        "chunks": stats["chunks"],
-                        "parents": stats.get("parents", 0),
-                    }
+        if not ready:
+            return info
+
+        try:
+            stats = state.index.stats()
+        except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
+            # File tồn tại nhưng load hỏng: không được giữ index_ready=True.
+            info["status"] = "degraded"
+            info["index_ready"] = False
+            info["error"] = str(exc)
+            return info
+
+        # Chỉ dùng manifest đã chụp lúc load thành công. Không đọc lại đĩa:
+        # build/thay index khi server đang chạy không được làm health gán
+        # identity mới cho index cũ mà /ask vẫn đang phục vụ.
+        snapshot = state.snapshot or {}
+        manifest = snapshot.get("manifest") or {}
+        info.update(
+            {
+                "documents": stats["documents"],
+                "chunks": stats["chunks"],
+                "parents": stats.get("parents", 0),
+                "index_version": snapshot.get("identity", ""),
+            }
+        )
+        if not snapshot.get("manifest_ok"):
+            info["status"] = "degraded"
+            info["index_ready"] = False
+            info["error"] = (
+                snapshot.get("error") or "manifest.json thiếu hoặc không đọc được"
+            )
+        if manifest:
+            info["index_manifest"] = {
+                key: manifest.get(key)
+                for key in (
+                    "n_chunks",
+                    "n_docs",
+                    "n_parents",
+                    "embedder",
+                    "avgdl",
+                    "vocab",
                 )
-                manifest = _read_index_manifest(settings)
-                if manifest:
-                    info["index_manifest"] = {
-                        key: manifest.get(key)
-                        for key in (
-                            "n_chunks",
-                            "n_docs",
-                            "n_parents",
-                            "embedder",
-                            "avgdl",
-                            "vocab",
-                        )
-                    }
-            except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
-                # File tồn tại nhưng load hỏng: không được giữ index_ready=True.
-                info["status"] = "degraded"
-                info["index_ready"] = False
-                info["error"] = str(exc)
+            }
         return info
 
     @app.get("/stats")

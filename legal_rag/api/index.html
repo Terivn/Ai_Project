@@ -221,25 +221,52 @@
   Câu trả lời tự động chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.
 </footer>
 
+<script src="/ui_race.js"></script>
 <script>
 const $ = (sel) => document.querySelector(sel);
-const api = {
-  async get(path) {
-    const res = await fetch(path);
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
-    return res.json();
-  },
-  async post(path, body) {
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+// Client-side deadline: đủ để thoát trạng thái "đang chờ" khi mạng/LLM treo.
+// Đây chỉ là escape hatch phía browser; abort không dừng request backend.
+const GET_TIMEOUT_MS = 30000;
+const POST_TIMEOUT_MS = 120000;
+async function fetchJson(path, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(path, { ...options, signal: controller.signal });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || res.statusText);
     return data;
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw new Error(`Hết thời gian chờ (${Math.round(timeoutMs / 1000)} s). Thử lại hoặc bật offline.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+const api = {
+  get(path, timeoutMs = GET_TIMEOUT_MS) {
+    return fetchJson(path, {}, timeoutMs);
+  },
+  post(path, body, timeoutMs = POST_TIMEOUT_MS) {
+    return fetchJson(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }, timeoutMs);
   },
 };
+const latest = LegalRagUi.createLatestRunner();
+
+function setBusy(flag, askLabel) {
+  // Shared busy guard: mọi entry point (button, chip, Ctrl+Enter) dùng chung
+  // trạng thái nút; chỉ request còn hiệu lực mới được khôi phục.
+  $("#askBtn").disabled = flag;
+  $("#searchBtn").disabled = flag;
+  if (flag && askLabel) $("#askBtn").textContent = askLabel;
+  if (!flag) $("#askBtn").textContent = "Hỏi đáp";
+}
 
 function esc(text) {
   return String(text ?? "").replace(/[&<>"']/g, (c) => ({
@@ -369,57 +396,65 @@ async function ask() {
   if (!question) { $("#question").focus(); return; }
   const docId = $("#docFilter").value;
   const offline = $("#offlineCheck").checked;
-  $("#askBtn").disabled = true;
-  $("#askBtn").textContent = "Đang trả lời…";
-  try {
+  setBusy(true, "Đang trả lời…");
+  await latest(async () => {
     let url = "/ask";
     if (offline) url += "?offline=1";
-    const data = await api.post(url, {
+    return api.post(url, {
       question,
       method: $("#method").value,
       doc_ids: docId ? [docId] : null,
     });
-    $("#result").classList.add("visible");
-    renderAnswer(data);
-    if (data.debug && data.debug.retrieved) {
-      renderHits(data.debug.retrieved);
-    } else {
-      renderHits([]);
-    }
-    showAnswerTab();
-  } catch (err) {
-    showError(err);
-  } finally {
-    $("#askBtn").disabled = false;
-    $("#askBtn").textContent = "Hỏi đáp";
-  }
+  }, {
+    onResult(data) {
+      $("#result").classList.add("visible");
+      renderAnswer(data);
+      if (data.debug && data.debug.retrieved) {
+        renderHits(data.debug.retrieved);
+      } else {
+        renderHits([]);
+      }
+      showAnswerTab();
+    },
+    onError(err) {
+      showError(err);
+    },
+    onSettled() {
+      setBusy(false);
+    },
+  });
 }
 
 async function search() {
   const query = $("#question").value.trim();
   if (!query) { $("#question").focus(); return; }
   const docId = $("#docFilter").value;
-  $("#searchBtn").disabled = true;
-  try {
+  setBusy(true);
+  await latest(async () => {
     const params = new URLSearchParams({ q: query, top_k: "8", method: $("#method").value });
     if (docId) params.append("doc_id", docId);
-    const data = await api.get(`/search?${params.toString()}`);
-    $("#result").classList.add("visible");
-    resetResultBody();
-    $("#resultMeta").innerHTML = `
-      <span class="pill">${data.results.length} đoạn</span>
-      <span class="pill">${data.trace.took_ms.toFixed(0)} ms</span>
-      <span class="pill">${esc(data.trace.reranked)}</span>`;
-    $("#warnings").innerHTML = "";
-    $("#tabs").hidden = true;
-    $("#answerPane").innerHTML = "";
-    $("#hitsPane").hidden = false;
-    renderHits(data.results);
-  } catch (err) {
-    showError(err);
-  } finally {
-    $("#searchBtn").disabled = false;
-  }
+    return api.get(`/search?${params.toString()}`);
+  }, {
+    onResult(data) {
+      $("#result").classList.add("visible");
+      resetResultBody();
+      $("#resultMeta").innerHTML = `
+        <span class="pill">${data.results.length} đoạn</span>
+        <span class="pill">${data.trace.took_ms.toFixed(0)} ms</span>
+        <span class="pill">${esc(data.trace.reranked)}</span>`;
+      $("#warnings").innerHTML = "";
+      $("#tabs").hidden = true;
+      $("#answerPane").innerHTML = "";
+      $("#hitsPane").hidden = false;
+      renderHits(data.results);
+    },
+    onError(err) {
+      showError(err);
+    },
+    onSettled() {
+      setBusy(false);
+    },
+  });
 }
 
 async function boot() {

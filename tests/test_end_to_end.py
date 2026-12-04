@@ -329,8 +329,10 @@ def test_llm_client_retries_before_raising(monkeypatch):
     assert slept == [1.5, 3.0]
 
 
-def test_api_returns_fallback_after_llm_retries_fail(tmp_path):
-    """/ask với LLM lỗi (sau retry) trả extractive + cảnh báo fallback."""
+def test_api_returns_fallback_after_llm_retries_fail(tmp_path, monkeypatch):
+    """/ask dùng client thật: timeout 3 lần → extractive + warning fallback."""
+    slept: list[float] = []
+    monkeypatch.setattr("legal_rag.generate.llm.time.sleep", slept.append)
     settings = _settings(tmp_path)
     settings.llm_provider = "openai"
     settings.llm_api_key = "test-key"
@@ -343,13 +345,28 @@ def test_api_returns_fallback_after_llm_retries_fail(tmp_path):
     state = app.state.legal
     state._index = index
     answerer = RAGAnswerer(settings, index=index)
-    answerer.llm = _FailLLM()
+    transport = _TimeoutRequests()
+    client = OpenAICompatibleClient(
+        base_url="http://example.invalid/v1",
+        model="fake",
+        timeout=5,
+        max_retries=2,
+    )
+    client._requests = transport
+    answerer.llm = client
     state._answerer = answerer
 
-    body = TestClient(app).post("/ask", json={"question": QUESTION}).json()
+    response = TestClient(app).post("/ask", json={"question": QUESTION})
+    body = response.json()
 
+    # Đi đúng chuỗi retry → fallback của client thật, không phải LLM giả raise ngay.
+    assert response.status_code == 200
+    assert transport.calls == 3
+    assert transport.timeouts == [5, 5, 5]
+    assert slept == [1.5, 3.0]
     assert body["mode"] == "extractive"
     assert body["llm_fallback"] is True
+    assert body["citations"]
     assert any("LLM không khả dụng" in w for w in body["warnings"])
 
 
@@ -432,6 +449,77 @@ def test_health_openai_provider_is_configured_not_ready(tmp_path):
     assert body["mode"] == "openai"
     assert body["llm_status"] == "unconfigured"
     assert body["llm_verified"] is False
+
+
+def test_health_snapshot_identity_khong_doi_khi_manifest_tren_dia_doi(tmp_path):
+    """Health dùng manifest đã chụp lúc load, không đọc lại đĩa."""
+    import hashlib
+    import json
+
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    manifest_path = settings.index_dir / "manifest.json"
+    original = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected = hashlib.sha256(
+        json.dumps(original, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:12]
+
+    app = create_app(settings)
+    first = TestClient(app).get("/health").json()
+    assert first["index_version"] == expected
+
+    # Thay manifest trên đĩa trong khi server vẫn phục vụ index cũ.
+    changed = dict(original)
+    changed["n_chunks"] = original["n_chunks"] + 999
+    manifest_path.write_text(
+        json.dumps(changed, ensure_ascii=False), encoding="utf-8"
+    )
+
+    second = TestClient(app).get("/health").json()
+    assert second["index_version"] == expected
+    assert second["index_version"] != hashlib.sha256(
+        json.dumps(changed, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:12]
+    assert second["index_manifest"]["n_chunks"] == original["n_chunks"]
+
+
+def test_health_manifest_hong_truoc_load_bao_degraded(tmp_path):
+    """Manifest hỏng: index vẫn nạp được nhưng health không được báo ok."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    (settings.index_dir / "manifest.json").write_text("{hong", encoding="utf-8")
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["status"] == "degraded"
+    assert body["index_ready"] is False
+    assert body["index_version"] == ""
+    assert "manifest.json" in body["error"]
+
+
+def test_health_env_only_openai_key_la_configured(tmp_path, monkeypatch):
+    """OPENAI_API_KEY từ môi trường phải được coi là đã cấu hình, không lộ key."""
+    monkeypatch.setenv("OPENAI_API_KEY", "env-only-key")
+    settings = _settings(tmp_path)
+    settings.llm_provider = "openai"
+    settings.llm_api_key = ""
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["mode"] == "openai"
+    assert body["llm_status"] == "configured"
+    assert body["llm_verified"] is False
+    assert "env-only-key" not in str(body)
 
 
 def test_health_normalizes_offline_alias(tmp_path):
