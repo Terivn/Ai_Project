@@ -171,6 +171,8 @@ và LuatVietnam):
 - `data/index/`: BM25, embeddings, chunk/parent, manifest.
 - `data/eval/`: bộ câu hỏi vàng và kết quả đánh giá.
 
+Xem [baseline và provenance của index](docs/BASELINE.md) cùng [nguồn và trạng thái quyền sử dụng dữ liệu](docs/DATA.md). Candidate MiniLM B2 có 6.981 chunk, chưa thay baseline mặc định.
+
 > Số chunk trong bảng được đếm trực tiếp từ frozen `data/index/chunks.jsonl`.
 > Pipeline W1-B2 tạo candidate với ranh giới token khác, không tái tạo baseline.
 
