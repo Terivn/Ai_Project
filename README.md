@@ -34,7 +34,7 @@ Thiết kế dựa trên ba tài liệu tham khảo:
 
 ## Kết quả đánh giá hiện tại
 
-Bộ vàng 30 câu (25 trả lời được, 5 ngoài miền), `k = 10`, chỉ mục 3.282 chunk:
+Bộ vàng 30 câu (25 trả lời được, 5 ngoài miền), `k = 10`, chỉ mục 3.281 chunk:
 
 | Nhóm | Thước đo | Kết quả |
 |---|---|---:|
@@ -120,19 +120,21 @@ và LuatVietnam):
 
 | Văn bản | Số hiệu | Điều | Chunk |
 |---|---|---:|---:|
-| Luật Đất đai 2024 | 31/2024/QH15 | 260 | 1.000 |
+| Luật Đất đai 2024 | 31/2024/QH15 | 260 | 1.001 |
 | Bộ luật Lao động 2019 | 45/2019/QH14 | 220 | 375 |
-| Luật Nhà ở 2023 | 27/2023/QH15 | 198 | 627 |
-| Luật Căn cước 2023 | 26/2023/QH15 | 46 | 118 |
+| Luật Nhà ở 2023 | 27/2023/QH15 | 198 | 629 |
+| Luật Căn cước 2023 | 26/2023/QH15 | 46 | 117 |
 | Luật Bảo hiểm xã hội 2024 | 41/2024/QH15 | 141 | 357 |
 | Luật Hôn nhân và gia đình 2014 | 52/2014/QH13 | 133 | 182 |
-| Luật Doanh nghiệp 2020 | 59/2020/QH14 | 218 | 623 |
-| **Tổng** | | **1.216** | **3.282** |
+| Luật Doanh nghiệp 2020 | 59/2020/QH14 | 218 | 620 |
+| **Tổng** | | **1.216** | **3.281** |
 
 - `data/raw/`: PDF/HTML gốc và `documents.jsonl` đã chuẩn hoá.
 - `data/corpus/`: `documents.jsonl`, `chunks.jsonl`.
 - `data/index/`: BM25, embeddings, chunk/parent, manifest.
 - `data/eval/`: bộ câu hỏi vàng và kết quả đánh giá.
+
+Xem [baseline và provenance của index](docs/BASELINE.md) cùng [nguồn và trạng thái quyền sử dụng dữ liệu](docs/DATA.md). Candidate MiniLM B2 có 6.981 chunk, chưa thay baseline mặc định.
 
 > Số chunk trong bảng là của chỉ mục kèm sẵn. Nếu chạy lại `ingest` trên
 > `documents.jsonl` (vốn đã qua chuẩn hoá một lần), một vài ranh giới chunk có
