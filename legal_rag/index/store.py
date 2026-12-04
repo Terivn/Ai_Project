@@ -74,7 +74,7 @@ class DenseIndex:
     @classmethod
     def load(cls, directory: str | Path) -> "DenseIndex":
         directory = Path(directory)
-        vectors = np.load(directory / "embeddings.npy")
+        vectors = np.load(directory / "embeddings.npy", allow_pickle=False)
         meta = json.loads((directory / "embeddings_meta.json").read_text(encoding="utf-8"))
         ids = json.loads((directory / "chunk_ids.json").read_text(encoding="utf-8"))
         return cls(
