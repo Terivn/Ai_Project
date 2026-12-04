@@ -242,11 +242,33 @@ class RateLimiter:
         self._clock = clock or time.monotonic
         self._lock = threading.Lock()
         self._windows: dict[str, list[float]] = {}
+        self._last_cleanup: float | None = None
+
+    def _cleanup(self, now: float) -> None:
+        """Xoá cửa sổ không còn timestamp nào trong 60 giây gần nhất.
+
+        Chạy định kỳ (không quét toàn map mỗi request) để IP rời đi không
+        tích tụ vô hạn trong bộ nhớ.
+        """
+        cutoff = now - 60.0
+        expired = [
+            ip
+            for ip, timestamps in self._windows.items()
+            if not timestamps or timestamps[-1] <= cutoff
+        ]
+        for ip in expired:
+            del self._windows[ip]
 
     def check(self, ip: str) -> bool:
         """Kiểm tra request từ ``ip`` có được phép không. Xoá cửa sổ cũ."""
         now = self._clock()
         with self._lock:
+            if self._last_cleanup is None:
+                self._last_cleanup = now
+            elif now - self._last_cleanup >= 60.0:
+                self._cleanup(now)
+                self._last_cleanup = now
+
             timestamps = self._windows.get(ip)
             if timestamps is None:
                 self._windows[ip] = [now]
@@ -559,9 +581,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ) from exc
         result = answer.to_dict()
         result["cached"] = False
-        # Lưu payload **không** kèm cờ ``cached``/``cache_age_ms`` để hit sau
-        # không bao giờ ghi đè hoặc làm bẩn dữ liệu gốc.
-        if result.get("answer"):
+        # Không cache câu trả lời fallback do LLM lỗi tạm thời: nếu cache, các
+        # request sau vẫn nhận bản extractive cũ dù provider đã phục hồi.
+        # Fallback offline/extractive chủ đích vẫn được cache bình thường.
+        if result.get("answer") and not result.get("llm_fallback"):
             stored = {k: v for k, v in result.items() if k != "cached"}
             cache.put(
                 cache_key,

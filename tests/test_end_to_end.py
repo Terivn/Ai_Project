@@ -689,3 +689,53 @@ def test_rate_limit_reset_sau_60s_bang_dong_ho_gia(tmp_path):
     now[0] += 60.1  # không sleep thật
     assert client.post("/ask", json={"question": QUESTION}).status_code == 200
 
+
+class _FlakyLLM:
+    """LLM giả: lần đầu lỗi tạm thời, các lần sau thành công."""
+
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def chat(self, system: str, user: str) -> str:
+        self.calls += 1
+        if self.calls == 1:
+            raise LLMError("429 tạm thời")
+        return "Người lao động được nghỉ 06 tháng [1]."
+
+
+def test_khong_cache_fallback_va_phuc_hoi_llm(tmp_path):
+    """Fallback không được cache; LLM phục hồi phải được gọi lại (R-01)."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    app = create_app(settings)
+    state = app.state.legal
+    state._index = index
+    answerer = RAGAnswerer(settings, index=index)
+    flaky = _FlakyLLM()
+    answerer.llm = flaky
+    state._answerer = answerer
+    client = TestClient(app)
+
+    first = client.post("/ask", json={"question": QUESTION}).json()
+    assert first["llm_fallback"] is True
+    assert first["cached"] is False
+    assert flaky.calls == 1
+
+    # Cùng key: phải gọi lại LLM thay vì trả fallback đã (không) cache.
+    second = client.post("/ask", json={"question": QUESTION}).json()
+    assert flaky.calls == 2
+    assert second["llm_fallback"] is False
+    assert second["mode"].startswith("llm:")
+    assert second["cached"] is False
+
+    third = client.post("/ask", json={"question": QUESTION}).json()
+    assert flaky.calls == 2
+    assert third["cached"] is True
+    assert third["mode"].startswith("llm:")
+    assert client.get("/health").json()["cache"]["size"] == 1
+

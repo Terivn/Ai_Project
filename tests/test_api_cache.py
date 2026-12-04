@@ -99,6 +99,22 @@ def test_rate_limiter_reset_sau_60s_bang_dong_ho_gia():
     assert limiter.check("127.0.0.1") is True
 
 
+def test_rate_limiter_don_cua_so_ip_het_han():
+    """IP rời đi phải bị xoá khỏi map, không tích tụ vô hạn (R-02)."""
+    now = [0.0]
+    limiter = RateLimiter(max_per_minute=60, clock=lambda: now[0])
+    for i in range(1000):
+        assert limiter.check(f"10.0.{i // 256}.{i % 256}") is True
+    assert len(limiter._windows) == 1000
+
+    now[0] = 59.0
+    assert limiter.check("active") is True  # chưa tới mốc dọn
+
+    now[0] = 61.0
+    assert limiter.check("new") is True  # kích hoạt dọn toàn bộ cửa sổ hết hạn
+    assert set(limiter._windows) == {"active", "new"}
+
+
 @pytest.mark.parametrize("value", [-1, -100])
 def test_settings_tu_choi_cache_am(value):
     with pytest.raises(ValueError, match="cache_max_size"):
