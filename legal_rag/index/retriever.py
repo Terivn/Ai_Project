@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import logging
+import subprocess
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +19,7 @@ from ..ingest.token_counter import load_sentence_transformer_token_counter
 from ..text.tokenizer import content_terms, fold_diacritics
 from ..types import Chunk, LegalDocument, RetrievalTrace, ScoredChunk
 from .bm25 import BM25
-from .embedder import Embedder, embedder_signature, get_embedder
+from .embedder import Embedder, content_hash, embedder_signature, get_embedder
 from .fusion import fuse
 from .query import QueryAnalysis, analyze_query
 from .rerank import (
@@ -28,6 +31,25 @@ from .rerank import (
 from .store import DenseIndex
 
 logger = logging.getLogger(__name__)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _build_revision() -> str:
+    root = Path(__file__).resolve().parents[2]
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise RuntimeError("Không xác định được git_commit để ghi provenance index.") from exc
 
 
 @dataclass
@@ -128,7 +150,8 @@ class LegalIndex:
         settings.ensure_dirs()
         index_dir = settings.index_dir
         index_dir.mkdir(parents=True, exist_ok=True)
-        chunks = chunks or read_chunks(settings.chunks_path)
+        chunks_supplied = chunks is not None
+        chunks = chunks if chunks is not None else read_chunks(settings.chunks_path)
         if not chunks:
             raise RuntimeError(
                 f"Không có chunk tại {settings.chunks_path}. Chạy ingest trước."
@@ -160,13 +183,18 @@ class LegalIndex:
             )
 
         index_texts = [c.text for c in chunks]
+        applied_queries: dict[str, list[str]] = {}
         if doc2query:
             augmented = []
             for c in chunks:
-                extra = doc2query.get(c.chunk_id) or []
-                augmented.append(c.text + "\n" + "\n".join(extra[:3]) if extra else c.text)
+                extra = (doc2query.get(c.chunk_id) or [])[:3]
+                if extra:
+                    applied_queries[c.chunk_id] = extra
+                augmented.append(c.text + "\n" + "\n".join(extra) if extra else c.text)
             index_texts = augmented
 
+        prefix = ""
+        token_counts: list[int] = []
         if requires_sentence_transformer:
             runtime_limit = getattr(embedder, "runtime_limit", None)
             if not isinstance(runtime_limit, int) or runtime_limit <= 0:
@@ -181,6 +209,7 @@ class LegalIndex:
                 raise RuntimeError("Không xác định được document prefix của SentenceTransformer đã nạp.")
             for chunk, text in zip(chunks, index_texts):
                 final_count = token_counter.count(prefix + text)
+                token_counts.append(final_count)
                 if final_count > settings.chunk_token_budget or final_count > runtime_limit:
                     raise RuntimeError(
                         f"Chunk {chunk.chunk_id} có final embedding input {final_count} token, "
@@ -198,6 +227,7 @@ class LegalIndex:
             vectors=vectors,
             chunk_ids=[c.chunk_id for c in chunks],
             signature=embedder_signature(embedder),
+            text_hash=content_hash([prefix + text for text in index_texts]),
         )
 
         # Lưu chunk/parent vào thư mục index để chỉ mục tự chứa.
@@ -205,18 +235,54 @@ class LegalIndex:
         _write_jsonl(index_dir / "parents.jsonl", [c.to_dict() for c in parents.values()])
         bm25.save(index_dir)
         dense.save(index_dir)
+        if applied_queries:
+            (index_dir / "doc2query_applied.json").write_text(
+                json.dumps(applied_queries, ensure_ascii=False), encoding="utf-8"
+            )
+        elif (index_dir / "doc2query_applied.json").exists():
+            (index_dir / "doc2query_applied.json").unlink()
+        corpus_source = "injected_chunks" if chunks_supplied else "corpus_chunks_file"
+        corpus_path = index_dir / "chunks.jsonl" if chunks_supplied else settings.chunks_path
+        signature = embedder_signature(embedder)
+        config_snapshot = {
+            "requested_embedder": settings.embedder,
+            "embedder_signature": signature,
+            "st_model": settings.st_model if requires_sentence_transformer else "",
+            "chunk_tokenizer_revision": settings.chunk_tokenizer_revision if requires_sentence_transformer else "",
+            "chunk_token_budget": settings.chunk_token_budget if requires_sentence_transformer else 0,
+            "embed_batch_size": settings.embed_batch_size if requires_sentence_transformer else 0,
+            "embed_device": settings.embed_device if requires_sentence_transformer else "",
+            "hashing_dim": settings.hashing_dim if signature.startswith("hashing-") else 0,
+            "openai_embedding_model": settings.openai_embedding_model if signature.startswith("openai-") else "",
+            "doc2query": bool(applied_queries),
+            "document_prefix": prefix,
+            "runtime_token_limit": runtime_limit if requires_sentence_transformer else 0,
+        }
+        token_stats = (
+            {"method": "exact_tokenizer", "min": min(token_counts), "max": max(token_counts),
+             "mean": round(sum(token_counts) / len(token_counts), 2)}
+            if token_counts else {"method": "not_measured", "min": None, "max": None, "mean": None}
+        )
         manifest = {
             "n_chunks": len(chunks),
             "n_docs": len(docs),
             "n_parents": len(parents),
             "embedder": embedder_signature(embedder),
-            "doc2query": bool(doc2query),
+            "doc2query": bool(applied_queries),
             "avgdl": round(bm25.avgdl, 3),
             "vocab": bm25.n_tokens,
             "tokenizer_model": token_counter.model_id if token_counter else "",
             "runtime_token_limit": token_counter.runtime_limit if token_counter else 0,
             "chunk_token_budget": settings.chunk_token_budget if token_counter else 0,
-            "document_prefix": "",
+            "document_prefix": prefix,
+            "text_hash": dense.text_hash,
+            "corpus_sha256": _sha256(corpus_path),
+            "corpus_source": corpus_source,
+            "config_snapshot": config_snapshot,
+            "git_commit": _build_revision(),
+            "build_time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "token_stats": token_stats,
+            "embedder_signature": signature,
         }
         (index_dir / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
