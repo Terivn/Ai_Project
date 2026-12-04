@@ -55,6 +55,7 @@ def verify(corpus_dir: Path, index_dir: Path, *, strict: bool = False) -> tuple[
     meta = read_json(index_dir / "embeddings_meta.json")
     ids = read_json(index_dir / "chunk_ids.json")
     parents = read_jsonl(index_dir / "parents.jsonl")
+    documents = read_jsonl(corpus_dir / "documents.jsonl")
     vectors = np.load(index_dir / "embeddings.npy", allow_pickle=False)
 
     chunk_ids = [row.get("chunk_id") for row in chunks]
@@ -72,8 +73,9 @@ def verify(corpus_dir: Path, index_dir: Path, *, strict: bool = False) -> tuple[
         errors.append("embeddings contain NaN/Inf or nonnumeric values")
     if meta.get("n") != len(chunks) or (vectors.ndim == 2 and meta.get("dim") != vectors.shape[1]):
         errors.append("embeddings_meta count/dimension mismatch")
-    if manifest.get("n_chunks") != len(chunks) or manifest.get("n_parents") != len(parents):
-        errors.append("manifest chunk/parent count mismatch")
+    if (manifest.get("n_chunks") != len(chunks) or manifest.get("n_parents") != len(parents)
+            or manifest.get("n_docs") != len(documents)):
+        errors.append("manifest chunk/parent/document count mismatch")
     if manifest.get("embedder") != meta.get("signature"):
         errors.append("embedder signature mismatch")
 
