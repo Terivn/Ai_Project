@@ -30,7 +30,7 @@ Thiết kế dựa trên ba tài liệu tham khảo:
   “không đủ thông tin” thay vì bịa.
 - **Giao diện web + API + CLI** bằng tiếng Việt; frontend tĩnh, không CDN.
 - **Đánh giá tái lập được**: 25 câu hỏi có đáp án + 5 câu ngoài miền, báo cáo
-  Markdown/JSON kèm cấu hình + sha256 bộ câu hỏi, 76 unit/integration test.
+  Markdown/JSON kèm cấu hình + sha256 bộ câu hỏi, bộ unit/integration tests.
 
 ## Kết quả đánh giá hiện tại
 
@@ -327,8 +327,8 @@ legal_rag/
   api/        FastAPI + giao diện HTML
 data/         raw, corpus, index, eval
 scripts/      prepare_corpus.py, finetune_embedder.py
-tests/        64 test
-docs/         ARCHITECTURE.md, EVALUATION.md
+tests/        unit/integration tests
+docs/         ARCHITECTURE.md, EVALUATION.md, DEMO_SCRIPT.md, demo/
 ```
 
 ## Tài liệu tham khảo

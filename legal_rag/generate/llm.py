@@ -77,18 +77,33 @@ class OpenAICompatibleClient:
         raise LLMError(f"Không gọi được LLM: {last_err}")
 
 
+def effective_api_key(settings) -> str:
+    """API key thực tế mà client sẽ dùng (settings hoặc ``OPENAI_API_KEY``).
+
+    ``/health`` và ``build_llm`` phải cùng một nguồn để không báo
+    ``unconfigured`` khi transport thật vẫn có key từ biến môi trường.
+    """
+    return settings.llm_api_key or os.getenv("OPENAI_API_KEY", "")
+
+
+def effective_base_url(settings) -> str:
+    """Base URL thực tế sau khi áp dụng mặc định riêng của Ollama."""
+    provider = (settings.llm_provider or "extractive").lower()
+    base_url = settings.llm_base_url
+    if provider == "ollama" and base_url == "https://api.openai.com/v1":
+        base_url = "http://localhost:11434/v1"
+    return base_url
+
+
 def build_llm(settings):
     """Trả về client hoặc ``None`` nếu dùng chế độ extractive offline."""
     provider = (settings.llm_provider or "extractive").lower()
     if provider in {"extractive", "offline", "none"}:
         return None
-    base_url = settings.llm_base_url
-    if provider == "ollama" and base_url == "https://api.openai.com/v1":
-        base_url = "http://localhost:11434/v1"
     return OpenAICompatibleClient(
-        base_url=base_url,
+        base_url=effective_base_url(settings),
         model=settings.llm_model,
-        api_key=settings.llm_api_key,
+        api_key=effective_api_key(settings),
         temperature=settings.llm_temperature,
         max_tokens=settings.llm_max_tokens,
         timeout=settings.llm_timeout,

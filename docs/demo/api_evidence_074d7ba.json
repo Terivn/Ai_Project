@@ -1,0 +1,122 @@
+{
+  "generated_at": "2026-12-05T13:40:55+00:00",
+  "mode": "cold",
+  "script_git_commit": "074d7bafbdf1a961fea1dc9451262f6a8cf0175d",
+  "server_git_commit": "074d7bafbdf1a961fea1dc9451262f6a8cf0175d",
+  "branch": "feat/w1-a3-demo-ui",
+  "base_url": "http://127.0.0.1:8799",
+  "transport": "HTTP thật (uvicorn, requests); không phải TestClient",
+  "server_ready_ms": 66493.09,
+  "config_from_health": {
+    "version": "0.1.0",
+    "git_commit": "074d7bafbdf1a961fea1dc9451262f6a8cf0175d",
+    "index_version": "8ea5b356f433",
+    "embedder": "auto",
+    "llm_provider": "extractive",
+    "mode": "extractive",
+    "llm_status": "offline",
+    "documents": 7,
+    "chunks": 3281,
+    "parents": 697,
+    "index_manifest": {
+      "n_chunks": 3281,
+      "n_docs": 7,
+      "n_parents": 697,
+      "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "avgdl": 506.183,
+      "vocab": 31059
+    }
+  },
+  "question": "Người lao động làm việc đủ 12 tháng được nghỉ hằng năm bao nhiêu ngày?",
+  "cold_start_ask_without_health": {
+    "latency_ms": 405.32,
+    "status": 200,
+    "mode": "extractive",
+    "llm_fallback": false,
+    "citations": 1
+  },
+  "first_ask_after_health": {
+    "latency_ms": 79.07,
+    "mode": "extractive",
+    "llm_fallback": false,
+    "citations": 1
+  },
+  "warm_ask": {
+    "n": 20,
+    "mean_ms": 88.18,
+    "p50_ms": 89.28,
+    "p95_ms": 95.85,
+    "min_ms": 78.3,
+    "max_ms": 104.55,
+    "raw_ms": [
+      78.3,
+      79.21,
+      80.44,
+      92.58,
+      92.8,
+      89.28,
+      84.78,
+      95.03,
+      91.42,
+      91.55,
+      88.22,
+      85.7,
+      95.14,
+      104.55,
+      90.91,
+      85.79,
+      95.85,
+      82.62,
+      80.2,
+      79.22
+    ]
+  },
+  "offline_ask": {
+    "n": 10,
+    "mean_ms": 86.84,
+    "p50_ms": 83.61,
+    "p95_ms": 101.41,
+    "min_ms": 78.89,
+    "max_ms": 101.41,
+    "raw_ms": [
+      78.89,
+      94.68,
+      80.49,
+      90.37,
+      85.27,
+      80.69,
+      101.41,
+      82.38,
+      90.61,
+      83.61
+    ]
+  },
+  "search": {
+    "n": 5,
+    "mean_ms": 81.04,
+    "p50_ms": 78.8,
+    "p95_ms": 88.67,
+    "min_ms": 77.04,
+    "max_ms": 88.67,
+    "raw_ms": [
+      83.03,
+      77.67,
+      78.8,
+      77.04,
+      88.67
+    ]
+  },
+  "contracts": {
+    "warm_modes": [
+      "extractive"
+    ],
+    "warm_all_have_citations": true,
+    "offline_modes": [
+      "extractive"
+    ],
+    "offline_fallback_false": true,
+    "offline_all_have_citations": true,
+    "search_nonempty": true,
+    "debug_retrieved_text_present": true
+  }
+}

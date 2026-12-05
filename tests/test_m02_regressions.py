@@ -145,6 +145,7 @@ def test_missing_tokenizer_falls_back_without_llm_or_http_500(tmp_path, monkeypa
     index = _Index([_scored("good", "Người lao động được nghỉ thai sản 06 tháng.")])
     answer = RAGAnswerer(settings, index=index).ask("nghỉ thai sản bao lâu?")
     assert answer.mode == "extractive"
+    assert answer.llm_fallback is True
     assert any("tokenizer" in warning.lower() for warning in answer.warnings)
     assert not llm.calls
     app = create_app(settings)
@@ -152,6 +153,7 @@ def test_missing_tokenizer_falls_back_without_llm_or_http_500(tmp_path, monkeypa
     response = TestClient(app).post("/ask", json={"question": "nghỉ thai sản bao lâu?"})
     assert response.status_code == 200
     assert response.json()["mode"] == "extractive"
+    assert response.json()["llm_fallback"] is True
     assert any("tokenizer" in warning.lower() for warning in response.json()["warnings"])
     assert not llm.calls
 
@@ -174,8 +176,62 @@ def test_empty_bounded_context_does_not_call_llm(tmp_path, monkeypatch):
     monkeypatch.setattr(answerer_module, "load_sentence_transformer_token_counter",
                         lambda *args, **kwargs: SimpleNamespace(count=len))
     settings = default_settings(root_dir=tmp_path, max_context_tokens=1)
-    answer = RAGAnswerer(settings, index=_Index([_scored("good", "quy định hợp lệ")])).ask("quy định?")
+    index = _Index([_scored("good", "quy định hợp lệ")])
+    answer = RAGAnswerer(settings, index=index).ask("quy định?")
     assert answer.mode == "extractive" and not llm.calls
+    assert answer.llm_fallback is True
+    app = create_app(settings)
+    app.state.legal._index = index
+    response = TestClient(app).post("/ask", json={"question": "quy định?"})
+    assert response.status_code == 200
+    assert response.json()["mode"] == "extractive"
+    assert response.json()["llm_fallback"] is True
+    assert not llm.calls
+
+
+def test_offline_override_does_not_inherit_tokenizer_fallback(tmp_path, monkeypatch):
+    llm = _LLM()
+    providers = []
+    loader_calls = []
+
+    def fake_build_llm(settings):
+        providers.append(settings.llm_provider)
+        return None if settings.llm_provider == "extractive" else llm
+
+    def unavailable(*args, **kwargs):
+        loader_calls.append((args, kwargs))
+        raise TokenizerUnavailableError("cache absent")
+
+    monkeypatch.setattr(answerer_module, "build_llm", fake_build_llm)
+    monkeypatch.setattr(answerer_module, "load_sentence_transformer_token_counter", unavailable)
+    settings = default_settings(root_dir=tmp_path, max_context_tokens=50)
+    settings.llm_provider = "openai"
+    index = _Index([_scored("good", "Người lao động được nghỉ thai sản 06 tháng.")])
+    app = create_app(settings)
+    app.state.legal._index = index
+    client = TestClient(app)
+    payload = {"question": "nghỉ thai sản bao lâu?"}
+
+    first = client.post("/ask", json=payload)
+    assert first.status_code == 200
+    assert first.json()["mode"] == "extractive"
+    assert first.json()["llm_fallback"] is True
+    assert len(loader_calls) == 1 and not llm.calls
+
+    offline = client.post("/ask?offline=1", json=payload)
+    assert offline.status_code == 200
+    assert offline.json()["mode"] == "extractive"
+    assert offline.json()["llm_fallback"] is False
+    assert len(loader_calls) == 1 and not llm.calls
+
+    again = client.post("/ask", json=payload)
+    assert again.status_code == 200
+    assert again.json()["mode"] == "extractive"
+    assert again.json()["llm_fallback"] is True
+    assert len(loader_calls) == 2 and not llm.calls
+    assert providers == ["openai", "extractive"]
+    assert settings.llm_provider == "openai"
+    assert app.state.legal._answerer.settings is settings
 
 
 def test_available_tokenizer_bounds_llm_context(tmp_path, monkeypatch):

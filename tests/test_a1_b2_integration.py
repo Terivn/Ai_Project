@@ -37,8 +37,14 @@ def test_independent_defaults_and_explicit_expansion_override(tmp_path, monkeypa
             assert kwargs["expand_parent"] is False
             return SearchResult([], RetrievalTrace(), SimpleNamespace())
 
-    monkeypatch.setattr(answerer_module, "build_llm", lambda settings: None)
-    RAGAnswerer(settings, index=Index()).ask("câu hỏi", expand_parent=False)
+    class UncalledLLM:
+        def chat(self, system, prompt):
+            raise AssertionError("LLM called without retrieved chunks")
+
+    monkeypatch.setattr(answerer_module, "build_llm", lambda settings: UncalledLLM())
+    answer = RAGAnswerer(settings, index=Index()).ask("câu hỏi", expand_parent=False)
+    assert answer.mode == "extractive"
+    assert answer.llm_fallback is False
 
 
 def test_token_parent_with_a1_expansion_and_direct_lookup(tmp_path):
@@ -67,6 +73,7 @@ def test_token_parent_with_a1_expansion_and_direct_lookup(tmp_path):
     direct = RAGAnswerer(settings, index=index).ask("Điều 1 Luật Thử Nghiệm quy định gì?", top_k=1)
     assert direct.retrieval.direct_hit
     assert direct.mode == "article-lookup"
+    assert direct.llm_fallback is False
     assert direct.citations and direct.citations[0].chunk_id == parent.chunk_id
     assert direct.citations[0].doc_id == document.doc_id
     assert direct.citations[0].article_no == "1"
@@ -80,6 +87,15 @@ def test_ranked_parent_llm_budget_and_tokenizer_fallback(tmp_path, monkeypatch):
                   text="Điều khoản hợp lệ", raw_text="Điều khoản hợp lệ")
     scored = [ScoredChunk(parent, 0.9, components={"article_score": 0.9}),
               ScoredChunk(short, 0.87, components={"article_score": 0.87})]
+    scored.extend(
+        ScoredChunk(
+            Chunk(chunk_id=f"extra-{i}", doc_id="law", doc_title="Luật",
+                  article_no=str(i + 3), text="nguồn phụ", raw_text="nguồn phụ"),
+            0.1, components={"article_score": 0.1},
+        )
+        for i in range(10)
+    )
+    original_parent_text = parent.text
 
     class Index:
         def search(self, question, **kwargs):
@@ -104,6 +120,11 @@ def test_ranked_parent_llm_budget_and_tokenizer_fallback(tmp_path, monkeypatch):
     settings = default_settings(root_dir=tmp_path, max_context_chars=10000, max_context_tokens=300)
     answer = RAGAnswerer(settings, index=Index()).ask("quy định nào?")
     assert len(llm.calls) == 1
+    assert answer.llm_fallback is False
+    assert len(answer.debug["retrieved"]) == 10
+    assert all(len(item["text"]) <= 600 for item in answer.debug["retrieved"])
+    assert answer.debug["retrieved"][0]["text"] == original_parent_text[:600]
+    assert parent.text == original_parent_text
     assert "[S1]" in llm.calls[0] and "[S2]" not in llm.calls[0]
     assert parent.text not in llm.calls[0]
     assert [(c.index, c.chunk_id, c.doc_id, c.article_no) for c in answer.citations] == [
@@ -115,6 +136,7 @@ def test_ranked_parent_llm_budget_and_tokenizer_fallback(tmp_path, monkeypatch):
     monkeypatch.setattr(answerer_module, "load_sentence_transformer_token_counter", unavailable)
     answer = RAGAnswerer(settings, index=Index()).ask("quy định nào?")
     assert answer.mode == "extractive"
+    assert answer.llm_fallback is True
     assert any("tokenizer" in warning.lower() for warning in answer.warnings)
     assert len(llm.calls) == 1
 
@@ -123,4 +145,5 @@ def test_ranked_parent_llm_budget_and_tokenizer_fallback(tmp_path, monkeypatch):
                         lambda *args, **kwargs: SimpleNamespace(count=len))
     answer = RAGAnswerer(settings, index=Index()).ask("quy định nào?")
     assert answer.mode == "extractive"
+    assert answer.llm_fallback is True
     assert len(llm.calls) == 1

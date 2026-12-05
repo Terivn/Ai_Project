@@ -133,6 +133,7 @@ class Answer:
     confidence: float = 0.0
     evidence_sufficient: bool = True
     mode: str = "extractive"
+    llm_fallback: bool = False
     retrieval: RetrievalTrace = field(default_factory=RetrievalTrace)
     latency_ms: float = 0.0
     warnings: list[str] = field(default_factory=list)
@@ -146,6 +147,7 @@ class Answer:
             "confidence": round(float(self.confidence), 4),
             "evidence_sufficient": self.evidence_sufficient,
             "mode": self.mode,
+            "llm_fallback": self.llm_fallback,
             "retrieval": self.retrieval.to_dict(),
             "latency_ms": round(float(self.latency_ms), 2),
             "warnings": self.warnings,
