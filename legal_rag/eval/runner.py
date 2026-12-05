@@ -76,6 +76,9 @@ class Evaluator:
         *,
         k: int = 10,
         progress: bool = True,
+        method: str = "hybrid",
+        reranker: str | None = None,
+        expand_parent: bool | None = None,
     ) -> dict:
         results: list[QuestionResult] = []
         total = len(questions)
@@ -90,7 +93,13 @@ class Evaluator:
                 if str(a).strip()
             }
             t0 = time.perf_counter()
-            ans = self.answerer.ask(question, top_k=k)
+            ans = self.answerer.ask(
+                question,
+                top_k=k,
+                method=method,
+                reranker=reranker,
+                expand_parent=expand_parent,
+            )
             latency = (time.perf_counter() - t0) * 1000
 
             retrieved = _retrieved_keys(ans.debug)
@@ -115,6 +124,7 @@ class Evaluator:
                 answer=ans.answer,
                 confidence=ans.confidence,
                 evidence_sufficient=ans.evidence_sufficient,
+                answer_mode=ans.mode,
                 latency_ms=latency,
                 warnings=list(ans.warnings),
             )

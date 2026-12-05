@@ -152,6 +152,17 @@ def test_ingest_build_answer_and_api(tmp_path):
     assert searched.json()["results"]
 
 
+def test_answerer_debug_respects_top_k(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    answer = RAGAnswerer(settings, index=index).ask(QUESTION, top_k=2)
+
+    assert len(answer.debug.get("retrieved", [])) <= 2
+
+
 def _run_with_timeout(fn, timeout=5.0):
     """Chạy ``fn`` trong luồng daemon và trả kết quả, tránh treo cả pytest."""
     result: dict = {}

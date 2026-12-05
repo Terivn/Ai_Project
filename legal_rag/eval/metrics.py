@@ -128,6 +128,7 @@ class QuestionResult:
     answer: str = ""
     confidence: float = 0.0
     evidence_sufficient: bool = False
+    answer_mode: str = "extractive"
     latency_ms: float = 0.0
     metrics: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
@@ -145,6 +146,7 @@ class QuestionResult:
             "answer": self.answer,
             "confidence": round(float(self.confidence), 4),
             "evidence_sufficient": self.evidence_sufficient,
+            "answer_mode": self.answer_mode,
             "latency_ms": round(float(self.latency_ms), 2),
             "metrics": {k: round(float(v), 4) for k, v in self.metrics.items()},
             "warnings": self.warnings,
@@ -189,6 +191,20 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
         "answers": {
             "contains_rate": round(mean("contains_rate", answerable), 4),
             "all_rate": round(mean("contains_all", answerable), 4),
+            "answer_rate": round(
+                sum(1 for r in answerable if r.evidence_sufficient) / len(answerable), 4
+            )
+            if answerable
+            else 0.0,
+            "false_refusal_rate": round(
+                sum(1 for r in answerable if not r.evidence_sufficient) / len(answerable), 4
+            )
+            if answerable
+            else 0.0,
+            "answer_count": len(answerable),
+            "false_refusal_count": sum(
+                1 for r in answerable if not r.evidence_sufficient
+            ),
         },
         "refusal": {
             "answer_rate": round(
@@ -251,6 +267,8 @@ def to_markdown(report: dict) -> str:
         f"| Citation F1 | {cit['f1']:.4f} |",
         f"| Tỷ lệ chứa thông tin vàng | {ans['contains_rate']:.4f} |",
         f"| Tỷ lệ chứa đủ thông tin vàng | {ans['all_rate']:.4f} |",
+        f"| Tỷ lệ trả lời câu hỏi có đáp án | {ans['answer_rate']:.4f} |",
+        f"| Tỷ lệ từ chối sai trên câu có đáp án | {ans['false_refusal_rate']:.4f} |",
         "",
         "## Từ chối và độ trễ",
         "",

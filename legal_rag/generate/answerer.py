@@ -88,7 +88,10 @@ class RAGAnswerer:
             )
 
         debug = {
-            "retrieved": [c.to_dict(with_text=False) for c in chunks[:10]],
+            "retrieved": [
+                c.to_dict(with_text=False)
+                for c in chunks[: top_k if top_k is not None else self.settings.top_k_final]
+            ],
             "doc_hint": analysis.doc_hint,
             "article_ref": analysis.article_ref,
             "question_type": analysis.question_type,
