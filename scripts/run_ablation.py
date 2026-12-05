@@ -879,7 +879,7 @@ def main(argv: list[str] | None = None) -> int:
             "cache_state": "cold mỗi process; latency gồm warmup trước khi đo",
         },
         "configs": results,
-        "chosen": _choose(results),
+        "chosen": _choose(results) if not args.allow_exploratory else None,
         "paired_vs_baseline": _paired_vs_baseline(results),
         "notes": {
             "joint_proxy": "hit@1 AND citation_precision>=0.5 AND contains_all",
