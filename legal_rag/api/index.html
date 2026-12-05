@@ -294,7 +294,20 @@ function renderAnswer(data) {
   const meta = [];
   meta.push(modeBadge(data.mode, data.llm_fallback));
   meta.push(confidenceBar(data.confidence));
-  meta.push(`<span class="pill">${data.latency_ms.toFixed(0)} ms</span>`);
+  if (data.cached) {
+    // ``latency_ms`` là thời gian sinh câu trả lời gốc, không phải thời gian
+    // phục vụ hit này. Hiển thị nhãn rõ để không hiểu nhầm hiệu năng.
+    meta.push(`<span class="pill ok" title="Kết quả lấy từ cache của server">⚡ Cached</span>`);
+    meta.push(`<span class="pill" title="Thời gian sinh câu trả lời ở lần đầu (không phải thời gian hit)">sinh gốc ${data.latency_ms.toFixed(0)} ms</span>`);
+    if (data.cache_age_ms != null) {
+      meta.push(`<span class="pill">cache ${(data.cache_age_ms / 1000).toFixed(1)} s</span>`);
+    }
+    if (data._client_ms != null) {
+      meta.push(`<span class="pill">phản hồi ${data._client_ms.toFixed(0)} ms</span>`);
+    }
+  } else {
+    meta.push(`<span class="pill">${data.latency_ms.toFixed(0)} ms</span>`);
+  }
   const t = data.retrieval || {};
   if (t.candidates_bm25 || t.candidates_dense) {
     meta.push(`<span class="pill">BM25 ${t.candidates_bm25} · dense ${t.candidates_dense}</span>`);
@@ -400,11 +413,15 @@ async function ask() {
   await latest(async () => {
     let url = "/ask";
     if (offline) url += "?offline=1";
-    return api.post(url, {
+    const t0 = performance.now();
+    const data = await api.post(url, {
       question,
       method: $("#method").value,
       doc_ids: docId ? [docId] : null,
     });
+    // Thời gian phản hồi thật của request hiện tại (kể cả cache hit).
+    data._client_ms = performance.now() - t0;
+    return data;
   }, {
     onResult(data) {
       $("#result").classList.add("visible");

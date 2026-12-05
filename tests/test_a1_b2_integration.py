@@ -30,6 +30,7 @@ def test_independent_defaults_and_explicit_expansion_override(tmp_path, monkeypa
     settings = default_settings(root_dir=tmp_path)
     assert (settings.article_ranking, settings.expand_parent, settings.allow_soft_filter) == (True, True, True)
     assert (settings.chunk_token_budget, settings.chunk_overlap_tokens, settings.max_context_tokens) == (120, 16, 0)
+    assert (settings.cache_max_size, settings.rate_limit_per_minute) == (100, 60)
 
     class Index:
         def search(self, question, **kwargs):

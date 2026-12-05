@@ -93,6 +93,8 @@ class Settings:
     # ---- API ----
     api_host: str = "127.0.0.1"
     api_port: int = 8000
+    cache_max_size: int = 100
+    rate_limit_per_minute: int = 60
 
     # ---- Tuỳ chọn thực nghiệm ----
     doc2query: bool = False
@@ -110,6 +112,19 @@ class Settings:
             if isinstance(default, Path) and not isinstance(value, Path):
                 value = Path(value)
             object.__setattr__(self, f.name, value)
+
+        # Miền giá trị của cache/rate limit phải rõ ràng ngay khi tạo settings:
+        # không để lỗi chỉ xuất hiện sau khi đã truy hồi/LLM ở request đầu.
+        if self.cache_max_size < 0:
+            raise ValueError(
+                "cache_max_size phải >= 0 (0 = tắt cache), "
+                f"nhận {self.cache_max_size}"
+            )
+        if self.rate_limit_per_minute < 1:
+            raise ValueError(
+                "rate_limit_per_minute phải >= 1, "
+                f"nhận {self.rate_limit_per_minute}"
+            )
 
     def resolve_paths(self) -> "Settings":
         """Chuyển các đường dẫn tương đối thành tuyệt đối (theo root_dir)."""

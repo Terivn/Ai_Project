@@ -216,22 +216,120 @@ def test_offline_override_does_not_inherit_tokenizer_fallback(tmp_path, monkeypa
     assert first.status_code == 200
     assert first.json()["mode"] == "extractive"
     assert first.json()["llm_fallback"] is True
+    assert first.json()["cached"] is False
     assert len(loader_calls) == 1 and not llm.calls
 
     offline = client.post("/ask?offline=1", json=payload)
     assert offline.status_code == 200
     assert offline.json()["mode"] == "extractive"
     assert offline.json()["llm_fallback"] is False
+    assert offline.json()["cached"] is False
+    assert len(loader_calls) == 1 and not llm.calls
+
+    offline_again = client.post("/ask?offline=1", json=payload)
+    assert offline_again.status_code == 200
+    assert offline_again.json()["mode"] == "extractive"
+    assert offline_again.json()["llm_fallback"] is False
+    assert offline_again.json()["cached"] is True
+    assert app.state.cache.size == 1
     assert len(loader_calls) == 1 and not llm.calls
 
     again = client.post("/ask", json=payload)
     assert again.status_code == 200
     assert again.json()["mode"] == "extractive"
     assert again.json()["llm_fallback"] is True
+    assert again.json()["cached"] is False
     assert len(loader_calls) == 2 and not llm.calls
+    assert app.state.cache.size == 1
     assert providers == ["openai", "extractive"]
     assert settings.llm_provider == "openai"
     assert app.state.legal._answerer.settings is settings
+
+
+def test_tokenizer_fallback_is_not_cached_and_llm_recovery_is_cached(tmp_path, monkeypatch):
+    llm = _LLM()
+    loader_calls = []
+
+    def unavailable(*args, **kwargs):
+        loader_calls.append("unavailable")
+        raise TokenizerUnavailableError("cache absent")
+
+    monkeypatch.setattr(answerer_module, "build_llm", lambda settings: llm)
+    monkeypatch.setattr(answerer_module, "load_sentence_transformer_token_counter", unavailable)
+    settings = default_settings(root_dir=tmp_path, max_context_tokens=120)
+    settings.llm_provider = "openai"
+    app = create_app(settings)
+    app.state.legal._index = _Index([_scored("good", "Người lao động được nghỉ thai sản 06 tháng.")])
+    client = TestClient(app)
+    payload = {"question": "nghỉ thai sản bao lâu?"}
+
+    for _ in range(2):
+        response = client.post("/ask", json=payload)
+        assert response.status_code == 200
+        assert response.json()["mode"] == "extractive"
+        assert response.json()["llm_fallback"] is True
+        assert response.json()["cached"] is False
+        assert app.state.cache.size == 0
+    assert loader_calls == ["unavailable", "unavailable"]
+    assert not llm.calls
+
+    def available(*args, **kwargs):
+        loader_calls.append("available")
+        return SimpleNamespace(count=lambda text: len(text.split()) + 2)
+
+    monkeypatch.setattr(answerer_module, "load_sentence_transformer_token_counter", available)
+    recovered = client.post("/ask", json=payload)
+    assert recovered.status_code == 200
+    body = recovered.json()
+    assert body["mode"] == "llm:fake"
+    assert body["llm_fallback"] is False
+    assert body["cached"] is False
+    assert len(llm.calls) == 1
+    assert app.state.cache.size == 1
+    citation_identity = [
+        (item["chunk_id"], item["doc_id"], item["article_no"])
+        for item in body["citations"]
+    ]
+    assert citation_identity == [("good", "doc-good", "1")]
+
+    hit = client.post("/ask", json=payload)
+    assert hit.status_code == 200
+    assert hit.json()["cached"] is True
+    assert hit.json()["llm_fallback"] is False
+    assert hit.json()["mode"] == "llm:fake"
+    assert hit.json()["latency_ms"] == body["latency_ms"]
+    assert hit.json()["cache_age_ms"] >= 0
+    assert [(item["chunk_id"], item["doc_id"], item["article_no"])
+            for item in hit.json()["citations"]] == citation_identity
+    assert len(llm.calls) == 1
+    assert loader_calls == ["unavailable", "unavailable", "available"]
+
+
+def test_empty_context_fallback_is_not_cached(tmp_path, monkeypatch):
+    llm = _LLM()
+    loader_calls = []
+
+    def available(*args, **kwargs):
+        loader_calls.append(1)
+        return SimpleNamespace(count=len)
+
+    monkeypatch.setattr(answerer_module, "build_llm", lambda settings: llm)
+    monkeypatch.setattr(answerer_module, "load_sentence_transformer_token_counter", available)
+    settings = default_settings(root_dir=tmp_path, max_context_tokens=1)
+    settings.llm_provider = "openai"
+    app = create_app(settings)
+    app.state.legal._index = _Index([_scored("good", "quy định hợp lệ")])
+    client = TestClient(app)
+
+    for _ in range(2):
+        response = client.post("/ask", json={"question": "quy định?"})
+        assert response.status_code == 200
+        assert response.json()["mode"] == "extractive"
+        assert response.json()["llm_fallback"] is True
+        assert response.json()["cached"] is False
+        assert app.state.cache.size == 0
+    assert loader_calls == [1, 1]
+    assert not llm.calls
 
 
 def test_available_tokenizer_bounds_llm_context(tmp_path, monkeypatch):
