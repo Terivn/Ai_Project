@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 import time
 from urllib.parse import urlparse
 
@@ -71,14 +70,11 @@ def _needs_api_key(base_url: str) -> bool:
     return host not in _LOCAL_HOSTS and not host.endswith(".local")
 
 
-def _redact(text: str, api_key: str = "") -> str:
-    """Bỏ mọi thứ giống API key khỏi thông báo lỗi trước khi log/hiển thị."""
-    text = text or ""
-    if api_key:
-        text = text.replace(api_key, "***")
-    text = re.sub(r"sk-[A-Za-z0-9_\-*]{4,}", "sk-***", text)
-    text = re.sub(r"(?i)(bearer\s+)\S+", r"\1***", text)
-    return text
+def _http_error(cls: type[LLMError], status: int, note: str) -> LLMError:
+    """Lỗi HTTP chỉ mang mã trạng thái, không mang body phản hồi."""
+    err = cls(f"LLM trả về HTTP {status}" + (f" {note}" if note else ""))
+    err.status = status
+    return err
 
 
 class OpenAICompatibleClient:
@@ -167,9 +163,8 @@ class OpenAICompatibleClient:
                 last_err = LLMTimeoutError(f"Hết thời gian chờ LLM sau {req_timeout:.1f} s")
                 logger.warning("Gọi LLM thất bại (lần %d): %s", attempt + 1, safe_error_summary(last_err))
             except Exception as exc:  # noqa: BLE001 - lỗi mạng/transport
-                last_err = LLMConnectionError(
-                    f"Không kết nối được LLM: {_redact(str(exc), self.api_key)[:200]}"
-                )
+                # Chỉ giữ tên lớp lỗi transport, không giữ thông báo gốc (#33 R-01).
+                last_err = LLMConnectionError(f"Không kết nối được LLM ({type(exc).__name__})")
                 logger.warning("Gọi LLM thất bại (lần %d): %s", attempt + 1, safe_error_summary(last_err))
             else:
                 status = int(getattr(resp, "status_code", 0) or 0)
@@ -179,21 +174,21 @@ class OpenAICompatibleClient:
                         return data["choices"][0]["message"]["content"].strip()
                     except Exception as exc:  # noqa: BLE001
                         raise LLMError(f"Phản hồi LLM không hợp lệ: {type(exc).__name__}") from None
-                body = _redact(getattr(resp, "text", "") or "", self.api_key)[:200]
+                # Không kèm body phản hồi vào lỗi ở **mọi** mã HTTP: body có thể
+                # chứa thông tin tài khoản hoặc một phần key (#33 R-01). Lỗi chỉ
+                # mang mã HTTP (thuộc tính ``status``) và mô tả cố định.
                 if status in _NO_RETRY_STATUS and self.fail_fast:
-                    # Không kèm body của 401/403: OpenAI có thể lặp lại một phần key.
-                    detail = "" if status in (401, 403) else f": {body}"
-                    raise LLMConfigError(
-                        f"LLM trả về HTTP {status} (key/model/URL sai) — không thử lại{detail}"
+                    raise _http_error(
+                        LLMConfigError, status, "(key/model/URL sai) — không thử lại"
                     )
                 if status == 429:
-                    last_err = LLMRateLimitError(f"LLM trả về HTTP 429 (giới hạn tần suất): {body}")
+                    last_err = _http_error(LLMRateLimitError, status, "(giới hạn tần suất)")
                 elif status == 408 or status >= 500:
-                    last_err = LLMServerError(f"LLM trả về HTTP {status}: {body}")
+                    last_err = _http_error(LLMServerError, status, "(lỗi phía máy chủ)")
                 elif status in _NO_RETRY_STATUS:  # fail_fast=False: vẫn thử lại
-                    last_err = LLMConfigError(f"LLM trả về HTTP {status}")
+                    last_err = _http_error(LLMConfigError, status, "(key/model/URL sai)")
                 else:
-                    raise LLMError(f"LLM trả về HTTP {status}: {body}")
+                    raise _http_error(LLMError, status, "")
                 logger.warning("Gọi LLM thất bại (lần %d): %s", attempt + 1, safe_error_summary(last_err))
             if attempt < attempts - 1:
                 backoff = self.retry_backoff * (attempt + 1)

@@ -187,3 +187,37 @@ def test_eval_report_has_fallback_count_error_type_and_llm_time(mini_rag, no_sle
     assert gen["llm_error_type"] == {"config": 1}
     assert set(gen["llm_total_ms"]) == {"mean", "p50", "p95"}
     assert report["per_question"][0]["llm_error_type"] == "config"
+
+
+# --------------------------------------------------------------------------
+# Review #33 (B) R-01: không đưa body phản hồi của nhà cung cấp vào lỗi/log.
+# --------------------------------------------------------------------------
+BODY_SECRET = "SECRET-BODY-91c2 account=org-demo"
+
+
+@pytest.mark.parametrize("status", [400, 404, 429, 500, 418])
+def test_loi_http_khong_mang_body_phan_hoi(status, no_sleep, caplog):
+    from legal_rag.generate.errors import safe_error_summary
+    from legal_rag.generate.llm import LLMError
+
+    transport = _Transport(*[_Resp(status, text=f'{{"error": "{BODY_SECRET}"}}')] * 3)
+    client = _client(transport, max_retries=1)
+    with caplog.at_level(logging.DEBUG), pytest.raises(LLMError) as err:
+        client.chat("s", "u")
+    assert "SECRET-BODY" not in str(err.value)
+    assert "SECRET-BODY" not in caplog.text
+    if not isinstance(err.value, LLMBudgetExceeded):
+        assert getattr(err.value, "status", None) == status
+        assert f"HTTP {status}" in safe_error_summary(err.value)
+
+
+def test_loi_ket_noi_khong_mang_thong_bao_goc(no_sleep, caplog):
+    from legal_rag.generate.llm import LLMError
+
+    boom = ConnectionError(f"proxy http://user:{BODY_SECRET}@proxy.invalid refused")
+    client = _client(_Transport(boom, boom), max_retries=1)
+    with caplog.at_level(logging.DEBUG), pytest.raises(LLMError) as err:
+        client.chat("s", "u")
+    assert "SECRET-BODY" not in str(err.value) and "SECRET-BODY" not in caplog.text
+    assert "ConnectionError" in str(err.value)
+
