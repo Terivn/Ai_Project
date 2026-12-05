@@ -35,3 +35,19 @@ Quyết định giữ baseline hiện chỉ là tạm thời. Candidate chưa ch
 Index build mới sau B3 ghi `text_hash`, `corpus_sha256`, `config_snapshot` allowlist, `git_commit`, `build_time`, counts, token stats và embedder signature. `scripts/verify_index.py --strict` dùng cho index mới; quy ước này không hồi tố cho hai artifact lịch sử trên.
 
 Strict verification kiểm tra cấu trúc index và tính nhất quán của provenance đã ghi nhận, bao gồm hash corpus và final embedding inputs. Kết quả PASS không tự chứng minh nguồn gốc lịch sử của model weights hoặc tính đúng tuyệt đối của từng vector embedding.
+
+## B3 integrated verification
+
+Chạy ngày 2026-12-05 trên Ubuntu 24.04/WSL, Python 3.12.3, từ Git revision `2589ba733d4b5824368d7739e903c37c24af5a39` với tracked working tree sạch. Build dùng MiniLM `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` trên CPU; model cache snapshot `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, `model.safetensors` SHA256 `eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b`. Tokenizer cùng snapshot có `tokenizer.json` SHA256 `2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8`. Hash weights là của file cache dùng trong lần này; không chứng minh provenance của lần build baseline lịch sử.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Frozen baseline structural | PASS, LEGACY/UNVERIFIED; 3.281 chunks, 697 parents, dense MiniLM 384 chiều |
+| Frozen baseline `--strict` | Exit 1 như dự kiến vì thiếu provenance build lịch sử |
+| Audit tokenizer hồi cứu | 2.927 chunks vượt 128 token; tối đa 560 token; retained token rate 53,80% theo phương pháp audit hiện có |
+| Index verification mới | 6.981 chunks, 1.216 parents, 7 documents, 6.981 vectors × 384; token exact min 26, max 120, mean 93,98; runtime limit 128; doc2query false |
+| Index mới `--strict` | PASS, structural integrity và provenance nhất quán |
+
+Corpus verification được sao chép nguyên byte từ candidate B2 local; SHA256 `fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059`. Final embedding input `text_hash` là `8a0097ac1954d4bc`, trùng `embeddings_meta.json`; manifest SHA256 `c949f5dcd8a8bc7d45ed26b2946b74e615ffdb7647805d92393149fba98da413`, embeddings SHA256 `07647d5f86708b77dcfe5b1016e144aeef890cb32f8f36b530a277d3d360efa8`. Manifest ghi đúng build revision trên và snapshot config allowlist, không chứa secret.
+
+Artifact verification chỉ lưu local tại `~/.local/share/legal-rag-w1b3-verification-2589ba7-20261205/{corpus,index}` trong WSL. Đây là index build kiểm chứng mới, tách biệt với candidate B2 lịch sử và frozen baseline. SHA256 local của 12 frozen files không đổi trước/sau; 12 Git blobs khớp main. Hai JSON kết quả W1-B2 giữ nguyên byte trong Git.
