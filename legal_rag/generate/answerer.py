@@ -88,7 +88,10 @@ class RAGAnswerer:
             )
 
         debug = {
-            "retrieved": [c.to_dict(with_text=False) for c in chunks[:10]],
+            "retrieved": [
+                {**c.to_dict(with_text=False), "text": (c.chunk.text or "")[:600]}
+                for c in chunks[:10]
+            ],
             "doc_hint": analysis.doc_hint,
             "article_ref": analysis.article_ref,
             "question_type": analysis.question_type,
@@ -150,6 +153,7 @@ class RAGAnswerer:
             )
 
         warnings: list[str] = []
+        llm_fallback = False
         if self.llm is not None:
             try:
                 context, used = build_context(focus, self.settings.max_context_chars)
@@ -193,6 +197,7 @@ class RAGAnswerer:
             except LLMError as exc:
                 logger.warning("LLM lỗi, chuyển sang extractive: %s", exc)
                 warnings.append(f"LLM không khả dụng ({exc}); đã dùng trích xuất offline.")
+                llm_fallback = True
 
         # --- Extractive offline
         selected = extractive.select_sentences(
@@ -221,6 +226,7 @@ class RAGAnswerer:
             confidence=confidence,
             evidence_sufficient=sufficient,
             mode="extractive",
+            llm_fallback=llm_fallback,
             retrieval=trace,
             latency_ms=(time.perf_counter() - t0) * 1000,
             warnings=warnings,
