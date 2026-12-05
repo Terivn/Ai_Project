@@ -118,6 +118,8 @@ class RetrievalTrace:
     expanded_terms: list[str] = field(default_factory=list)
     filters: dict[str, Any] = field(default_factory=dict)
     direct_hit: str | None = None
+    article_ranking: bool = False
+    soft_filtered: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

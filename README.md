@@ -30,27 +30,29 @@ Thiết kế dựa trên ba tài liệu tham khảo:
   “không đủ thông tin” thay vì bịa.
 - **Giao diện web + API + CLI** bằng tiếng Việt; frontend tĩnh, không CDN.
 - **Đánh giá tái lập được**: 25 câu hỏi có đáp án + 5 câu ngoài miền, báo cáo
-  Markdown/JSON, 64 unit/integration test.
+  Markdown/JSON kèm cấu hình + sha256 bộ câu hỏi, 76 unit/integration test.
 
 ## Kết quả đánh giá hiện tại
 
-Bộ vàng 30 câu (25 trả lời được, 5 ngoài miền), `k = 10`, chỉ mục baseline 3.281 chunk:
+Bộ vàng 30 câu (25 trả lời được, 5 ngoài miền), `k = 10`, chỉ mục frozen baseline
+3.281 chunk. Snapshot này đo sau #12 (article-level ranking + `expand_parent`);
+số liệu trước #12 được giữ trong `docs/EVALUATION.md`:
 
 | Nhóm | Thước đo | Kết quả |
 |---|---|---:|
-| Truy hồi | Recall@10 | **0,9600** |
-| Truy hồi | Full recall@10 | **0,9600** |
-| Truy hồi | MRR@10 | **0,9333** |
-| Truy hồi | nDCG@10 | **0,9400** |
-| Truy hồi | Hit@1 | **0,9200** |
-| Trích dẫn | Precision / Recall / F1 | **0,92 / 0,92 / 0,92** |
+| Truy hồi | Recall@10 | **1,0000** |
+| Truy hồi | Full recall@10 | **1,0000** |
+| Truy hồi | MRR@10 | **0,9733** |
+| Truy hồi | nDCG@10 | **0,9800** |
+| Truy hồi | Hit@1 | **0,9600** |
+| Trích dẫn | Precision / Recall / F1 | **0,96 / 0,96 / 0,96** |
 | Câu trả lời | Tỷ lệ chứa thông tin vàng | **0,9600** |
 | Từ chối | Độ chính xác câu ngoài miền | **1,0000** (5/5) |
-| Độ trễ | Trung bình / p50 / p95 | **98,5 / 74,5 / 113,8 ms** |
+| Độ trễ | Trung bình / p50 / p95 | **92,8 / 90,4 / 128,4 ms** |
 
-Hai câu còn sai truy hồi Điều vàng được phân tích trung thực trong
-[`docs/EVALUATION.md`](docs/EVALUATION.md): q20 (Điều 64) và q25 (Điều 47).
-Không có số liệu ablation nào được tuyên bố khi chưa chạy thực nghiệm.
+q20 đã được sửa cả truy hồi lẫn citation (Điều 64); q25 vẫn xếp Điều 204 trên
+Điều 47. Phân tích trung thực và ablation từng thành phần nằm trong
+[`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ## Cài đặt
 

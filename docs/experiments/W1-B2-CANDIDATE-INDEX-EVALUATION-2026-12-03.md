@@ -93,6 +93,8 @@ Build used the existing candidate corpus and the project's `python -m legal_rag 
 
 This is a 30-question **development** comparison, not an independent test set. The baseline's original tokenizer/weights provenance is unavailable, so its retrospective token audit is not proof of the historical build configuration. The PyTorch Windows policy remains in force; WSL resolved the execution blocker for this run without changing that policy.
 
+PR #22 has been integrated into the target main branch. Integration of A1 and B2 does not retroactively change the historical evaluation at revision 510482c. The baseline-retention decision remains provisional until both indices are evaluated under the same final integrated configuration and agreed evaluation protocol.
+
 ## Baseline SHA256 protection
 
 These values were recorded before the WSL build and matched after build/evaluation:

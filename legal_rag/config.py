@@ -69,7 +69,12 @@ class Settings:
     reranker: str = "heuristic"  # none | heuristic | late | cross
     cross_encoder_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     mmr_lambda: float = 0.0
-    expand_parent: bool = False
+    # Hai cờ độc lập (#12/#13): article_ranking xếp hạng lại theo Điều,
+    # expand_parent mở rộng evidence lên toàn Điều khi trả lời. Cấu hình demo
+    # đã chọn (ablation #13) bật cả hai.
+    expand_parent: bool = True
+    article_ranking: bool = True
+    allow_soft_filter: bool = True
     max_context_chars: int = 9000
     max_context_tokens: int = 0
     query_expansion: bool = True

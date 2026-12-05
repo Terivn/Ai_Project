@@ -107,6 +107,8 @@ Chạy với cấu hình mặc định trong `legal_rag/config.py`:
 | `top_k_final` | 6 |
 | Fusion | RRF, `k=60` |
 | Reranker | `heuristic` |
+| `article_ranking` | `true` (bật mặc định, tắt được để ablation) |
+| `allow_soft_filter` | `true` |
 | `min_confidence` | 0,60 |
 | `answer_max_sentences` | 4 (12 khi câu hỏi liệt kê) |
 | LLM | Không dùng (`extractive`) |
@@ -133,20 +135,42 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 
 | Nhóm | Thước đo | Giá trị |
 |---|---|---:|
-| Truy hồi | Recall@10 | **0,9600** |
-| Truy hồi | Full recall@10 | **0,9600** |
-| Truy hồi | MRR@10 | **0,9333** |
-| Truy hồi | nDCG@10 | **0,9400** |
-| Truy hồi | Hit@1 | **0,9200** |
-| Trích dẫn | Precision | **0,9200** |
-| Trích dẫn | Recall | **0,9200** |
-| Trích dẫn | F1 | **0,9200** |
+| Truy hồi | Recall@10 | **1,0000** |
+| Truy hồi | Full recall@10 | **1,0000** |
+| Truy hồi | MRR@10 | **0,9733** |
+| Truy hồi | nDCG@10 | **0,9800** |
+| Truy hồi | Hit@1 | **0,9600** |
+| Trích dẫn | Precision | **0,9600** |
+| Trích dẫn | Recall | **0,9600** |
+| Trích dẫn | F1 | **0,9600** |
 | Câu trả lời | contains_rate | **0,9600** |
 | Câu trả lời | all_rate | **0,9600** |
 | Từ chối | answer_rate (câu có đáp án) | **1,0000** |
 | Từ chối | refusal_accuracy (câu ngoài miền) | **1,0000** (5/5) |
-| Độ trễ | mean | **98,5 ms** |
-| Độ trễ | p50 / p95 | **74,5 / 113,8 ms** |
+| Độ trễ | mean | **73,9 ms** |
+| Độ trễ | p50 / p95 | **70,7 / 98,9 ms** |
+
+Số liệu trên đo sau #12 với `article_ranking=True` **và** `expand_parent=True`
+(cấu hình demo, hai cờ độc lập), tại commit
+`ad3b66bfd2d038bb6df5844b963bcc9d6449a53c`, `index_version=8ea5b356f433`.
+Baseline trước #12: Recall@10 0,96; MRR 0,933; nDCG 0,94; Hit@1 0,92;
+Citation F1 0,907; contains_rate 0,92 (artifact gốc **NOT_AVAILABLE** — số này
+được giữ làm mốc lịch sử, không dựng lại từ snapshot hiện tại).
+
+`results.json`/`results.md` do `python -m legal_rag eval` sinh ra có thêm
+`git_commit`, `dataset.sha256`, `n_questions` và toàn bộ cờ truy hồi trong
+`settings` để tái lập đúng snapshot. Không trộn số giữa các lần chạy khác cấu
+hình.
+
+**Provenance của bảng trên:** artifact đầy đủ (per-question, `git_commit`,
+`dataset.sha256`, `index.stats()`, `settings`, `generated_at`) được lưu tại
+[`docs/eval/w1-a1-results.json`](eval/w1-a1-results.json) và bảng tóm tắt tại
+[`docs/eval/w1-a1-results.md`](eval/w1-a1-results.md). Đây là bản chạy trên
+đúng head của nhánh `feat/w1-a1-article-ranking`; commit/trạng thái dirty và
+định danh index được ghi trong file. `data/eval/results.json` vẫn bị
+`.gitignore` (output tạm), nên artifact trong `docs/eval/` mới là bản được
+đính kèm để review. Baseline trước #12 không còn artifact gốc — ghi
+`NOT_AVAILABLE` thay vì dựng lại số.
 
 Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
 ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.
@@ -160,41 +184,50 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 | Căn cước | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Đất đai | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Nhà ở | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
-| Bảo hiểm xã hội | 3 | 0,67 | 0,67 | 0,67 | 1,00 |
+| Bảo hiểm xã hội | 3 | 1,00 | 1,00 | 1,00 | 1,00 |
 | Doanh nghiệp | 3 | 0,67 | 1,00 | 0,67 | 1,00 |
 | Ngoài miền | 5 | — | — | — | từ chối đúng 5/5 |
 
-Hai nhóm có lỗi chính là hai câu được phân tích dưới đây.
+Sau #12, q20 đã được sửa cả truy hồi **và** citation (Điều 64); q25 vẫn xếp
+Điều 204 trên Điều 47. Phân tích dưới đây giữ làm hồ sơ lỗi và trạng thái xử lý.
 
 ## 5. Phân tích lỗi
 
-### q20 — Điều 64 không nằm trong top-10
+### q20 — đã sửa: Điều 64 top-1 và citation cũng là Điều 64
 
 - Câu hỏi: “Người lao động tham gia bảo hiểm xã hội bắt buộc cần có thời gian
   đóng bao nhiêu năm để được hưởng lương hưu?”
 - Vàng: `luat-bao-hiem-xa-hoi-2024` — Điều 64.
-- Hệ thống trả lời: trích Điều 70 (“Hưởng bảo hiểm xã hội một lần”), trong đó có
-  cụm “chưa đủ 20 năm” và “15 năm”, nên câu trả lời vẫn chứa thông tin số nhưng
-  **sai Điều**.
+- Trước #12: hệ thống trả lời bằng Điều 70 (“Hưởng bảo hiểm xã hội một lần”),
+  trong đó có cụm “chưa đủ 20 năm” và “15 năm”, nên câu trả lời vẫn chứa thông
+  tin số nhưng **sai Điều**.
+- Sau #12: Điều 64 đứng **#1** (hit@1 = 1), nhưng `_focus_chunks` vẫn giữ thêm
+  Điều 70 trong nhóm điểm ≥ 95 % và extractive chọn câu từ Điều 70, nên
+  citation F1 vẫn 0.
+- Sau khi sửa chọn ngữ cảnh (R-02): `_focus_chunks` dùng `article_score` do
+  retriever bảo toàn thay vì xếp lại bằng chunk score. Kết quả hiện tại:
+  retrieval top-1 = Điều 64, citation = **Điều 64**, citation F1 của q20 = 1.
 
-Nguyên nhân:
+Nguyên nhân truy hồi (đã xử lý):
 
 - Điều 70 chứa nhiều từ khoá trùng câu hỏi (“thời gian đóng”, “năm”, “hưởng”,
   “bảo hiểm xã hội”) và các con số 15/20 năm, nên BM25 và dense đều xếp cao.
 - Tiêu đề Điều 64 có thể là “Điều kiện hưởng lương hưu” nhưng tín hiệu tiêu đề
   chưa đủ mạnh so với độ phủ nội dung của Điều 70.
 
-Hướng cải thiện: tăng trọng số khớp **tiêu đề Điều** khi câu hỏi có ý định điều
-kiện; thêm bước xếp hạng theo Article (gom toàn bộ khoản trước khi chọn top-k);
-hoặc dùng cross-encoder để phân biệt “điều kiện hưởng” với “hưởng một lần”.
+Đã áp dụng: tăng tín hiệu khớp **tiêu đề Điều** khi câu hỏi có ý định điều kiện
+(`condition_hit`), xếp hạng theo Article (gom toàn bộ khoản trước khi chọn
+top-k), và bảo toàn `article_score`/`article_rank` sang bước chọn ngữ cảnh.
 
-### q25 — Điều 47 bị Điều 204 lấn
+### q25 — Điều 47 vẫn bị Điều 204 lấn
 
 - Câu hỏi: “Thành viên công ty trách nhiệm hữu hạn hai thành viên trở lên phải
   góp vốn trong thời hạn bao nhiêu ngày?”
 - Vàng: `luat-doanh-nghiep-2020` — Điều 47.
 - Hệ thống trích Điều 204 (“Chuyển đổi công ty cổ phần thành công ty TNHH hai
   thành viên trở lên”), nơi có “thời hạn 10 ngày” và “góp vốn”.
+- Sau #12: article-level ranking **chưa sửa** q25; Điều 204 vẫn top-1, Điều 47
+  ở vị trí 3. Citation và câu trả lời vẫn sai (citation F1 = 0).
 
 Nguyên nhân:
 
@@ -205,7 +238,7 @@ Nguyên nhân:
 
 Hướng cải thiện: thêm đặc trưng “động từ hành vi” (góp vốn thành lập, đăng ký
 thay đổi…), hard negative mining từ các Điều có tiêu đề gần giống, hoặc
-cross-encoder.
+cross-encoder. A2 (#13) sẽ đo on/off article-level và các cấu hình liên quan.
 
 ## 6. Những gì **chưa** được đánh giá
 
