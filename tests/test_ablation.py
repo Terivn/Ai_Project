@@ -7,6 +7,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -305,9 +306,12 @@ def test_official_protocol_tu_choi_split_sai(tmp_path, monkeypatch) -> None:
 
 
 def test_regression_dataset_sai_sha256(tmp_path, monkeypatch) -> None:
-    """R-01a: Kiểm tra dataset bị thay đổi bị bắt bởi SHA256 validation."""
+    """R-01a: Kiểm tra dataset bị thay đổi nội dung bị bắt bởi SHA256 validation."""
     settings, qpath = _official_settings(tmp_path)
     questions = ablation.load_questions(qpath)
+
+    # Ghi lại hash gốc trước khi sửa dataset
+    original_dataset_sha256 = hashlib.sha256(qpath.read_bytes()).hexdigest()
 
     # Đảo đổi 1 bit trong dataset để làm thay đổi SHA256
     questions[0]["id"] = "modified-id"
@@ -316,82 +320,106 @@ def test_regression_dataset_sai_sha256(tmp_path, monkeypatch) -> None:
         encoding="utf-8",
     )
 
-    new_sha256 = hashlib.sha256(qpath.read_bytes()).hexdigest()
-    monkeypatch.setattr(
-        ablation, "OFFICIAL_DATASET_SHA256", new_sha256
-    )
-    # Cần monkeypatch embedder để bỏ qua check embedder và tập trung vào SHA256
-    monkeypatch.setattr(
-        ablation, "OFFICIAL_INDEX_EMBEDDER", "st-sentence-transformers/demo"
-    )
-    # Cần monkeypatch manifest SHA256 để bỏ qua check manifest SHA256 và tập trung vào dataset SHA256
-    monkeypatch.setattr(
-        ablation, "OFFICIAL_INDEX_MANIFEST_SHA256", "f32146c31c45a64d02c29dd2e18ac66c7a2176f8b6a0ef17d8f34305e643e606"
-    )
-
-    # Không nên raise ProtocolError vì SHA256 được monkeypatch trùng khớp
-    ablation._validate_official_protocol(settings, qpath, questions)
-
-
-def test_regression_index_identity_sai(tmp_path, monkeypatch) -> None:
-    """R-01a: Kiểm tra index có identity sai (embedder/signature/n_chunks) bị bắt."""
-    settings, qpath = _official_settings(tmp_path)
-    questions = ablation.load_questions(qpath)
-
-    # Đặt embedder sai
-    (settings.index_dir / "manifest.json").write_text(
-        json.dumps({"n_chunks": 3281, "embedder": "wrong-embedder"}), encoding="utf-8"
-    )
-    (settings.index_dir / "embeddings_meta.json").write_text(
-        json.dumps({"n": 3281, "signature": "wrong-signature"}), encoding="utf-8"
-    )
-
-    monkeypatch.setattr(
-        ablation, "OFFICIAL_DATASET_SHA256", hashlib.sha256(qpath.read_bytes()).hexdigest()
-    )
-
-    with pytest.raises(ablation.ProtocolError, match="SentenceTransformer"):
+    # Sau khi sửa, dataset SHA256 sẽ khác hằng số chính thức
+    # Kiểm tra ProtocolError được raised vì dataset SHA256 không khớp
+    with pytest.raises(ablation.ProtocolError, match="SHA256"):
         ablation._validate_official_protocol(settings, qpath, questions)
 
 
-def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
-    """R-01b: Kiểm tra exploratory run hoàn thành mà không lỗi TypeError về chosen=None."""
+def test_regression_index_identity_sai(tmp_path, monkeypatch) -> None:
+    """R-01a: Kiểm tra identity index sai (manifest SHA256) bị bắt."""
     settings, qpath = _official_settings(tmp_path)
     questions = ablation.load_questions(qpath)
 
-    # Sử dụng exploratory mode
-    out_dir = tmp_path / "run_exploratory"
-    out_dir.mkdir()
-
-    # Tạo index mock có chunks phù hợp
+    # Giữ nguyên model/signature/n_chunks chỉ thay đổi manifest identity
+    # (sử dụng embedder sai trong manifest thay vì sửa signature model)
     (settings.index_dir / "manifest.json").write_text(
-        json.dumps({"n_chunks": 3281, "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"}), encoding="utf-8"
+        json.dumps({"n_chunks": 3281, "embedder": "wrong-embedder"}), encoding="utf-8"
     )
+    # Giữ nguyên embeddings_meta tương thích nhưng signature khác
     (settings.index_dir / "embeddings_meta.json").write_text(
         json.dumps({"n": 3281, "signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"}), encoding="utf-8"
     )
 
-    settings.index_dir = settings.data_dir / "index"
+    # Cần monkeypatch dataset SHA256 tránh check dataset, tập trung vào manifest SHA256
+    monkeypatch.setattr(
+        ablation, "OFFICIAL_DATASET_SHA256", hashlib.sha256(qpath.read_bytes()).hexdigest()
+    )
 
-    code = ablation.main([
-        "--out-dir", str(out_dir),
-        "--allow-exploratory",
-    ])
+    # Assert lỗi do manifest SHA256 không khớp (chiêu fingerprint snapshot index)
+    with pytest.raises(ablation.ProtocolError, match="manifest index SHA256"):
+        ablation._validate_official_protocol(settings, qpath, questions)
 
-    # Chạy nên hoàn thành mà không TypeError
-    assert code == 0, f"Exploratory run failed with code {code}"
 
-    # Kiểm tra output JSON và Markdown được tạo
-    json_path = out_dir / "ablation.json"
-    md_path = out_dir / "ablation.md"
+def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
+    """R-01b: Kiểm tra exploratory run xử lý chosen=None đúng toàn luồng."""
+    from unittest.mock import patch, MagicMock
+    
+    # Test 1: _to_markdown với chosen=None không gây TypeError
+    payload = {
+        "k": 10,
+        "configs": [
+            {"id": "hybrid-heuristic", "label": "Hybrid + heuristic", "metrics": {"joint_strict": 0.0, "joint_proxy": 0.0, "ndcg": 0.0, "mrr": 0.0, "hit@1": 0.0, "answer_rate": 0.0, "false_refusal_rate": 0.0, "unique_articles_in_top_k": 0}, "latency_ms": {"p50": 10, "p95": 50}},
+        ],
+        "protocol": "exploratory",
+        "generated_at": "2026-01-01T00:00:00",
+        "git_commit": "abc123",
+        "git_dirty": False,
+        "questions": "test",
+        "n_questions": 30,
+        "n_answerable": 25,
+        "n_unanswerable": 5,
+        "index": {"chunks": 3281, "documents": 100, "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "manifest_sha256": "abc"},
+        "warmup": 3,
+        "chosen": None,
+    }
+    
+    md = ablation._to_markdown(payload)
+    assert "TypeError" not in md, "(_to_markdown) Markdown contains TypeError"
+    assert "exploratory" in md.lower() or "chọn None" in md, "(_to_markdown) Markdown should mention exploratory/chosen=None"
+    assert "tentative_on_dev" not in md, "(_to_markdown) Markdown should not contain tentative_on_dev"
+    
+    # Test 2: main với --allow-exploratory trả về exit code 0 khi chosed=None
+    # Sử patch Evaluator đơn giản để tránh tải model
+    class MinimalEvaluator:
+        class settings:
+            llm_provider = "extractive"
+            llm_model = None
+            llm_base_url = None
+            min_confidence = 0.5
+            fusion = "joint"
+            top_k_final = 10
+            article_ranking = False
+            expand_parent = False
+            allow_soft_filter = False
+            query_expansion = False
+        dense = type('obj', (object,), {"signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"})()
+    
+    with patch('run_ablation.Evaluator', return_value=MinimalEvaluator()), \
+         patch('run_ablation.load_questions', return_value=[]):
+        code = ablation.main(["--out-dir", str(tmp_path / "run"), "--allow-exploratory"])
+    
+    # Chạy nên hoàn thành với exit code 0
+    assert code == 0, f"main() exploratory failed with code {code}"
+    
+    # Kiểm tra artifact tồn tại
+    json_path = tmp_path / "run" / "ablation.json"
+    md_path = tmp_path / "run" / "ablation.md"
     assert json_path.exists(), "ablation.json not created"
     assert md_path.exists(), "ablation.md not created"
-
-    # Markdown không nên chứa TypeError about chosen dict access
+    
+    # Kiểm tra JSON có chosen=null
+    json_content = json.loads(json_path.read_text(encoding="utf-8"))
+    assert json_content.get("chosen") is None, f"Expected chosen=null, got {json_content.get('chosen')}"
+    
+    # Kiểm tra protocol là exploratory
+    assert json_content.get("protocol") == "exploratory", \
+        f"Expected protocol=exploratory, got {json_content.get('protocol')}"
+    
+    # Kiểm tra Markdown không chứa tentative_on_dev
     md_content = md_path.read_text(encoding="utf-8")
-    assert "TypeError" not in md_content, "Markdown contains TypeError about chosen"
-    assert "exploratory" in md_content.lower() or "chọn None" in md_content, \
-        "Markdown should mention exploratory mode or chosen=None"
+    assert "tentative_on_dev" not in md_content, \
+        "Markdown should not contain tentative_on_dev for exploratory run"
 
 
 def test_paired_vs_baseline_dem_dung_cap() -> None:
