@@ -200,9 +200,10 @@ def _index_ready(settings: Settings) -> bool:
        là sự chứng thực của index builder).
     3. Fallback: kiểm file bm25.pkl trên disk (cho trường hợp never loaded).
     """
-    # Bước 1: Đọc manifest để kiểm tra kiểu
+    # Bước 1: Đọc manifest để kiểm tra kiểu. _read_index_manifest trả {} cho
+    # cả trường hợp thiếu file, parse lỗi và array/scalar (R-03a).
     manifest = _read_index_manifest(settings)
-    if manifest is not None:
+    if manifest:
         # Manifest hợp lệ → coi index sẵn sàng
         # (chúng ta tin vào manifest là sự chứng thực của index builder)
         return True
@@ -295,49 +296,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        # Bước 1: Đọc manifest và kiểm tra kiểu trước khi quyết định ready
-        manifest = _read_index_manifest(settings)
-
-        # Bước 2: Xác định ready status
-        # Nếu manifest là dict không hợp lệ (đã được _read_index_manifest xử lý),
-        # coi là degraded nhưng không báo missing
-        manifest_ok = manifest is not None
-
-        # Bước 3: Thử load index để xác nhận khả dụng (nếu manifest ok)
-        index_ok = manifest_ok
-        if manifest_ok:
-            try:
-                idx = LegalIndex.load(settings)
-                # Đã load thành công → index sẵn sàng
-                index_ok = True
-            except Exception as exc:
-                logger.warning("Load index thất bại: %s", exc)
-                index_ok = True  # Không báo missing, nhưng có thể degraded
-
-        ready = index_ok
-
-        # Bước 4: Tính index_version từ manifest (nếu có)
-        if manifest:
-            index_version = _identity_from_manifest(manifest)
-        else:
-            index_version = ""
-
-        # Bước 5: Chuẩn bị index_manifest cho response (nếu có)
-        index_manifest_info = {}
-        if manifest:
-            index_manifest_info = {
-                "n_chunks": len(manifest.get("chunks", [])),
-                "documents": manifest.get("documents", 0),
-            }
-
         mode = _normalized_mode(settings.llm_provider)
         info = {
-            "status": "ok" if ready else "index-missing",
+            "status": "index-missing",
             "version": __version__,
             "git_commit": _server_git_commit(),
-            "index_version": index_version,
-            "index_ready": ready,
-            "index_manifest": index_manifest_info,
+            "index_version": "",
+            "index_ready": False,
+            "index_manifest": {},
             "llm_provider": settings.llm_provider,
             "configured_provider": settings.llm_provider,
             "llm_base_url": effective_base_url(settings),
@@ -346,18 +312,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "llm_verified": False,
             "embedder": settings.embedder,
         }
-        if ready:
-            try:
-                info.update(
-                    {
-                        "documents": state.index.stats()["documents"],
-                        "chunks": state.index.stats()["chunks"],
-                    }
-                )
-            except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
-                info["status"] = "degraded"
-                info["error"] = str(exc)
-        return info
+
+        # Readiness dựa trên index đã nạp thực sự. Chỉ khi chưa từng nạp được
+        # index mới báo ``index-missing``; không hot-reload theo đĩa.
+        try:
+            index = state.index
+        except FileNotFoundError:
+            return info
+        except Exception as exc:
+            info["status"] = "degraded"
+            info["error"] = str(exc)
+            return info
+
+        try:
+            stats = index.stats()
+        except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
+            # File tồn tại nhưng load hỏng: không được giữ index_ready=True.
+            info["status"] = "degraded"
+            info["error"] = str(exc)
+            return info
 
         # Chỉ dùng manifest đã chụp lúc load thành công. Không đọc lại đĩa:
         # build/thay index khi server đang chạy không được làm health gán
@@ -374,10 +347,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if not snapshot.get("manifest_ok"):
             info["status"] = "degraded"
-            info["index_ready"] = False
             info["error"] = (
                 snapshot.get("error") or "manifest.json thiếu hoặc không đọc được"
             )
+            return info
+
+        info["status"] = "ok"
+        info["index_ready"] = True
         if manifest:
             info["index_manifest"] = {
                 key: manifest.get(key)
