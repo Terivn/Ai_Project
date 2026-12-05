@@ -1,12 +1,15 @@
 """Small deterministic integrity fixtures for index provenance."""
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from legal_rag.config import Settings
 from legal_rag.index.embedder import HashingEmbedder
+from legal_rag.index.embedder import content_hash
+from legal_rag.index import retriever as retriever_module
 from legal_rag.index.retriever import LegalIndex
 from legal_rag.types import Chunk
 from scripts.verify_index import verify
@@ -106,3 +109,89 @@ def test_doc2query_text_hash_is_reconstructed(built):
     LegalIndex.build(settings, embedder=HashingEmbedder(32),
                      doc2query={"law::a1::c0": ["câu hỏi mở rộng"]}, progress=False)
     assert verify(corpus, index, strict=True) == ([], False)
+
+
+def test_manifest_document_count_mismatch(built):
+    corpus, index = built
+    manifest = json.loads((index / "manifest.json").read_text(encoding="utf-8"))
+    manifest["n_docs"] += 1
+    write_json(index / "manifest.json", manifest)
+    assert any("document count" in error for error in verify(corpus, index, strict=True)[0])
+
+
+def test_explicit_empty_chunks_do_not_fall_back_to_corpus(built):
+    corpus, index = built
+    settings = Settings(root_dir=corpus.parent, data_dir=corpus.parent, corpus_dir=corpus,
+                        index_dir=index, embedder="hashing", hashing_dim=32)
+    before = (index / "manifest.json").read_bytes()
+    with pytest.raises(RuntimeError, match="chunk"):
+        LegalIndex.build(settings, embedder=HashingEmbedder(32), chunks=[], progress=False)
+    assert (index / "manifest.json").read_bytes() == before
+
+
+def test_unavailable_git_revision_fails_before_encode_or_artifact_write(built, monkeypatch):
+    corpus, index = built
+    settings = Settings(root_dir=corpus.parent, data_dir=corpus.parent, corpus_dir=corpus,
+                        index_dir=index, embedder="hashing", hashing_dim=32)
+    before = {name: (index / name).read_bytes() for name in
+              ("manifest.json", "embeddings.npy", "bm25.pkl")}
+
+    class NoEncode(HashingEmbedder):
+        def encode_documents(self, texts):
+            raise AssertionError("encoder must not be called")
+
+    def unavailable():
+        raise RuntimeError("revision unavailable")
+
+    monkeypatch.setattr(retriever_module, "_build_revision", unavailable)
+    with pytest.raises(RuntimeError, match="revision unavailable"):
+        LegalIndex.build(settings, embedder=NoEncode(32), progress=False)
+    assert all((index / name).read_bytes() == contents for name, contents in before.items())
+
+
+def test_applied_doc2query_is_limited_verified_and_removed(built):
+    corpus, index = built
+    settings = Settings(root_dir=corpus.parent, data_dir=corpus.parent, corpus_dir=corpus,
+                        index_dir=index, embedder="hashing", hashing_dim=32)
+    questions = [f"truy vấn {i}" for i in range(4)]
+    LegalIndex.build(settings, embedder=HashingEmbedder(32),
+                     doc2query={"law::a1::c0": questions}, progress=False)
+    path = index / "doc2query_applied.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == {"law::a1::c0": questions[:3]}
+    assert verify(corpus, index, strict=True) == ([], False)
+    write_json(path, {"law::a1::c0": ["tampered"]})
+    assert any("text_hash mismatch" in error for error in verify(corpus, index, strict=True)[0])
+    LegalIndex.build(settings, embedder=HashingEmbedder(32), progress=False)
+    assert not path.exists()
+    assert verify(corpus, index, strict=True) == ([], False)
+
+
+def test_document_prefix_is_hashed_and_strictly_verified(built, monkeypatch):
+    corpus, index = built
+    model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    settings = Settings(root_dir=corpus.parent, data_dir=corpus.parent, corpus_dir=corpus,
+                        index_dir=index, embedder="st", st_model=model, chunk_token_budget=120)
+    counter = SimpleNamespace(runtime_limit=128, model_id=model,
+                              count=lambda text: len(text.split()) + 2)
+    monkeypatch.setattr(retriever_module, "load_sentence_transformer_token_counter",
+                        lambda *args, **kwargs: counter)
+
+    class FakeSentenceTransformer:
+        name = "fake-st"
+        signature = f"st-{model}"
+        runtime_limit = 128
+        document_prefix = "passage: "
+
+        def encode_documents(self, texts):
+            return np.ones((len(texts), 4), dtype=np.float32)
+
+    LegalIndex.build(settings, embedder=FakeSentenceTransformer(), progress=False)
+    manifest = json.loads((index / "manifest.json").read_text(encoding="utf-8"))
+    texts = [row["text"] for row in
+             (json.loads(line) for line in (corpus / "chunks.jsonl").read_text(encoding="utf-8").splitlines())]
+    assert manifest["text_hash"] == content_hash(["passage: " + text for text in texts])
+    assert manifest["token_stats"]["max"] <= 120
+    assert verify(corpus, index, strict=True) == ([], False)
+    manifest["document_prefix"] = "query: "
+    write_json(index / "manifest.json", manifest)
+    assert any("text_hash mismatch" in error for error in verify(corpus, index, strict=True)[0])

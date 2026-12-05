@@ -220,6 +220,8 @@ class LegalIndex:
                         f"vượt budget {settings.chunk_token_budget} hoặc runtime limit {runtime_limit}."
                     )
 
+        build_revision = _build_revision()
+
         if progress:
             print(f"• BM25: lập chỉ mục {len(chunks):,} chunk …")
         bm25 = BM25.from_texts(index_texts)
@@ -283,7 +285,7 @@ class LegalIndex:
             "corpus_sha256": _sha256(corpus_path),
             "corpus_source": corpus_source,
             "config_snapshot": config_snapshot,
-            "git_commit": _build_revision(),
+            "git_commit": build_revision,
             "build_time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "token_stats": token_stats,
             "embedder_signature": signature,

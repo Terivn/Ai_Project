@@ -28,6 +28,10 @@ Chạy `scripts/audit_chunks.py` ngày 2026-12-04 trên WSL Ubuntu 24.04, Python
 
 Theo [thực nghiệm B2 ngày 2026-12-03](experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md), candidate build trên code `510482ccd1e8111df8a4e86603347ddb56c121b3`, MiniLM snapshot `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, budget tổng 120 token, overlap 16, runtime limit 128, không doc2query, 6.981 × 384 vector. Corpus chunks SHA256 `fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059`; index manifest SHA256 `690d649047612ee830ed4f9c3cacd8fcf3e2651188df454e6bb9e0ed1a134931`; embeddings SHA256 `07647d5f86708b77dcfe5b1016e144aeef890cb32f8f36b530a277d3d360efa8`. Các hash này mô tả artifact local B2, không phải baseline mặc định và không được commit.
 
-Candidate tăng 3.700 chunks do chunk theo Điều/Khoản với giới hạn token 120, khác với ranh giới theo ký tự của baseline. So sánh cùng 30 câu **development set** trong báo cáo B2 cho thấy Recall@10 bằng nhau nhưng MRR@10, Hit@1 và citation F1 của candidate thấp hơn; quyết định giữ baseline được duy trì. Không dùng số 3.131 của v0.2.1 để suy ra thay đổi của candidate.
+Candidate tăng 3.700 chunks do chunk theo Điều/Khoản với giới hạn token 120, khác với ranh giới theo ký tự của baseline. So sánh cùng 30 câu **development set** trong báo cáo B2 cho thấy Recall@10 bằng nhau nhưng MRR@10, Hit@1 và citation F1 của candidate thấp hơn. Không dùng số 3.131 của v0.2.1 để suy ra thay đổi của candidate.
+
+Quyết định giữ baseline hiện chỉ là tạm thời. Candidate chưa chứng minh được cải thiện trên bộ dev tại checkpoint thực nghiệm B2. Cần so sánh lại hai chỉ mục dưới cùng cấu hình retrieval tích hợp và protocol C6 trước khi quyết định thay index mặc định.
 
 Index build mới sau B3 ghi `text_hash`, `corpus_sha256`, `config_snapshot` allowlist, `git_commit`, `build_time`, counts, token stats và embedder signature. `scripts/verify_index.py --strict` dùng cho index mới; quy ước này không hồi tố cho hai artifact lịch sử trên.
+
+Strict verification kiểm tra cấu trúc index và tính nhất quán của provenance đã ghi nhận, bao gồm hash corpus và final embedding inputs. Kết quả PASS không tự chứng minh nguồn gốc lịch sử của model weights hoặc tính đúng tuyệt đối của từng vector embedding.

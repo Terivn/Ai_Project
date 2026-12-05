@@ -19,3 +19,5 @@ Nguồn xác minh điều khoản: [Quy ước sử dụng LuatVietnam](https://
 - Chỉ có 7 luật; không bao phủ nghị định, thông tư, văn bản địa phương hoặc các sửa đổi/hợp nhất phát sinh sau snapshot. Không nên coi câu trả lời là tư vấn pháp lý cập nhật.
 - `data/raw/documents.jsonl` là bản đã chuẩn hóa; ranh giới Điều và số chunk phụ thuộc parser/chunker. Baseline lưu 3.281 retrieval chunks và 697 full parents; candidate B2 có 6.981 chunks và 1.216 full parents. Xem [BASELINE.md](BASELINE.md) để phân biệt snapshot.
 - `data/raw/parquet/` gồm ba file local **không dùng** để tạo baseline này, không đưa vào GitHub. License/provenance của chúng: **UNVERIFIED — NOT USED**.
+
+Phương án không sử dụng dữ liệu ngoài YuITC đã được chấp nhận tại PR #31. Xem [báo cáo kiểm tra license W1-B5](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md). Các parquet khác phải được xác minh nguồn và quyền sử dụng trước mọi đề xuất sử dụng.
