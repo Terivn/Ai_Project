@@ -234,9 +234,34 @@ def cmd_eval(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
         settings.llm_provider = "extractive"
-    questions = Path(args.questions) if args.questions else settings.eval_dir / "questions.jsonl"
+    official_questions = settings.eval_dir / "questions.jsonl"
+    questions = Path(args.questions) if args.questions else official_questions
     if not questions.exists():
         print(f"Không tìm thấy bộ câu hỏi: {questions}", file=sys.stderr)
+        return 2
+    # data/eval/results.json|md là nguồn số chính thức (README trỏ tới). Chỉ lệnh
+    # chuẩn mới được ghi vào đó khi không có --out; run khác chuẩn (LLM, bộ câu
+    # khác, k khác, embedder/reranker khác) phải ghi ra chỗ khác (#33 R-04).
+    deviations = []
+    if questions.resolve() != official_questions.resolve():
+        deviations.append(f"--questions {questions}")
+    if getattr(args, "llm", False):
+        deviations.append("--llm")
+    if args.k != 10:
+        deviations.append(f"--k {args.k}")
+    for name in ("embedder", "reranker"):
+        if getattr(args, name, None) is not None:
+            deviations.append(f"--{name} {getattr(args, name)}")
+    if deviations and not getattr(args, "out", None):
+        print(
+            "Lần chạy này khác lệnh eval chuẩn ("
+            + ", ".join(deviations)
+            + ") nên không ghi đè báo cáo chính thức "
+            f"{settings.eval_dir / 'results.json'}.\n"
+            "Thêm --out <thư mục> để ghi ra chỗ khác (truyền --out "
+            f"{settings.eval_dir} nếu thật sự muốn thay báo cáo chính thức).",
+            file=sys.stderr,
+        )
         return 2
     index = _load_index(settings)
     out_dir = Path(args.out) if getattr(args, "out", None) else settings.eval_dir

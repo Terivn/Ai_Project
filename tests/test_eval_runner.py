@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 
 import pytest
 
@@ -175,3 +176,176 @@ def test_manifest_hash_khong_phu_thuoc_crlf_va_khop_index_version(tmp_path):
     (tmp_path / "hong").mkdir()
     (tmp_path / "hong" / "manifest.json").write_text("{khong phai json", encoding="utf-8")
     assert _manifest_hash(tmp_path / "hong") == ""
+
+
+# --------------------------------------------------------------------------
+# Review #33 (B) — R-01..R-04
+# --------------------------------------------------------------------------
+SECRET = "SECRET-MARKER-7f3a acct=demo-tenant"
+
+
+class _LeakyLLM:
+    name = "leaky"
+
+    def chat(self, system, user):
+        raise LLMError(f'LLM trả về HTTP 500: {{"error": "{SECRET}"}}')
+
+
+class _FakeResp:
+    status_code = 500
+    text = f'{{"error": {{"message": "{SECRET}"}}}}'
+
+
+class _FakeRequests:
+    def post(self, *args, **kwargs):
+        return _FakeResp()
+
+
+def test_r01_safe_error_summary_chi_giu_ten_loai_va_ma_http():
+    from legal_rag.generate.errors import safe_error_summary
+
+    assert safe_error_summary(LLMError(f"LLM trả về HTTP 401: {SECRET}")) == "LLMError: HTTP 401"
+    assert safe_error_summary(LLMError(SECRET)) == "LLMError"
+
+    class _Typed(LLMError):
+        error_type = "rate_limit"
+
+    assert safe_error_summary(_Typed(f"HTTP 429 {SECRET}")) == "_Typed: rate_limit, HTTP 429"
+
+
+def test_r01_loi_llm_khong_lo_noi_dung_phan_hoi(mini_rag, tmp_path, caplog):
+    """Nội dung phản hồi của nhà cung cấp không được đi vào API, báo cáo hay log."""
+    settings, index = mini_rag
+    ev = Evaluator(settings, index=index)
+    ev.answerer.llm = _LeakyLLM()
+    qpath = _write_questions(tmp_path / "q.jsonl", _fill_doc_id(index))
+    with caplog.at_level(logging.DEBUG):
+        report = ev.run(qpath, out_dir=tmp_path / "out", progress=False)
+        ans = ev.answerer.ask(QUESTIONS[0]["question"])
+    assert ans.llm_fallback is True and ans.llm_error == "LLMError: HTTP 500"
+    assert report["generation"]["llm_errors"].get("LLMError", 0) >= 1
+    blobs = {
+        "answer": json.dumps(ans.to_dict(), ensure_ascii=False),
+        "results.json": (tmp_path / "out" / "results.json").read_text(encoding="utf-8"),
+        "results.md": (tmp_path / "out" / "results.md").read_text(encoding="utf-8"),
+        "log": caplog.text,
+    }
+    for where, text in blobs.items():
+        assert "SECRET-MARKER" not in text, where
+
+
+def test_r01_client_khong_log_body_phan_hoi(mini_rag, caplog):
+    from legal_rag.generate.llm import OpenAICompatibleClient
+
+    settings, index = mini_rag
+    client = OpenAICompatibleClient(
+        base_url="http://llm.invalid/v1", model="m", api_key="sk-test", max_retries=0
+    )
+    client._requests = _FakeRequests()
+    answerer = RAGAnswerer(settings, index=index)
+    answerer.llm = client
+    with caplog.at_level(logging.DEBUG):
+        ans = answerer.ask(QUESTIONS[0]["question"])
+    assert ans.llm_fallback is True
+    assert "SECRET-MARKER" not in caplog.text
+    assert "SECRET-MARKER" not in json.dumps(ans.to_dict(), ensure_ascii=False)
+
+
+def test_r02_dinh_danh_lay_luc_nap_khong_nhan_nham_ban_moi(mini_rag, tmp_path, monkeypatch):
+    """Dataset/manifest đổi trong lúc chạy: báo cáo giữ định danh của bản đã dùng."""
+    settings, index = mini_rag
+    qpath = _write_questions(tmp_path / "q.jsonl", _fill_doc_id(index))
+    original_sha = hashlib.sha256(qpath.read_bytes()).hexdigest()
+    ev = Evaluator(settings, index=index)
+    loaded_hash = ev.index_manifest_hash
+    assert len(loaded_hash) == 64
+    manifest = settings.index_dir / "manifest.json"
+    original_manifest = manifest.read_bytes()
+    real_evaluate = ev.evaluate
+
+    def evaluate_then_mutate(*args, **kwargs):
+        report = real_evaluate(*args, **kwargs)
+        qpath.write_text(qpath.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        data = json.loads(original_manifest)
+        data["_changed_during_run"] = True
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        return report
+
+    monkeypatch.setattr(ev, "evaluate", evaluate_then_mutate)
+    try:
+        report = ev.run(qpath, out_dir=tmp_path / "out", progress=False)
+    finally:
+        manifest.write_bytes(original_manifest)
+    assert report["dataset"]["sha256"] == original_sha
+    assert report["index_manifest_hash"] == loaded_hash
+    warnings = " ".join(report["provenance_warnings"])
+    assert "Bộ câu hỏi" in warnings and "manifest.json" in warnings
+    md = (tmp_path / "out" / "results.md").read_text(encoding="utf-8")
+    assert "Cảnh báo provenance" in md
+
+
+def test_r02_git_ghi_sha_day_du_va_trang_thai(mini_rag, tmp_path):
+    settings, index = mini_rag
+    qpath = _write_questions(tmp_path / "q.jsonl", _fill_doc_id(index))
+    report = Evaluator(settings, index=index).run(qpath, out_dir=tmp_path / "o", progress=False)
+    git = report["git"]
+    assert git["state"] in {"clean", "dirty", "unknown"}
+    if git["commit"]:
+        assert len(git["commit"]) == 40 and report["git_commit"].startswith(git["short"])
+
+
+def test_r02_manifest_khong_phai_object_thi_khong_co_hash(tmp_path):
+    from legal_rag.eval.runner import _manifest_hash
+
+    for body in ("[1, 2]", "42", '"abc"', "{}"):
+        (tmp_path / "manifest.json").write_text(body, encoding="utf-8")
+        assert _manifest_hash(tmp_path) == "", body
+
+
+def test_r03_warmup_ghi_so_luot_thuc_su_chay(mini_rag, monkeypatch):
+    settings, index = mini_rag
+    ev = Evaluator(settings, index=index)
+    calls = []
+    real_ask = ev.answerer.ask
+    monkeypatch.setattr(ev.answerer, "ask", lambda q, **kw: calls.append(q) or real_ask(q, **kw))
+    report = ev.evaluate(_fill_doc_id(index), progress=False, warmup=10)
+    assert len(calls) == 2 + 2  # bộ chỉ có 2 câu → warmup thực tế 2
+    assert report["warmup"] == 2 and report["warmup_requested"] == 10
+    assert report["settings"]["method"] == "hybrid"
+
+
+def test_r03_che_do_thuc_te_tach_khoi_che_do_cau_hinh(mini_rag):
+    settings, index = mini_rag
+    ev = Evaluator(settings, index=index)
+    ev.answerer.llm = _FailLLM()  # cấu hình LLM nhưng mọi câu đều fallback
+    report = ev.evaluate(_fill_doc_id(index), progress=False)
+    assert report["settings"]["mode"] == "llm:fail"
+    assert report["generation"]["mode_effective"] == "extractive"
+    assert report["generation"]["llm_used"] == 0
+
+
+def test_r04_run_khac_chuan_khong_ghi_de_bao_cao_chinh_thuc(mini_rag, tmp_path, monkeypatch, capsys):
+    settings, index = mini_rag
+    settings.eval_dir = tmp_path / "eval"
+    settings.eval_dir.mkdir()
+    _write_questions(settings.eval_dir / "questions.jsonl", _fill_doc_id(index))
+    other = _write_questions(tmp_path / "khac.jsonl", _fill_doc_id(index))
+    official = settings.eval_dir / "results.json"
+    official.write_text('{"ban": "chinh-thuc"}', encoding="utf-8")
+    monkeypatch.setattr(cli, "_settings_from_args", lambda args: settings)
+    monkeypatch.setattr(cli, "_load_index", lambda s, **kw: index)
+
+    for argv in (["--questions", str(other)], ["--k", "5"], ["--reranker", "none"]):
+        assert cli.main(["eval", "--warmup", "0", *argv]) == 2, argv
+        assert "--out" in capsys.readouterr().err
+    assert official.read_text(encoding="utf-8") == '{"ban": "chinh-thuc"}'
+
+    # Có --out: ghi ra chỗ khác, báo cáo chính thức giữ nguyên.
+    assert cli.main(["eval", "--warmup", "0", "--k", "5", "--out", str(tmp_path / "thu")]) == 0
+    assert (tmp_path / "thu" / "results.json").exists()
+    assert official.read_text(encoding="utf-8") == '{"ban": "chinh-thuc"}'
+
+    # Lệnh chuẩn không cần --out và được cập nhật báo cáo chính thức.
+    assert cli.main(["eval", "--warmup", "0"]) == 0
+    assert json.loads(official.read_text(encoding="utf-8"))["n_questions"] == 2
+

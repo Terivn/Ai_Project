@@ -127,12 +127,29 @@ Từ #1 (W1-C1), lệnh `eval`:
   thêm `--llm` để đo chế độ LLM, `--no-llm` để ép extractive;
 - chạy `--warmup N` câu đầu (mặc định 3) để nạp model/cache, không tính điểm
   và không tính độ trễ;
-- `--out <thư mục>` để ghi báo cáo ra chỗ khác, không ghi đè bản chính;
-- ghi thêm vào báo cáo: `settings.mode`, `warmup`, `index_manifest_hash`,
-  `generation` (số câu theo chế độ, `llm_used`, `llm_fallback`, lỗi LLM theo
-  loại) và `latency_ms.retrieval` / `latency_ms.generation`; mỗi câu có
-  `answer_mode`, `llm_used`, `llm_fallback`, `llm_error`, `retrieval_ms`,
-  `generation_ms`.
+- `--out <thư mục>` để ghi báo cáo ra chỗ khác, không ghi đè bản chính.
+  `data/eval/results.json|md` là nguồn số chính thức: chỉ **lệnh chuẩn** (bộ
+  `data/eval/questions.jsonl`, extractive, `k=10`, embedder/reranker mặc định)
+  được ghi vào đó khi không có `--out`. Run khác chuẩn (`--llm`, `--questions`
+  khác, `--k` khác, `--embedder`/`--reranker`) mà thiếu `--out` sẽ bị từ chối
+  (mã thoát 2); muốn thay báo cáo chính thức có chủ đích thì truyền
+  `--out data/eval`;
+- ghi thêm vào báo cáo: `settings.mode` (chế độ **cấu hình**), `settings.method`,
+  `warmup` (số lượt **thực sự** chạy) và `warmup_requested`,
+  `index_manifest_hash`, `git` (`commit` đầy đủ, `state` = clean | dirty |
+  unknown), `provenance_warnings`, `generation` (số câu theo chế độ,
+  `mode_effective` = chế độ **thực tế** suy từ từng câu, `llm_used`,
+  `llm_fallback`, lỗi LLM theo loại) và `latency_ms.retrieval` /
+  `latency_ms.generation`; mỗi câu có `answer_mode`, `llm_used`, `llm_fallback`,
+  `llm_error`, `retrieval_ms`, `generation_ms`. `generation_ms` là phần thời
+  gian còn lại sau truy hồi (gồm sinh câu trả lời và hậu xử lý);
+- sha256 bộ câu hỏi và `index_manifest_hash` lấy **lúc nạp** (bộ câu hỏi đọc
+  một lần, hash trên đúng byte đã chấm); nếu file trên đĩa đổi trong lúc chạy,
+  báo cáo giữ định danh lúc nạp và ghi vào `provenance_warnings`. Manifest phải
+  là object JSON; manifest không hợp lệ cho hash rỗng;
+- `llm_error`, cảnh báo và log chỉ ghi **mã lỗi an toàn** (tên lớp, loại lỗi,
+  mã HTTP, ví dụ `LLMError: HTTP 401`), không bao giờ ghi nội dung phản hồi của
+  nhà cung cấp.
 - `index_manifest_hash` là sha256 của **nội dung** `manifest.json` đã chuẩn hoá
   JSON (`sort_keys`), nên checkout CRLF (Windows, git autocrlf) hay LF cho cùng
   giá trị; 12 ký tự đầu trùng `index_version` của `/health`. Giá trị này khác

@@ -11,6 +11,7 @@ from ..ingest.token_counter import TokenizerUnavailableError, load_sentence_tran
 from ..index.retriever import LegalIndex, SearchResult
 from ..types import Answer, Citation
 from . import extractive
+from .errors import safe_error_summary
 from .llm import LLMError, build_llm
 from .postprocess import is_refusal, rewrite_citation_markers
 from .prompts import SYSTEM_PROMPT, build_context, build_user_prompt, refusal_message
@@ -250,10 +251,12 @@ class RAGAnswerer:
                 warnings.append(f"Tokenizer không khả dụng ({exc}); đã dùng trích xuất offline.")
                 llm_fallback = True
             except LLMError as exc:
-                logger.warning("LLM lỗi, chuyển sang extractive: %s", exc)
-                warnings.append(f"LLM không khả dụng ({exc}); đã dùng trích xuất offline.")
+                # Không đưa thông báo gốc (có thể chứa body của nhà cung cấp) ra
+                # API/báo cáo/log: chỉ tên lớp, loại lỗi và mã HTTP (#33 R-01).
+                llm_error = safe_error_summary(exc)
+                logger.warning("LLM lỗi, chuyển sang extractive: %s", llm_error)
+                warnings.append(f"LLM không khả dụng ({llm_error}); đã dùng trích xuất offline.")
                 llm_fallback = True
-                llm_error = f"{type(exc).__name__}: {str(exc)[:200]}"
 
         # --- Extractive offline
         selected = extractive.select_sentences(
