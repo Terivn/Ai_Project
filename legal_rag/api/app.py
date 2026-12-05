@@ -20,16 +20,18 @@ Chỉ mục được nạp **lười** ở request đầu tiên để ``import``
 
 from __future__ import annotations
 
+import collections
 import copy
 import hashlib
 import json
 import logging
 import subprocess
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -205,6 +207,125 @@ def _identity_from_manifest(manifest: dict) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
 
 
+# ---------------------------------------------------------------- LRU cache
+class LRUCache:
+    """Thread-safe LRU cache với kích thước tối đa.
+
+    ``max_size == 0`` tắt cache hoàn toàn (không lưu gì); số âm là lỗi cấu
+    hình và bị từ chối ngay khi khởi tạo.
+    """
+
+    def __init__(self, max_size: int = 100):
+        if max_size < 0:
+            raise ValueError(
+                f"max_size phải >= 0 (0 = tắt cache), nhận {max_size}"
+            )
+        self._max_size = max_size
+        self._lock = threading.Lock()
+        self._cache: dict = {}
+        self._order: collections.OrderedDict = collections.OrderedDict()
+
+    def get(self, key: tuple) -> dict | None:
+        with self._lock:
+            val = self._cache.get(key)
+            if val is not None:
+                self._order.move_to_end(key)
+            return val
+
+    def put(self, key: tuple, value: dict) -> None:
+        with self._lock:
+            if self._max_size == 0:
+                return
+            self._cache[key] = value
+            self._order[key] = None
+            # Ghi đè một key đã có cũng là "dùng gần nhất": phải đưa key về
+            # cuối, nếu không entry vừa cập nhật có thể bị loại oan.
+            self._order.move_to_end(key)
+            while len(self._cache) > self._max_size:
+                oldest = next(iter(self._order))
+                del self._cache[oldest]
+                del self._order[oldest]
+
+    @property
+    def size(self) -> int:
+        with self._lock:
+            return len(self._cache)
+
+    @property
+    def max_size(self) -> int:
+        return self._max_size
+
+
+# ------------------------------------------------------------- rate limiter
+class RateLimiter:
+    """Sliding-window rate limit theo IP, thread-safe.
+
+    ``clock`` cho phép test dùng đồng hồ giả; mặc định là ``time.monotonic``.
+    """
+
+    def __init__(self, max_per_minute: int = 60, clock=None):
+        if max_per_minute < 1:
+            raise ValueError(
+                f"max_per_minute phải >= 1, nhận {max_per_minute}"
+            )
+        self._max = max_per_minute
+        self._clock = clock or time.monotonic
+        self._lock = threading.Lock()
+        self._windows: dict[str, list[float]] = {}
+        self._last_cleanup: float | None = None
+
+    def _cleanup(self, now: float) -> None:
+        """Xoá cửa sổ không còn timestamp nào trong 60 giây gần nhất.
+
+        Chạy định kỳ (không quét toàn map mỗi request) để IP rời đi không
+        tích tụ vô hạn trong bộ nhớ.
+        """
+        cutoff = now - 60.0
+        expired = [
+            ip
+            for ip, timestamps in self._windows.items()
+            if not timestamps or timestamps[-1] <= cutoff
+        ]
+        for ip in expired:
+            del self._windows[ip]
+
+    def check(self, ip: str) -> bool:
+        """Kiểm tra request từ ``ip`` có được phép không. Xoá cửa sổ cũ."""
+        with self._lock:
+            # Lấy clock **sau khi giữ lock** để timestamp được ghi theo đúng
+            # thứ tự xử lý; nếu lấy trước lock, hai request đồng thời có thể
+            # ghi timestamp ngược và cleanup xoá oan cửa sổ còn active (R-02).
+            now = self._clock()
+            if self._last_cleanup is None:
+                self._last_cleanup = now
+            elif now - self._last_cleanup >= 60.0:
+                self._cleanup(now)
+                self._last_cleanup = now
+
+            timestamps = self._windows.get(ip)
+            if timestamps is None:
+                self._windows[ip] = [now]
+                return True
+            # Xoá timestamp quá 60 giây.
+            cutoff = now - 60.0
+            active = [t for t in timestamps if t > cutoff]
+            if len(active) >= self._max:
+                self._windows[ip] = active
+                return False
+            active.append(now)
+            self._windows[ip] = active
+            return True
+
+
+def _index_ready(settings: Settings) -> bool:
+    """Chỉ mục sẵn sàng khi đủ file mà ``LegalIndex.load`` cần."""
+    index_dir = settings.index_dir
+    return all(
+        (index_dir / name).exists()
+        for name in ("bm25.pkl", "chunks.jsonl", "manifest.json")
+    )
+
+
 def _server_git_commit() -> str:
     """Full SHA của revision server đang chạy (rỗng nếu không phải git repo)."""
     global _GIT_COMMIT
@@ -248,9 +369,30 @@ def _llm_status(settings: Settings) -> str:
 
 
 # ------------------------------------------------------------------- app factory
+def _validate_runtime_config(settings: Settings) -> None:
+    """Fail-fast nếu settings bị sửa tay sau khi khởi tạo.
+
+    ``Settings.__post_init__`` đã kiểm tra, nhưng caller có thể mutate thuộc
+    tính sau đó; không được để lỗi chỉ nổ ở request đầu (sau truy hồi/LLM).
+    """
+    if settings.cache_max_size < 0:
+        raise ValueError(
+            "cache_max_size phải >= 0 (0 = tắt cache), "
+            f"nhận {settings.cache_max_size}"
+        )
+    if settings.rate_limit_per_minute < 1:
+        raise ValueError(
+            "rate_limit_per_minute phải >= 1, "
+            f"nhận {settings.rate_limit_per_minute}"
+        )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or default_settings()
+    _validate_runtime_config(settings)
     state = _State(settings)
+    cache = LRUCache(max_size=settings.cache_max_size)
+    rate_limiter = RateLimiter(max_per_minute=settings.rate_limit_per_minute)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -269,6 +411,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.legal = state
+    app.state.cache = cache
+    app.state.rate_limiter = rate_limiter
+
+    def _enforce_rate_limit(request: Request) -> None:
+        """Áp dụng chung một quota/IP cho ``/ask`` và ``/search``.
+
+        Gọi **trước** truy hồi/LLM để request vượt hạn không tốn tài nguyên.
+        Chỉ tin ``request.client.host`` trực tiếp; không đọc
+        ``X-Forwarded-For`` tuỳ ý. Mỗi process có limiter riêng.
+        """
+        client_ip = request.client.host if request.client else "unknown"
+        if not rate_limiter.check(client_ip):
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Quá nhiều request. Giới hạn: "
+                    f"{settings.rate_limit_per_minute}/phút theo IP."
+                ),
+            )
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def home() -> HTMLResponse:
@@ -303,6 +464,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "llm_status": _llm_status(settings),
             "llm_verified": False,
             "embedder": settings.embedder,
+            "cache": {"size": cache.size, "max_size": cache.max_size},
+            "rate_limit": {"per_minute": settings.rate_limit_per_minute},
         }
 
         # Readiness dựa trên index đã nạp thực sự. Chỉ khi chưa từng nạp được
@@ -411,7 +574,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return out
 
     @app.post("/ask")
-    def ask(req: AskRequest, offline: bool = Query(default=False)) -> dict:
+    def ask(
+        req: AskRequest,
+        request: Request,
+        offline: bool = Query(default=False),
+    ) -> dict:
+        # Rate limit trước cả cache: hit cũng tính vào quota để không mở đường
+        # lạm dụng miễn phí.
+        _enforce_rate_limit(request)
+        # Cache key — phải gồm ``offline`` để không trả câu trả lời LLM cho
+        # request offline (và ngược lại).
+        cache_key = (
+            req.question,
+            tuple(sorted(req.doc_ids)) if req.doc_ids else (),
+            req.method,
+            req.reranker,
+            req.top_k,
+            offline,
+        )
+        cached = cache.get(cache_key)
+        if cached is not None:
+            # ``latency_ms`` trong payload là thời gian **sinh** câu trả lời
+            # gốc, không phải thời gian phục vụ hit này. Trả thêm ``cached``
+            # + ``cache_age_ms`` để UI/benchmark không hiểu nhầm.
+            payload = dict(cached["payload"])
+            payload["cached"] = True
+            payload["cache_age_ms"] = round(
+                (time.monotonic() - cached["stored_at"]) * 1000.0, 2
+            )
+            return payload
         try:
             # Chọn nhánh offline *trước* khi khởi tạo answerer LLM mặc định:
             # request offline vẫn chạy được dù provider lỗi/thiếu key.
@@ -428,19 +619,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 status_code=503,
                 detail=f"Chưa có chỉ mục: {exc}. Chạy 'python -m legal_rag build-index'.",
             ) from exc
-        return answer.to_dict()
+        result = answer.to_dict()
+        result["cached"] = False
+        # Không cache câu trả lời fallback do LLM lỗi tạm thời: nếu cache, các
+        # request sau vẫn nhận bản extractive cũ dù provider đã phục hồi.
+        # Fallback offline/extractive chủ đích vẫn được cache bình thường.
+        if result.get("answer") and not result.get("llm_fallback"):
+            stored = {k: v for k, v in result.items() if k != "cached"}
+            cache.put(
+                cache_key,
+                {"stored_at": time.monotonic(), "payload": stored},
+            )
+        return result
 
     @app.get("/search")
     def search_get(
+        request: Request,
         q: str = Query(..., min_length=1, max_length=1000),
         top_k: int = Query(default=6, ge=1, le=50),
         doc_id: list[str] | None = Query(default=None),
         method: str = Query(default="hybrid", pattern="^(hybrid|bm25|dense)$"),
     ) -> dict:
+        _enforce_rate_limit(request)
         return _search(state, q, top_k, doc_id, method)
 
     @app.post("/search")
-    def search_post(req: SearchRequest) -> dict:
+    def search_post(req: SearchRequest, request: Request) -> dict:
+        _enforce_rate_limit(request)
         return _search(state, req.query, req.top_k, req.doc_ids, req.method)
 
     @app.exception_handler(FileNotFoundError)
