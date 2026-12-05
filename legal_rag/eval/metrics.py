@@ -218,6 +218,7 @@ class QuestionResult:
     citation_faithfulness: float | None = None
     claim_support: float | None = None
     claim_guard: str = ""
+    expected_behavior: str = ""
     metrics: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -246,6 +247,7 @@ class QuestionResult:
             "citation_faithfulness": self.citation_faithfulness,
             "claim_support": self.claim_support,
             "claim_guard": self.claim_guard,
+            "expected_behavior": self.expected_behavior,
             "metrics": {k: round(float(v), 4) for k, v in self.metrics.items()},
             "warnings": self.warnings,
         }
@@ -257,6 +259,16 @@ def percentile(values: list[float], q: float) -> float:
     ordered = sorted(values)
     idx = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * q))))
     return ordered[idx]
+
+
+def _behavior_block(results: list[QuestionResult]) -> dict:
+    out: dict[str, dict] = {}
+    for beh in ("answer", "refuse", "clarify"):
+        rows = [r for r in results if r.expected_behavior == beh]
+        if rows:
+            correct = sum(1 for r in rows if r.metrics.get("behavior_correct", 0.0) >= 1.0)
+            out[beh] = {"n": len(rows), "correct": correct, "accuracy": round(correct / len(rows), 4)}
+    return out
 
 
 def _claims_block(results: list[QuestionResult]) -> dict:
@@ -405,6 +417,8 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
         },
         # #5: chỉ tính trên câu có đầu ra LLM (kể cả câu bị guard loại).
         "claims": _claims_block(results),
+        # #3: answer / refuse / clarify báo cáo riêng, không gộp thành một số.
+        "behavior": _behavior_block(results),
         "per_question": [r.to_dict() for r in results],
     }
     return report
@@ -590,6 +604,22 @@ def to_markdown(report: dict) -> str:
                 f"| Thời gian LLM trung bình / p95 (ms, gồm thử lại) | "
                 f"{llm_lat['mean']:.1f} / {llm_lat['p95']:.1f} |"
             )
+    beh = report.get("behavior") or {}
+    if beh:
+        labels = {
+            "answer": "Trả lời đúng (có căn cứ + chứa đủ thông tin vàng)",
+            "refuse": "Từ chối đúng",
+            "clarify": "Không khẳng định khi câu hỏi mơ hồ (hỏi lại hoặc từ chối)",
+        }
+        lines += [
+            "",
+            "## Theo hành vi mong đợi (báo cáo riêng, không gộp)",
+            "",
+            "| Hành vi mong đợi | n | Đúng | Tỷ lệ |",
+            "|---|---:|---:|---:|",
+        ]
+        for name, e in beh.items():
+            lines.append(f"| {labels.get(name, name)} | {e['n']} | {e['correct']} | {e['accuracy']:.4f} |")
     claims = report.get("claims") or {}
     if claims.get("n_llm_outputs"):
         guard = ", ".join(f"{g}: {n}" for g, n in claims.get("guard", {}).items()) or "—"
