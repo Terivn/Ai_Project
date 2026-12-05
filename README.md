@@ -275,7 +275,7 @@ legal_rag/
 data/         raw, corpus, index, eval
 scripts/      prepare_corpus.py, finetune_embedder.py
 tests/        64 test
-docs/         ARCHITECTURE.md, EVALUATION.md
+docs/         ARCHITECTURE.md, EVALUATION.md, DEMO_SCRIPT.md, demo/
 ```
 
 ## Tài liệu tham khảo
