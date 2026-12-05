@@ -30,29 +30,32 @@ Thiết kế dựa trên ba tài liệu tham khảo:
   “không đủ thông tin” thay vì bịa.
 - **Giao diện web + API + CLI** bằng tiếng Việt; frontend tĩnh, không CDN.
 - **Đánh giá tái lập được**: 25 câu hỏi có đáp án + 5 câu ngoài miền, báo cáo
-  Markdown/JSON kèm cấu hình + sha256 bộ câu hỏi, bộ unit/integration tests.
+  Markdown/JSON kèm cấu hình + sha256 bộ câu hỏi; unit/integration test chạy
+  bằng `python -m pytest -q`.
 
-## Kết quả đánh giá hiện tại
+## Kết quả đánh giá
 
-Bộ vàng 30 câu (25 trả lời được, 5 ngoài miền), `k = 10`, chỉ mục frozen baseline
-3.281 chunk. Snapshot này đo sau #12 (article-level ranking + `expand_parent`);
-số liệu trước #12 được giữ trong `docs/EVALUATION.md`:
+README không ghi cứng số liệu. Số chính thức của mỗi lần chạy nằm trong
+`data/eval/results.md` và `data/eval/results.json`, sinh bằng lệnh dưới đây trên
+máy có PyTorch + MiniLM. **Trạng thái:** báo cáo chính thức theo quy ước này
+chưa được sinh (NOT_RUN); snapshot đo gần nhất là sau #12, lưu tại
+[`docs/eval/w1-a1-results.md`](docs/eval/w1-a1-results.md) (commit `ad3b66b`).
 
-| Nhóm | Thước đo | Kết quả |
-|---|---|---:|
-| Truy hồi | Recall@10 | **1,0000** |
-| Truy hồi | Full recall@10 | **1,0000** |
-| Truy hồi | MRR@10 | **0,9733** |
-| Truy hồi | nDCG@10 | **0,9800** |
-| Truy hồi | Hit@1 | **0,9600** |
-| Trích dẫn | Precision / Recall / F1 | **0,96 / 0,96 / 0,96** |
-| Câu trả lời | Tỷ lệ chứa thông tin vàng | **0,9600** |
-| Từ chối | Độ chính xác câu ngoài miền | **1,0000** (5/5) |
-| Độ trễ | Trung bình / p50 / p95 | **92,8 / 90,4 / 128,4 ms** |
+```powershell
+python -m legal_rag eval --warmup 3
+```
 
-q20 đã được sửa cả truy hồi lẫn citation (Điều 64); q25 vẫn xếp Điều 204 trên
-Điều 47. Phân tích trung thực và ablation từng thành phần nằm trong
-[`docs/EVALUATION.md`](docs/EVALUATION.md).
+Mỗi báo cáo ghi kèm thời điểm chạy, git commit và trạng thái clean/dirty,
+sha256 bộ câu hỏi, sha256 manifest chỉ mục, chế độ trả lời (cấu hình và thực
+tế), embedder, số câu warmup và độ trễ tách riêng truy hồi / sinh câu trả lời.
+Eval **mặc định chạy extractive** kể cả khi `.env` đặt
+`LEGAL_RAG_LLM_PROVIDER=openai`; muốn đo chế độ LLM phải thêm `--llm` **và**
+`--out <thư mục>` để không ghi đè báo cáo chính thức.
+
+Lịch sử snapshot và phân tích lỗi nằm trong
+[`docs/EVALUATION.md`](docs/EVALUATION.md): baseline ứng với commit `c0deadb`
+(19/11/2026), snapshot sau #12 ở mục 4. Không so số giữa hai lần chạy khác
+cấu hình hoặc khác chỉ mục.
 
 ## Cài đặt
 

@@ -54,3 +54,62 @@ def make_scored(make_chunk):
         return ScoredChunk(chunk=chunk, score=score, components=base)
 
     return _make
+
+
+# ---------------------------------------------------------------- chỉ mục mini
+# Dùng chung cho test eval/LLM (không cần fastapi, tokenizer HF hay model thật).
+MINI_LAO_DONG = """LUẬT LAO ĐỘNG 2019
+
+Chương I. NHỮNG QUY ĐỊNH CHUNG
+
+Điều 1. Nghỉ thai sản
+
+1. Lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng; thời gian nghỉ trước khi sinh không quá 02 tháng.
+2. Trong thời gian nghỉ thai sản, lao động nữ được hưởng chế độ thai sản theo quy định của pháp luật về bảo hiểm xã hội.
+
+Điều 2. Trách nhiệm của người sử dụng lao động
+
+1. Người sử dụng lao động có trách nhiệm bảo đảm quyền lợi của lao động nữ theo quy định của pháp luật.
+2. Nghiêm cấm hành vi phân biệt đối xử trong tuyển dụng và trả lương.
+"""
+
+
+class UnitTokenCounter:
+    """Đếm token theo khoảng trắng; giữ test độc lập với HF cache của máy."""
+
+    runtime_limit = 128
+
+    def content_offsets(self, text):
+        import re
+
+        return [m.span() for m in re.finditer(r"\S+", text)]
+
+    def count(self, text):
+        return len(self.content_offsets(text)) + 2
+
+
+@pytest.fixture
+def mini_rag(tmp_path):
+    """Trả ``(settings, index)`` của một chỉ mục nhỏ dựng bằng HashingEmbedder."""
+    from legal_rag.config import default_settings
+    from legal_rag.index import HashingEmbedder, LegalIndex
+    from legal_rag.ingest.pipeline import ingest
+
+    settings = default_settings(
+        root_dir=tmp_path,
+        data_dir=tmp_path / "data",
+        raw_dir=tmp_path / "raw",
+        corpus_dir=tmp_path / "data" / "corpus",
+        index_dir=tmp_path / "data" / "index",
+        eval_dir=tmp_path / "data" / "eval",
+        embedder="hashing",
+        hashing_dim=256,
+        top_k_final=5,
+        min_confidence=0.45,
+        llm_provider="extractive",
+    )
+    settings.raw_dir.mkdir(parents=True, exist_ok=True)
+    (settings.raw_dir / "lao-dong.txt").write_text(MINI_LAO_DONG, encoding="utf-8")
+    ingest([settings.raw_dir], settings, token_counter=UnitTokenCounter())
+    index = LegalIndex.build(settings, embedder=HashingEmbedder(256), progress=False)
+    return settings, index
