@@ -104,3 +104,22 @@ def test_aggregate_and_markdown_report():
     assert "# Kết quả đánh giá Legal-RAG" in markdown
     assert "| Recall@10 | 1.0000 |" in markdown
     assert "| q2 |" in markdown
+
+
+def test_aggregate_answer_rate_and_false_refusal_rate():
+    answerable = QuestionResult(
+        id="q1",
+        question="Câu hỏi có đáp án?",
+        category="duration",
+        answerable=True,
+        evidence_sufficient=False,
+        answer_mode="extractive",
+        latency_ms=10.0,
+    )
+    report = aggregate([answerable], k=10)
+
+    assert report["answers"]["answer_rate"] == 0.0
+    assert report["answers"]["false_refusal_rate"] == 1.0
+    assert report["answers"]["answer_count"] == 1
+    assert report["answers"]["false_refusal_count"] == 1
+    assert report["per_question"][0]["answer_mode"] == "extractive"

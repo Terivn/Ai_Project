@@ -122,7 +122,7 @@ def test_ranked_parent_llm_budget_and_tokenizer_fallback(tmp_path, monkeypatch):
     answer = RAGAnswerer(settings, index=Index()).ask("quy định nào?")
     assert len(llm.calls) == 1
     assert answer.llm_fallback is False
-    assert len(answer.debug["retrieved"]) == 10
+    assert len(answer.debug["retrieved"]) == settings.top_k_final
     assert all(len(item["text"]) <= 600 for item in answer.debug["retrieved"])
     assert answer.debug["retrieved"][0]["text"] == original_parent_text[:600]
     assert parent.text == original_parent_text

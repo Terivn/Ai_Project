@@ -108,6 +108,7 @@ Chạy với cấu hình mặc định trong `legal_rag/config.py`:
 | Fusion | RRF, `k=60` |
 | Reranker | `heuristic` |
 | `article_ranking` | `true` (bật mặc định, tắt được để ablation) |
+| `expand_parent` | `true` (độc lập với `article_ranking`) |
 | `allow_soft_filter` | `true` |
 | `min_confidence` | 0,60 |
 | `answer_max_sentences` | 4 (12 khi câu hỏi liệt kê) |
@@ -191,6 +192,76 @@ hình.
 Sau #12, q20 đã được sửa cả truy hồi **và** citation (Điều 64); q25 vẫn xếp
 Điều 204 trên Điều 47. Phân tích dưới đây giữ làm hồ sơ lỗi và trạng thái xử lý.
 
+### Ablation thành phần truy hồi (A2 / #13)
+
+Một lệnh tái lập (luôn ghi vào thư mục run mới):
+
+    python scripts/run_ablation.py --out-dir data/eval/ablation_runs/<UTC>
+
+Script dùng **cùng một chỉ mục**, cùng `k = 10`, warmup 3 câu và cùng 30 câu dev; run
+chính thức kiểm tra dataset/split (25 câu trả lời được + 5 OOD) và index MiniLM tại
+`data/index` **trước khi nạp model**. Dataset/index khác chỉ chạy được với
+`--allow-exploratory` và artifact mang nhãn `protocol = exploratory`. Script không
+ghi đè `ablation.json`/`ablation.md` đã có; lịch sử ở `data/eval/ablation.*` được giữ
+nguyên và run mới ghi vào thư mục run mới. Kết quả run mới nhất nằm ở
+`data/eval/ablation_runs/<UTC>/ablation.md` và `ablation.json`.
+
+| Cấu hình | R@10 | MRR@10 | Hit@1 | nDCG@10 | joint_proxy | joint_strict |
+|---|---:|---:|---:|---:|---:|---:|
+| BM25 + none | 0,960 | 0,818 | 0,760 | 0,853 | 0,000 | 0,000 |
+| BM25 + heuristic | 0,960 | 0,933 | 0,920 | 0,940 | 0,800 | 0,720 |
+| Dense + heuristic | 0,960 | 0,887 | 0,840 | 0,905 | 0,440 | 0,440 |
+| Hybrid + heuristic | 0,960 | 0,933 | 0,920 | 0,940 | 0,880 | 0,800 |
+| Hybrid + heuristic + article-level | 1,000 | 0,973 | 0,960 | 0,980 | 0,880 | 0,840 |
+| Hybrid + heuristic + expand_parent | 1,000 | 0,938 | 0,920 | 0,952 | 0,920 | 0,840 |
+| **Hybrid + heuristic + article-level + expand_parent** (mặc định) | **1,000** | **0,973** | **0,960** | **0,980** | **0,960** | **0,880** |
+
+Đọc bảng:
+
+- Trên bộ dev này BM25 + heuristic **bằng hệt** Hybrid; dense yếu hơn. Chưa có
+  bằng chứng dense mang lại giá trị, nên không được viết ngược lại trong báo cáo.
+- Article-level ranking tăng R@10 0,96 → 1,00, Hit@1 0,92 → 0,96, nDCG 0,94 →
+  0,98 nhưng một mình nó **không** tăng `joint_proxy` (0,880) và chỉ tăng nhẹ
+  `joint_strict` (0,800 → 0,840).
+- `expand_parent` một mình tăng `joint_proxy` 0,880 → 0,920 nhờ đưa cả Điều vào
+  ngữ cảnh; kết hợp article-level + `expand_parent` đạt 0,960 / 0,880. Hai cờ
+  độc lập nên bảng đo được đóng góp riêng và phần bổ trợ lẫn nhau, không còn
+  ràng buộc `expand_parent or article_ranking`.
+- `joint_proxy` = `hit@1` **và** `citation_precision >= 0.5` **và**
+  `contains_all`; `joint_strict` yêu cầu đủ **mọi** Điều vàng và citation recall
+  đã khử trùng. Cả hai vẫn là proxy: chưa có `claim_support` (C5) và citation
+  recall được tính lại trong script cho tới khi C2 (#16) merge.
+- Bộ dev chỉ có 25 câu trả lời được; chênh lệch dưới ~0,04 có thể là nhiễu. Cấu
+  hình cuối được chọn theo `joint_strict → joint_proxy → nDCG → MRR` và đã set
+  trong `legal_rag/config.py` + `.env.example`; không tune trên test/OOD.
+- Kết quả ablation được đo ở `k = 10`; cấu hình demo thực tế dùng
+  `top_k_final = 6` (xem mục cấu hình). Không suy diễn chất lượng demo từ bảng
+  ablation k=10 khi chưa chạy lại đúng cấu hình demo.
+
+- Run mới nhất (`data/eval/ablation_runs/<UTC>/ablation.{json,md}`, protocol
+  `official-dev-ablation`) tái lập ra **cùng các con số** với artifact lịch sử ở
+  `data/eval/ablation.{json,md}`; script commit `aeabbf6` giữ nguyên cờ
+  `joint_strict`/`joint_proxy`, thêm `Ans%`, `FalseRef%`, `UArt@10` và bảng so sánh
+  ghép (paired) với Hybrid + heuristic.
+- `Ans%` = tỷ lệ câu trả lời **được** trả lời lại trong run (`evidence_sufficient`);
+  `FalseRef%` = tỷ lệ câu **bị** trả lời/thay vì từ chối không đúng. `UArt@10` = số
+  Điều khác nhau trung bình trong ngữ cảnh 10 phần tử trả lời.
+
+- `answer_rate`/confidence là kết quả **end-to-end** dưới cùng confidence policy, không
+  phải phép đo độc lập của retriever. Cấu hình `BM25 + none` không có feature heuristic
+  (coverage/phrase/title/bm25) nên confidence thường thấp ngưỡng 0,60; `joint_* = 0` ở
+  những cấu hình đó là do câu hỏi không có đáp án trong retrieval, không phải retrieval
+  sai. `refusal_accuracy` trên 5 câu OOD chỉ có nghĩa khi được so sánh với
+  `false_refusal_rate` của cùng run.
+- Cấu hình được chọn: `hybrid-heuristic-article-expand` (`joint_strict = 0,880`,
+  `joint_proxy = 0,960`) với trạng thái **`tentative_on_dev`** — chọn theo
+  `joint_strict → joint_proxy → nDCG → MRR`. Chênh lệch 1–2 câu chưa có ý nghĩa
+  thống kê, nên cần đánh giá lại trên held-out khi pipeline chuẩn (C2, #34) ra mắt.
+- Khác biệt ghép (paired) vs Hybrid + heuristic: cấu hình chọn **tốt hơn 2 câu /
+  không khéo 0 câu / giống 23 câu** ở cả `joint_strict` lẫn `joint_proxy` trên 25 câu
+  dev. Đây là khác biệt chính xác, chưa có CI/bootstrap để khẳng định chuẩn thống kê
+  so với C2 (#34); 1–2 câu chênh lệch **không** nên được coi là ý nghĩa thống kê.
+
 ## 5. Phân tích lỗi
 
 ### q20 — đã sửa: Điều 64 top-1 và citation cũng là Điều 64
@@ -244,9 +315,9 @@ cross-encoder. A2 (#13) sẽ đo on/off article-level và các cấu hình liên
 
 Để tránh hiểu nhầm về mức độ hoàn thiện:
 
-- **Chưa có ablation chính thức** cho từng thành phần (BM25-only, dense-only,
-  không rerank, không focus…). Các trọng số được chọn qua khảo sát thủ công
-  trong quá trình phát triển, không phải kết quả tối ưu hoá có kiểm soát.
+- **Ablation mới phủ truy hồi** (BM25/dense/hybrid, rerank, article-level,
+  `expand_parent`) trên 25 câu dev; chưa ablation cho focus chunk, chọn câu,
+  query expansion hay trọng số RRF, và chưa có tập test độc lập.
 - **Chưa đánh giá chế độ LLM** (không có API key trong môi trường phát triển).
 - **Chưa đo** độ chính xác thực tế của câu trả lời do con người chấm (chỉ kiểm
   tra chuỗi con).
