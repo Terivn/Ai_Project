@@ -36,18 +36,21 @@ Thiết kế dựa trên ba tài liệu tham khảo:
 ## Kết quả đánh giá
 
 README không ghi cứng số liệu. Số chính thức của mỗi lần chạy nằm trong
-[`data/eval/results.md`](data/eval/results.md) và `data/eval/results.json`,
-sinh bằng:
+`data/eval/results.md` và `data/eval/results.json`, sinh bằng lệnh dưới đây trên
+máy có PyTorch + MiniLM. **Trạng thái:** báo cáo chính thức theo quy ước này
+chưa được sinh (NOT_RUN); snapshot đo gần nhất là sau #12, lưu tại
+[`docs/eval/w1-a1-results.md`](docs/eval/w1-a1-results.md) (commit `ad3b66b`).
 
 ```powershell
 python -m legal_rag eval --warmup 3
 ```
 
-Mỗi báo cáo ghi kèm thời điểm chạy, git commit, sha256 bộ câu hỏi, sha256
-manifest chỉ mục, chế độ trả lời thực tế (extractive hay LLM), embedder, số câu
-warmup và độ trễ tách riêng truy hồi / sinh câu trả lời. Eval **mặc định chạy
-extractive** kể cả khi `.env` đặt `LEGAL_RAG_LLM_PROVIDER=openai`; muốn đo chế
-độ LLM phải thêm `--llm`.
+Mỗi báo cáo ghi kèm thời điểm chạy, git commit và trạng thái clean/dirty,
+sha256 bộ câu hỏi, sha256 manifest chỉ mục, chế độ trả lời (cấu hình và thực
+tế), embedder, số câu warmup và độ trễ tách riêng truy hồi / sinh câu trả lời.
+Eval **mặc định chạy extractive** kể cả khi `.env` đặt
+`LEGAL_RAG_LLM_PROVIDER=openai`; muốn đo chế độ LLM phải thêm `--llm` **và**
+`--out <thư mục>` để không ghi đè báo cáo chính thức.
 
 Lịch sử snapshot và phân tích lỗi nằm trong
 [`docs/EVALUATION.md`](docs/EVALUATION.md): baseline ứng với commit `c0deadb`

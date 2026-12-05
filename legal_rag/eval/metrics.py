@@ -245,6 +245,10 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
         },
         "generation": {
             "mode_counts": dict(sorted(mode_counts.items())),
+            # Chế độ **thực tế** suy từ từng câu, khác ``settings.mode`` (chế độ
+            # cấu hình): run cấu hình LLM mà mọi câu đều fallback thì vẫn là
+            # "extractive" ở đây (#33 R-03).
+            "mode_effective": _effective_mode(results),
             "llm_used": sum(1 for r in results if r.llm_used),
             "llm_fallback": sum(1 for r in results if r.llm_fallback),
             "llm_errors": dict(sorted(error_counts.items())),
@@ -254,21 +258,40 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
     return report
 
 
+def _effective_mode(results: list[QuestionResult]) -> str:
+    """``extractive`` | ``llm`` | ``mixed`` | ``none`` theo số câu thực sự do LLM sinh."""
+    if not results:
+        return "none"
+    used = sum(1 for r in results if r.llm_used)
+    if used == 0:
+        return "extractive"
+    return "llm" if used == len(results) else "mixed"
+
+
 def _run_header(report: dict) -> list[str]:
     """Khối "Cấu hình chạy" để mọi con số truy được về đúng lần chạy."""
     settings = report.get("settings") or {}
     dataset = report.get("dataset") or {}
     index = report.get("index") or {}
+    git = report.get("git") or {}
+    gen = report.get("generation") or {}
+    warmup = report.get("warmup", "")
+    if report.get("warmup_requested") not in (None, warmup):
+        warmup = f"{warmup} (yêu cầu {report['warmup_requested']})"
     rows = [
         ("Thời điểm chạy (UTC)", report.get("generated_at", "")),
-        ("Git commit", report.get("git_commit", "")),
+        ("Git commit", git.get("commit") or report.get("git_commit", "")),
+        ("Trạng thái git", git.get("state", "")),
         ("Bộ câu hỏi", dataset.get("path", "")),
         ("sha256 bộ câu hỏi", (dataset.get("sha256") or "")[:16]),
-        ("Chế độ trả lời", settings.get("mode", "")),
-        ("Embedder", settings.get("embedder", "")),
+        ("Chế độ trả lời (cấu hình)", settings.get("mode", "")),
+        ("Chế độ trả lời (thực tế)", gen.get("mode_effective", "")),
+        ("Phương thức truy hồi", settings.get("method", "")),
+        ("Embedder (cấu hình)", settings.get("embedder", "")),
+        ("Embedder (chỉ mục đã nạp)", index.get("embedder", "")),
         ("Reranker", settings.get("reranker", "")),
         ("LLM provider / model", settings.get("llm", "")),
-        ("Warmup (câu, không tính điểm)", report.get("warmup", "")),
+        ("Warmup (câu đã chạy, không tính điểm)", warmup),
         ("sha256 manifest chỉ mục", (report.get("index_manifest_hash") or "")[:16]),
         ("Số chunk trong chỉ mục", index.get("n_chunks", index.get("chunks", ""))),
     ]
@@ -278,6 +301,11 @@ def _run_header(report: dict) -> list[str]:
     out = ["## Cấu hình chạy", "", "| Mục | Giá trị |", "|---|---|"]
     out += [f"| {k} | `{v}` |" for k, v in rows]
     out.append("")
+    warnings = report.get("provenance_warnings") or []
+    if warnings:
+        out += ["**Cảnh báo provenance:**", ""]
+        out += [f"- {w}" for w in warnings]
+        out.append("")
     return out
 
 
