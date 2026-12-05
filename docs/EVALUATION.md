@@ -246,6 +246,7 @@ cross-encoder. A2 (#13) sẽ đo on/off article-level và các cấu hình liên
 - **Chưa đo** trên câu hỏi đa ý, câu hỏi mơ hồ, câu hỏi cần tính toán, hoặc văn
   bản ngoài 7 luật.
 - Chưa đo mức tiêu thụ bộ nhớ và throughput khi nhiều người dùng đồng thời.
+- **Chưa có bộ test độc lập từ nguồn dữ liệu bên ngoài.** Bộ YuITC chưa được sử dụng do chưa xác minh đầy đủ quyền sử dụng dữ liệu upstream. Xem [báo cáo kiểm tra license W1-B5](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md). Các kết quả hiện tại dựa trên bộ dev 30 câu. Các bộ demo, hard OOD, robustness và ambiguous do nhóm tự xây dựng cần được báo cáo riêng theo mục đích đánh giá, không được trình bày như một bộ test độc lập từ nguồn bên ngoài.
 
 ## 7. Cách thêm câu hỏi mới
 
