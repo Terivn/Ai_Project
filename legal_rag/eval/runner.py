@@ -171,6 +171,8 @@ class Evaluator:
                 llm_used=bool(getattr(ans, "llm_used", ans.mode.startswith("llm:"))),
                 llm_fallback=bool(ans.llm_fallback),
                 llm_error=str(getattr(ans, "llm_error", "") or ""),
+                llm_error_type=str(getattr(ans, "llm_error_type", "") or ""),
+                llm_ms=float(getattr(ans, "llm_ms", 0.0) or 0.0),
                 warnings=list(ans.warnings),
             )
 

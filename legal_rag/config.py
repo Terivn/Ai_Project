@@ -86,7 +86,12 @@ class Settings:
     llm_api_key: str = ""
     llm_temperature: float = 0.1
     llm_max_tokens: int = 700
-    llm_timeout: int = 90
+    # #4 (W1-C4): timeout mỗi request + ngân sách tổng (gồm retry/backoff).
+    llm_timeout: int = 20
+    llm_total_budget: float = 25.0
+    llm_max_retries: int = 1
+    llm_retry_backoff: float = 0.5
+    llm_fail_fast: bool = True
     min_confidence: float = 0.60
     answer_max_sentences: int = 4
 

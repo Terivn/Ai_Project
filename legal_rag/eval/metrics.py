@@ -213,6 +213,8 @@ class QuestionResult:
     llm_used: bool = False
     llm_fallback: bool = False
     llm_error: str = ""
+    llm_error_type: str = ""
+    llm_ms: float = 0.0
     metrics: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -236,6 +238,8 @@ class QuestionResult:
             "llm_used": self.llm_used,
             "llm_fallback": self.llm_fallback,
             "llm_error": self.llm_error,
+            "llm_error_type": self.llm_error_type,
+            "llm_total_ms": round(float(self.llm_ms), 2),
             "metrics": {k: round(float(v), 4) for k, v in self.metrics.items()},
             "warnings": self.warnings,
         }
@@ -284,11 +288,14 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
     generation_lat = [r.generation_ms for r in results]
     mode_counts: dict[str, int] = {}
     error_counts: dict[str, int] = {}
+    type_counts: dict[str, int] = {}
     for r in results:
         mode_counts[r.answer_mode or "unknown"] = mode_counts.get(r.answer_mode or "unknown", 0) + 1
         if r.llm_error:
             kind = r.llm_error.split(":", 1)[0]
             error_counts[kind] = error_counts.get(kind, 0) + 1
+        if r.llm_error_type:
+            type_counts[r.llm_error_type] = type_counts.get(r.llm_error_type, 0) + 1
 
     def lat_stats(values: list[float]) -> dict[str, float]:
         return {
@@ -369,6 +376,10 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
             "llm_used": sum(1 for r in results if r.llm_used),
             "llm_fallback": sum(1 for r in results if r.llm_fallback),
             "llm_errors": dict(sorted(error_counts.items())),
+            # Tên theo #4 (W1-C4): số câu fallback, lỗi theo loại, thời gian LLM.
+            "llm_fallback_count": sum(1 for r in results if r.llm_fallback),
+            "llm_error_type": dict(sorted(type_counts.items())),
+            "llm_total_ms": lat_stats([r.llm_ms for r in results if r.llm_ms > 0]),
         },
         "per_question": [r.to_dict() for r in results],
     }
@@ -549,6 +560,12 @@ def to_markdown(report: dict) -> str:
             f"| Số câu LLM lỗi → fallback extractive | {gen.get('llm_fallback', 0)} |",
             f"| Lỗi LLM theo loại | {errors} |",
         ]
+        llm_lat = gen.get("llm_total_ms") or {}
+        if llm_lat.get("mean"):
+            lines.append(
+                f"| Thời gian LLM trung bình / p95 (ms, gồm thử lại) | "
+                f"{llm_lat['mean']:.1f} / {llm_lat['p95']:.1f} |"
+            )
     lines += [
         "",
         "## Chi tiết theo câu hỏi",
