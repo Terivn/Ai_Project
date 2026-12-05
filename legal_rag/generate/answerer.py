@@ -11,12 +11,25 @@ from ..ingest.token_counter import TokenizerUnavailableError, load_sentence_tran
 from ..index.retriever import LegalIndex, SearchResult
 from ..types import Answer, Citation
 from . import extractive
+from .claims import MIN_KEPT_CHARS, ClaimReport, SourceInfo, verify_claims
 from .errors import safe_error_summary
 from .llm import LLMError, build_llm
 from .postprocess import is_refusal, rewrite_citation_markers
 from .prompts import SYSTEM_PROMPT, build_context, build_user_prompt, refusal_message
 
 logger = logging.getLogger(__name__)
+
+CLAIM_GUARD_WARNING = "LLM claim không được nguồn hỗ trợ; đã fallback/loại bỏ."
+
+
+class ClaimGuardRejected(LLMError):
+    """Câu trả lời LLM có quá ít claim được nguồn hỗ trợ → fallback extractive (#5)."""
+
+    error_type = "claim_guard"
+
+    def __init__(self, message: str, report: ClaimReport) -> None:
+        super().__init__(message)
+        self.report = report
 
 
 class RAGAnswerer:
@@ -193,6 +206,7 @@ class RAGAnswerer:
         llm_error = ""
         llm_error_type = ""
         llm_ms = 0.0
+        claim_report: ClaimReport | None = None
         if self.llm is not None:
             t_llm = time.perf_counter()
             try:
@@ -231,6 +245,50 @@ class RAGAnswerer:
                         )
                         for i, u in enumerate(used, start=1)
                     ]
+                    # --- Claim-level guard (#5): đối chiếu từng câu LLM với chunk nó dẫn.
+                    sources = {
+                        i: SourceInfo(
+                            text=" ".join(
+                                x
+                                for x in (
+                                    u.chunk.doc_title,
+                                    u.chunk.doc_number,
+                                    f"Điều {u.chunk.article_no}." if u.chunk.article_no else "",
+                                    u.chunk.article_title,
+                                    u.chunk.raw_text or u.chunk.text,
+                                )
+                                if x
+                            ),
+                            article_no=str(u.chunk.article_no or ""),
+                            clause=str(u.chunk.clause or ""),
+                        )
+                        for i, u in enumerate(used, start=1)
+                    }
+                    claim_report = verify_claims(raw, sources)
+                    claim_guard = "passed"
+                    if is_refusal(raw):
+                        # LLM từ chối đúng mẫu → giữ nguyên refusal, không fallback.
+                        claim_guard = "refusal"
+                    elif claim_report.needs_guard:
+                        kept = claim_report.supported_text()
+                        reasons = sorted(
+                            {r for c in claim_report.claims for r in c.reasons}
+                        )[:3]
+                        if len(kept) < MIN_KEPT_CHARS:
+                            raise ClaimGuardRejected(
+                                "claim_support="
+                                f"{claim_report.claim_support:.2f}; " + "; ".join(reasons),
+                                claim_report,
+                            )
+                        raw = kept
+                        claim_guard = "filtered"
+                        removed = sum(
+                            1 for c in claim_report.claims if not (c.markers and c.supported)
+                        )
+                        warnings.append(
+                            f"{CLAIM_GUARD_WARNING} Đã bỏ {removed} câu không được nguồn hỗ trợ"
+                            + (f" ({'; '.join(reasons)})." if reasons else ".")
+                        )
                     text, citations, pp_warnings = rewrite_citation_markers(raw, source_citations)
                     warnings.extend(pp_warnings)
                     confidence = self._confidence(question, focus, bool(citations))
@@ -246,6 +304,9 @@ class RAGAnswerer:
                         evidence_sufficient=sufficient,
                         mode=f"llm:{self.llm.name}",
                         llm_ms=llm_ms,
+                        citation_faithfulness=claim_report.citation_faithfulness,
+                        claim_support=claim_report.claim_support,
+                        claim_guard=claim_guard,
                         retrieval=trace,
                         latency_ms=(time.perf_counter() - t0) * 1000,
                         warnings=warnings,
@@ -256,11 +317,19 @@ class RAGAnswerer:
                 warnings.append(f"Tokenizer không khả dụng ({exc}); đã dùng trích xuất offline.")
                 llm_fallback = True
             except LLMError as exc:
-                # Không đưa thông báo gốc (có thể chứa body của nhà cung cấp) ra
-                # API/báo cáo/log: chỉ tên lớp, loại lỗi và mã HTTP (#33 R-01).
                 llm_error = safe_error_summary(exc)
-                logger.warning("LLM lỗi, chuyển sang extractive: %s", llm_error)
-                warnings.append(f"LLM không khả dụng ({llm_error}); đã dùng trích xuất offline.")
+                if isinstance(exc, ClaimGuardRejected):
+                    # Lý do do claim guard tự sinh từ báo cáo kiểm chứng, không
+                    # phải nội dung nhà cung cấp trả về.
+                    logger.warning("Claim guard loại câu trả lời LLM: %s", exc)
+                    warnings.append(
+                        f"{CLAIM_GUARD_WARNING} Đã dùng trích xuất offline ({exc})."
+                    )
+                else:
+                    # Không đưa thông báo gốc (có thể chứa body của nhà cung cấp)
+                    # ra API/báo cáo/log: chỉ tên lớp, loại lỗi và mã HTTP (#33 R-01).
+                    logger.warning("LLM lỗi, chuyển sang extractive: %s", llm_error)
+                    warnings.append(f"LLM không khả dụng ({llm_error}); đã dùng trích xuất offline.")
                 llm_fallback = True
                 llm_error_type = getattr(exc, "error_type", "error")
                 llm_ms = (time.perf_counter() - t_llm) * 1000
@@ -296,6 +365,11 @@ class RAGAnswerer:
             llm_error=llm_error,
             llm_error_type=llm_error_type,
             llm_ms=llm_ms,
+            # Khi fallback vì claim guard, vẫn ghi điểm của câu trả lời LLM bị loại
+            # để báo cáo so sánh LLM/extractive (#5, #18).
+            citation_faithfulness=claim_report.citation_faithfulness if claim_report else None,
+            claim_support=claim_report.claim_support if claim_report else None,
+            claim_guard="fallback" if llm_error_type == "claim_guard" else "",
             retrieval=trace,
             latency_ms=(time.perf_counter() - t0) * 1000,
             warnings=warnings,

@@ -118,6 +118,17 @@ nghĩa #2 là 0,5 (F1 = 2/3) và `joint_strict` = 0.
 Các hàm trên nằm trong `legal_rag.eval.metrics` để mọi báo cáo dùng chung một
 định nghĩa; script ablation của A2 (#28, chưa gộp) nên gọi lại chúng khi gộp.
 
+### Kiểm chứng claim của LLM (#5)
+
+Chỉ tính trên câu có đầu ra LLM (kể cả câu bị guard loại, chạy với `--llm`):
+
+- **citation_faithfulness** — marker `[S i]` trỏ đúng nguồn đã cung cấp / tổng
+  marker.
+- **claim_support** — câu có citation và qua kiểm tra số liệu, Điều/Khoản, phủ
+  định / tổng câu có citation. Đây là heuristic: không bắt được diễn giải sai
+  mà không đổi số hay từ khoá.
+- Với câu trả lời LLM, `joint_strict` đòi thêm `claim_support >= 0,7`.
+
 ### Câu trả lời
 
 - **contains_rate** — tỷ lệ cụm `answer_contains` xuất hiện trong câu trả lời.

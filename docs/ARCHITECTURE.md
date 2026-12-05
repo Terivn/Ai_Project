@@ -333,8 +333,20 @@ từ chối thay vì đưa ra câu trả lời thiếu căn cứ.
   (25 s): timeout của request cuối được cắt theo thời gian còn lại. Endpoint
   cloud thiếu key thì báo lỗi ngay, không gửi request. Thông báo lỗi được lọc
   để không chứa API key.
+- **Claim guard (#5)** — `generate/claims.py` tách câu trả lời LLM thành
+  từng câu; với câu có marker `[S i]`, kiểm tra (heuristic): mọi con số có
+  trong chunk được dẫn, "Điều N"/"khoản K" khớp nguồn, từ phủ định/ngoại lệ
+  (không, chưa, trừ, ngoại lệ, cấm) không tự thêm vào. Câu không trích dẫn mà
+  nêu con số không có trong nguồn nào cũng bị tính là sai số liệu.
+  `citation_faithfulness` = marker hợp lệ / tổng marker; `claim_support` =
+  claim có căn cứ / claim có citation. Nếu `claim_support < 0,7`, có số liệu
+  sai, hoặc > 30% marker không hợp lệ: bỏ các câu không có căn cứ
+  (`claim_guard=filtered`); còn dưới 40 ký tự thì fallback extractive
+  (`claim_guard=fallback`, `llm_fallback=true`). LLM từ chối đúng mẫu thì giữ
+  nguyên (`claim_guard=refusal`). Giao diện hiển thị "LLM + kiểm chứng claim"
+  hoặc "Fallback: claim LLM không được nguồn hỗ trợ".
 - `Answer` ghi `llm_error_type` (config/timeout/rate_limit/server/connection/
-  budget) và `llm_ms`; báo cáo eval có `generation.llm_fallback_count`,
+  budget/claim_guard) và `llm_ms`; báo cáo eval có `generation.llm_fallback_count`,
   `llm_error_type`, `llm_total_ms`.
 - `temperature` mặc định 0,1 để giảm bịa.
 
