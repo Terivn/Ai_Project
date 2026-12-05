@@ -76,6 +76,7 @@ OFFICIAL_N_ANSWERABLE = 25
 OFFICIAL_N_UNANSWERABLE = 5
 OFFICIAL_INDEX_N_CHUNKS = 3281
 OFFICIAL_INDEX_EMBEDDER = "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+OFFICIAL_INDEX_MANIFEST_SHA256 = "61473b7101fda679ca1694f099957e5f03b0019f6ae6b62a49ff29f778f80ebc"
 
 
 class ProtocolError(RuntimeError):
@@ -708,6 +709,16 @@ def _validate_official_protocol(
     # R-01a (follow-up Vòng 2/3 của PR #28): xác nhận identity thực sự của bộ
     # dev đóng băng và index MiniLM đã được nhóm phê duyệt, không chỉ kiểm
     # cấu trúc dữ liệu. Dataset khác có cùng số câu/split vẫn bị bắt ở đây.
+    # R-01a (Vòng 6): xác thực manifest SHA256 của index – đảm bảo snapshot index
+    # không bị thay đổi sau khi được phê duyệt.
+    manifest_sha256 = hashlib.sha256(
+        (settings.index_dir / "manifest.json").read_bytes()
+    ).hexdigest()
+    if manifest_sha256 != OFFICIAL_INDEX_MANIFEST_SHA256:
+        errors.append(
+            f"manifest index SHA256 {manifest_sha256} không khớp bộ dev "
+            f"chính thức {OFFICIAL_INDEX_MANIFEST_SHA256}"
+        )
     dataset_sha256 = hashlib.sha256(questions_path.read_bytes()).hexdigest()
     if dataset_sha256 != OFFICIAL_DATASET_SHA256:
         errors.append(
