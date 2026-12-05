@@ -44,17 +44,21 @@
 - Chỉ mục: BM25 tiếng Việt (giữ dấu + bỏ dấu + bigram) + dense embedding (MiniLM đa ngữ).
 - Fusion: Reciprocal Rank Fusion (k=60) → Heuristic rerank.
 - Generator: extractive (mặc định) hoặc LLM (tuỳ chọn, cần provider).
-- Corpus là **snapshot 7 văn bản đã thu thập**: Lao động, Đất đai, Nhà ở, Căn cước,
-  Bảo hiểm xã hội, Hôn nhân gia đình, Doanh nghiệp — **1.216 Điều**, **3.281 chunk**
-  trên snapshot hiện tại. Không tuyên bố đã cập nhật đầy đủ pháp luật hiện hành.
+- Corpus là **snapshot các văn bản đã thu thập** (B4 candidate hiện có 7 văn bản:
+  Lao động, Đất đai, Nhà ở, Căn cước, Bảo hiểm xã hội, Hôn nhân gia đình, Doanh
+  nghiệp). **Không đọc số cố định:** lấy số văn bản/Điều/chunk từ `/health` hoặc
+  `manifest.json` của candidate đã khoá, rồi điền `<n_documents>` / `<n_articles>` /
+  `<n_chunks>` trước khi quay. **1.216 Điều / 3.281 chunk chỉ là snapshot lịch sử
+  A1** (`index_version=8ea5b356f433`), không phải số của candidate nếu index khác.
+  Không tuyên bố đã cập nhật đầy đủ pháp luật hiện hành.
 
 **B-roll:** sơ đồ kiến trúc từ `docs/ARCHITECTURE.md`.
 
 ### 1:30–5:30 — Demo 8 câu hỏi (4 phút)
 
 Chạy trên **http://127.0.0.1:8000/** bằng candidate đã ghi SHA trong checklist.
-Bộ câu hỏi lấy từ bộ demo chính thức B4 (#30, `data/eval/demo_questions.jsonl`),
-giữ nguyên `id`, `gold_articles`, `expected_behavior`.
+Bộ câu hỏi lấy từ bộ demo chính thức B4 (#30, `data/eval/demo_questions.jsonl`,
+revision `b1d9520`), giữ nguyên `id`, `gold_articles`, `expected_behavior`.
 
 > **Trạng thái:** mọi câu dưới đây là **NOT_RUN** cho tới khi rehearsal trên
 > candidate tích hợp. Gold hợp lệ không đồng nghĩa câu trả lời/citation đã đạt.
@@ -71,11 +75,11 @@ cộng 20 giây chuyển cảnh/thao tác = **240 giây**. Phần này không v�
   **người lao động đồng ý bằng văn bản**.
 - 📍 Điểm nhấn: trích dẫn đúng Điều + khoản; trạng thái **NOT_RUN**.
 
-#### Câu 2 (dễ, 25s) — d03, thời hạn cấp lại thẻ căn cước
-> *"Cơ quan quản lý căn cước có bao lâu để cấp lại thẻ sau khi nhận đủ hồ sơ?"*
+#### Câu 2 (dễ, 25s) — d03, số lượng căn cước điện tử
+> *"Theo Luật Căn cước 2023, mỗi công dân Việt Nam được cấp bao nhiêu căn cước điện tử?"*
 
-- B4: `gold_articles=["26"]`, `expected_behavior="answer"`.
-- Kỳ vọng: **07 ngày làm việc** kể từ ngày nhận đủ hồ sơ.
+- B4: `gold_articles=["31"]`, `expected_behavior="answer"`.
+- Kỳ vọng: mỗi công dân được cấp **01 căn cước điện tử**.
 - 📍 Điểm nhấn: confidence bar + mode badge "Trích xuất"; trạng thái **NOT_RUN**.
 
 #### Câu 3 (dễ, 25s) — d06, chăm con ốm
@@ -192,11 +196,17 @@ artifact. Không trộn baseline, ablation và latency demo.
 
 ### 2. Chuẩn bị index/model và backup
 
-- [ ] Chuẩn bị **index snapshot đã kiểm chứng** đúng candidate: `bm25.pkl`,
-      `chunks.jsonl`, `parents.jsonl`, `manifest.json`, `documents.jsonl`.
-- [ ] Ghi hash/provenance của snapshot (ví dụ `index_version`, SHA file manifest).
-- [ ] Chuẩn bị **model cache MiniLM** sẵn trên máy; kiểm tra `LegalIndex.load()`
-      và dense search thật sự bật (không rơi về hashing/BM25-only).
+- [ ] Backup **toàn bộ thư mục index** đã kiểm chứng, không chỉ một phần:
+      `bm25.pkl`, `bm25_meta.json`, `chunks.jsonl`, `parents.jsonl`,
+      `manifest.json`, `chunk_ids.json`, `embeddings.npy`, `embeddings_meta.json`;
+      kèm `documents.jsonl`/corpus và `documents_path` tương ứng của candidate.
+      Thiếu `embeddings.npy` thì `LegalIndex.load()` vẫn nạp nhưng **mất dense**,
+      không còn đúng cấu hình hybrid/MiniLM đã đánh giá.
+- [ ] Ghi manifest/hash của **bộ backup đầy đủ**: `index_version`, `embedder`,
+      SHA256 archive hoặc từng file, commit/config hiệu lực.
+- [ ] Chuẩn bị và backup **model cache MiniLM** + effective config; kiểm tra
+      `LegalIndex.load()` và dense search thật sự bật (không rơi về
+      hashing/BM25-only).
 - [ ] Giữ **bản backup** snapshot đã kiểm chứng; khôi phục vào thư mục riêng
       hoặc chạy từ candidate directory riêng — **không ghi đè** frozen baseline.
 - [ ] Nếu buộc phải rebuild: dùng đúng corpus/embedder/config của candidate, ghi
@@ -215,8 +225,10 @@ artifact. Không trộn baseline, ablation và latency demo.
 - [ ] Test offline toggle: `?offline=1` trả `mode=extractive`, `llm_fallback=false`.
 - [ ] Nếu so sánh LLM: provider online đã cấu hình, không hiện key; kiểm `mode`
       và `llm_fallback`; nếu C4/C7 chưa đạt → NOT_RUN/pre-record có nhãn.
-- [ ] Test backup: khôi phục snapshot từ bản backup vào thư mục riêng và chạy lại
-      một câu; xác nhận `index_version` đúng.
+- [ ] Test backup: khôi phục snapshot từ bản backup vào thư mục riêng; xác nhận
+      dense thật sự được nạp (`index.dense is not None`), số vector khớp số chunk,
+      `embedder_signature` khớp `embeddings_meta.json`, `index_version`/identity
+      đúng, rồi chạy smoke test hybrid một câu — không chỉ kiểm `index_version`.
 
 ### Cấu hình quay
 
