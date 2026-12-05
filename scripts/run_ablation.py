@@ -75,6 +75,7 @@ OFFICIAL_N_QUESTIONS = 30
 OFFICIAL_N_ANSWERABLE = 25
 OFFICIAL_N_UNANSWERABLE = 5
 OFFICIAL_INDEX_N_CHUNKS = 3281
+OFFICIAL_INDEX_EMBEDDER = "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 
 class ProtocolError(RuntimeError):
@@ -679,10 +680,13 @@ def _validate_official_protocol(
     embed_meta = _read_json(settings.index_dir / "embeddings_meta.json")
     manifest_sig = str(manifest.get("embedder", ""))
     dense_sig = str(embed_meta.get("signature", ""))
-    if not manifest_sig.startswith("st-"):
+    # R-01a (follow-up Vòng 5 của PR #28): xác nhận identity thực sự của bộ
+    # dev đóng băng và index MiniLM đã được nhóm phê duyệt, không chỉ kiểm
+    # cấu trúc dữ liệu. Dataset khác có cùng số câu/split vẫn bị bắt ở đây.
+    if manifest_sig != OFFICIAL_INDEX_EMBEDDER:
         errors.append(
-            "manifest index không dùng SentenceTransformer/MiniLM "
-            f"(embedder={manifest_sig or 'thiếu'})"
+            "index không dùng đúng SentenceTransformer/MiniLM đã phê duyệt "
+            f"(embedder={manifest_sig or 'thiếu'}, cần {OFFICIAL_INDEX_EMBEDDER})"
         )
     if dense_sig != manifest_sig:
         errors.append(
