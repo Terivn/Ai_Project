@@ -165,7 +165,13 @@ def _resolve_out(out: str | None) -> Path:
             )
         return path
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    return DEFAULT_OUTPUT_DIR / stamp / "cache_evidence.json"
+    path = DEFAULT_OUTPUT_DIR / stamp / "cache_evidence.json"
+    if path.exists():
+        raise SystemExit(
+            f"Output run mới đã tồn tại: {path}. Chờ sang giây tiếp theo "
+            "hoặc chỉ định --out khác."
+        )
+    return path
 
 
 def _questions_meta(path: Path, rows: list[dict]) -> dict:

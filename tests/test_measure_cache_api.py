@@ -42,11 +42,31 @@ def test_resolve_out_tu_choi_ghi_de_artifact_cu(tmp_path):
         module._resolve_out(str(path))
 
 
-def test_resolve_out_mac_dinh_tao_run_moi():
+def test_resolve_out_mac_dinh_tao_run_moi(tmp_path, monkeypatch):
     module = _load_module()
+    monkeypatch.setattr(module, "DEFAULT_OUTPUT_DIR", tmp_path / "cache_runs")
     path = module._resolve_out(None)
     assert "cache_runs" in path.as_posix()
     assert path.name == "cache_evidence.json"
+
+
+def test_resolve_out_mac_dinh_tu_choi_run_da_co(tmp_path, monkeypatch):
+    module = _load_module()
+    monkeypatch.setattr(module, "DEFAULT_OUTPUT_DIR", tmp_path)
+
+    class FixedDatetime:
+        @classmethod
+        def now(cls, tz=None):
+            from datetime import datetime, timezone
+
+            return datetime(2026, 12, 5, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(module, "datetime", FixedDatetime)
+    existing = tmp_path / "20261205T000000Z" / "cache_evidence.json"
+    existing.parent.mkdir()
+    existing.write_text("{}", encoding="utf-8")
+    with pytest.raises(SystemExit, match="đã tồn tại"):
+        module._resolve_out(None)
 
 
 def test_contract_dat_khi_miss_false_hit_true():
