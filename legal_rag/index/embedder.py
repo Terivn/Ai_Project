@@ -122,6 +122,15 @@ class SentenceTransformerEmbedder:
     def signature(self) -> str:
         return self.name
 
+    @property
+    def runtime_limit(self) -> int:
+        """Effective sequence limit of the loaded SentenceTransformer."""
+        return int(self._model.max_seq_length)
+
+    @property
+    def document_prefix(self) -> str:
+        return self._prefix("passage")
+
     def _prefix(self, kind: str) -> str:
         if self._is_e5:
             return _E5_PREFIX["query" if kind == "query" else "passage"]

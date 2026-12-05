@@ -42,7 +42,7 @@ class Settings:
     eval_dir: Path = PROJECT_ROOT / "data" / "eval"
 
     # ---- Embedding ----
-    # auto: dùng sentence-transformers nếu nạp được, ngược lại hashing.
+    # auto có thể fallback khi serving; ingest/build candidate MiniLM là strict.
     embedder: str = "auto"
     st_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embed_batch_size: int = 32
@@ -54,6 +54,9 @@ class Settings:
     chunk_max_chars: int = 900
     chunk_min_chars: int = 80
     chunk_overlap_clauses: int = 1
+    chunk_token_budget: int = 120
+    chunk_overlap_tokens: int = 16
+    chunk_tokenizer_revision: str = ""
     context_header: bool = True
 
     # ---- Truy hồi ----
@@ -73,6 +76,7 @@ class Settings:
     article_ranking: bool = True
     allow_soft_filter: bool = True
     max_context_chars: int = 9000
+    max_context_tokens: int = 0
     query_expansion: bool = True
 
     # ---- Sinh câu trả lời ----

@@ -4,17 +4,20 @@ Dùng ``HashingEmbedder`` thay cho mô hình neural để test nhanh, không c�
 mạng. Đây cũng chính là chế độ fallback của hệ thống trong CI.
 """
 
+import re
 import threading
 
+import pytest
 from fastapi.testclient import TestClient
 
 from legal_rag.api.app import create_app
 from legal_rag.config import default_settings
 from legal_rag.generate.answerer import RAGAnswerer
 from legal_rag.index import HashingEmbedder, LegalIndex
+from legal_rag.index import retriever as retriever_module
 from legal_rag.ingest.pipeline import ingest
-import pytest
-
+from legal_rag.ingest import pipeline as pipeline_module
+from legal_rag.ingest.token_counter import TokenizerUnavailableError
 from legal_rag.generate.llm import LLMError, OpenAICompatibleClient
 from legal_rag.types import Answer
 
@@ -77,6 +80,18 @@ CONG_VAN = """CÔNG VĂN HƯỚNG DẪN THỬ NGHIỆM
 """
 
 QUESTION = "Lao động nữ được nghỉ thai sản bao lâu?"
+
+
+class _UnitTokenCounter:
+    """Keep unit tests independent from the machine's Hugging Face cache."""
+
+    runtime_limit = 128
+
+    def content_offsets(self, text):
+        return [match.span() for match in re.finditer(r"\S+", text)]
+
+    def count(self, text):
+        return len(self.content_offsets(text)) + 2
 
 
 def _settings(tmp_path):
@@ -156,6 +171,33 @@ def test_ingest_build_answer_and_api(tmp_path):
     assert searched.json()["results"]
 
 
+def test_explicit_hashing_ingest_never_loads_minilm_tokenizer(tmp_path, monkeypatch):
+    settings = _settings(tmp_path)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("MiniLM tokenizer was loaded for hashing")
+    monkeypatch.setattr(pipeline_module, "load_sentence_transformer_token_counter", forbidden)
+    monkeypatch.setattr(retriever_module, "load_sentence_transformer_token_counter", forbidden)
+    docs, result, report = _ingest_mini_corpus(tmp_path, settings)
+    assert docs and result.chunks and report.chunks
+    assert all(chunk.token_count == 0 for chunk in result.chunks)
+    index = LegalIndex.build(settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False)
+    answer = RAGAnswerer(settings, index=index).ask(QUESTION)
+    assert answer.mode == "extractive" and answer.citations
+
+
+def test_minilm_ingest_requires_real_tokenizer(tmp_path, monkeypatch):
+    settings = _settings(tmp_path)
+    settings.embedder = "st"
+    settings.raw_dir.mkdir(parents=True, exist_ok=True)
+    (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
+    def unavailable(*args, **kwargs):
+        raise TokenizerUnavailableError("cache absent")
+    monkeypatch.setattr(pipeline_module, "load_sentence_transformer_token_counter", unavailable)
+    with pytest.raises(TokenizerUnavailableError, match="cache absent"):
+        ingest([settings.raw_dir], settings)
+    assert not settings.chunks_path.exists()
+
+
 def _run_with_timeout(fn, timeout=5.0):
     """Chạy ``fn`` trong luồng daemon và trả kết quả, tránh treo cả pytest."""
     result: dict = {}
@@ -204,6 +246,23 @@ def test_health_before_ask_still_works(tmp_path):
     assert client.get("/health").status_code == 200
     asked = client.post("/ask", json={"question": QUESTION, "top_k": 5})
     assert asked.status_code == 200
+
+
+def test_minilm_candidate_build_refuses_automatic_hashing_fallback(tmp_path, monkeypatch):
+    """A blocked MiniLM runtime cannot silently produce a falsely-labelled candidate."""
+    settings = _settings(tmp_path)
+    settings.embedder = "auto"
+    settings.raw_dir.mkdir(parents=True, exist_ok=True)
+    (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
+    ingest([settings.raw_dir], settings, token_counter=_UnitTokenCounter())
+    monkeypatch.setattr(
+        retriever_module, "load_sentence_transformer_token_counter", lambda *args, **kwargs: _UnitTokenCounter()
+    )
+    monkeypatch.setattr(
+        retriever_module, "get_embedder", lambda _settings: HashingEmbedder(256)
+    )
+    with pytest.raises(RuntimeError, match="từ chối fallback hashing"):
+        LegalIndex.build(settings, progress=False)
 
 
 def test_article_ranking_enriches_retrieval(tmp_path):
@@ -755,7 +814,11 @@ def test_ask_missing_index_returns_503(tmp_path):
     )
 
     assert response.status_code == 503
-    assert "build-index" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert "build-index" in detail
+    assert "khôi phục artifact từ Git" in detail
+    assert "README" in detail
+    assert "index riêng" in detail
 
 
 def test_health_marks_degraded_when_index_load_fails(tmp_path):

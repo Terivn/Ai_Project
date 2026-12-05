@@ -30,13 +30,13 @@ Thiết kế dựa trên ba tài liệu tham khảo:
   “không đủ thông tin” thay vì bịa.
 - **Giao diện web + API + CLI** bằng tiếng Việt; frontend tĩnh, không CDN.
 - **Đánh giá tái lập được**: 25 câu hỏi có đáp án + 5 câu ngoài miền, báo cáo
-  Markdown/JSON kèm cấu hình + sha256 bộ câu hỏi, 76 unit/integration test.
+  Markdown/JSON kèm cấu hình + sha256 bộ câu hỏi, bộ unit/integration tests.
 
 ## Kết quả đánh giá hiện tại
 
-Bộ vàng 30 câu (25 trả lời được, 5 ngoài miền), `k = 10`, chỉ mục 3.281 chunk.
-Snapshot này đo sau #12 (article-level ranking + `expand_parent`); số liệu
-baseline trước #12 được giữ trong `docs/EVALUATION.md`:
+Bộ vàng 30 câu (25 trả lời được, 5 ngoài miền), `k = 10`, chỉ mục frozen baseline
+3.281 chunk. Snapshot này đo sau #12 (article-level ranking + `expand_parent`);
+số liệu trước #12 được giữ trong `docs/EVALUATION.md`:
 
 | Nhóm | Thước đo | Kết quả |
 |---|---|---:|
@@ -76,18 +76,53 @@ pip install -r requirements.txt
 > & $PY -m legal_rag stats
 > ```
 
-Repo đã kèm corpus, chunk và chỉ mục trong `data/`. Nếu cần dựng lại từ đầu:
+### Sử dụng chỉ mục có sẵn
+
+Repository đã cung cấp corpus và index baseline gồm 3.281 retrieval chunks. Sau
+khi cài đặt dependencies, có thể chạy `python -m legal_rag stats`,
+`python -m legal_rag ask` hoặc `python -m legal_rag serve` mà không cần ingest/build lại.
+
+Không chạy `ingest` hoặc `build-index` trên đường dẫn baseline mặc định để khôi
+phục chỉ mục. Pipeline token-based W1-B2 tạo corpus mới với ranh giới chunk khác;
+bước build MiniLM mới cũng từ chối các input vượt token budget.
+
+### Khôi phục baseline
+
+Khi corpus/index baseline bị thiếu hoặc hỏng, khôi phục artifact đã lưu trong Git
+từ checkpoint `b473049f24a3cbe5e280bfa314cb7089f58d9a0a`. Checkpoint này
+chứa frozen baseline, không phải revision đã được xác minh của lần build index lịch sử.
+
+Ưu tiên sử dụng checkout/worktree sạch hoặc bản sao dự phòng đã xác minh. Nếu
+khôi phục tại working tree hiện tại, kiểm tra và sao lưu thay đổi local trước
+khi khôi phục các file đã được Git theo dõi trong `data/corpus` và `data/index`.
+Sau khôi phục, đối chiếu SHA256 với bảng frozen baseline trong
+[báo cáo W1-B2](docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md#baseline-sha256-protection)
+và chạy `python -m legal_rag stats`.
+
+### Tạo candidate mới
+
+Khi cần ingest/build mới, sử dụng thư mục corpus và index riêng, không ghi đè baseline.
+Ví dụ PowerShell cho môi trường thử nghiệm riêng có tokenizer/model đã pin đúng
+snapshot và runtime MiniLM khả dụng (có thể dùng WSL như thực nghiệm W1-B2):
 
 ```powershell
-# 1) Chuẩn hoá văn bản thô (đã có data/raw/documents.jsonl)
-& $PY -m legal_rag ingest
+$env:LEGAL_RAG_CORPUS_DIR = "data/corpus_v2"
+$env:LEGAL_RAG_INDEX_DIR = "data/index_v2"
+$env:LEGAL_RAG_EMBEDDER = "st"
+$env:LEGAL_RAG_CHUNK_TOKENIZER_REVISION = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+$env:LEGAL_RAG_CHUNK_TOKEN_BUDGET = "120"
+$env:LEGAL_RAG_CHUNK_OVERLAP_TOKENS = "16"
+$env:LEGAL_RAG_DOC2QUERY = "false"
 
-# 2) Xây chỉ mục BM25 + dense (~1–2 phút trên CPU)
-& $PY -m legal_rag build-index
+python -m legal_rag ingest
+python -m legal_rag build-index
+python -m legal_rag stats
 ```
 
-`ingest` mặc định đọc `data/raw/documents.jsonl` (bản đã chuẩn hoá) để tránh
-nạp trùng các tệp PDF/HTML gốc.
+Khi thực sự tái tạo, chọn đường dẫn candidate riêng **chưa tồn tại**; không chạy
+vào `data/corpus_v2` hoặc `data/index_v2` nếu chúng đã chứa artifact thực nghiệm
+cần bảo toàn. `ingest` mặc định đọc `data/raw/documents.jsonl` để tránh nạp trùng
+các tệp PDF/HTML gốc. Khôi phục các biến môi trường sau khi kết thúc thử nghiệm.
 
 ## Sử dụng nhanh
 
@@ -122,25 +157,22 @@ và LuatVietnam):
 
 | Văn bản | Số hiệu | Điều | Chunk |
 |---|---|---:|---:|
-| Luật Đất đai 2024 | 31/2024/QH15 | 260 | 1.000 |
+| Luật Đất đai 2024 | 31/2024/QH15 | 260 | 1.001 |
 | Bộ luật Lao động 2019 | 45/2019/QH14 | 220 | 375 |
-| Luật Nhà ở 2023 | 27/2023/QH15 | 198 | 627 |
-| Luật Căn cước 2023 | 26/2023/QH15 | 46 | 118 |
+| Luật Nhà ở 2023 | 27/2023/QH15 | 198 | 629 |
+| Luật Căn cước 2023 | 26/2023/QH15 | 46 | 117 |
 | Luật Bảo hiểm xã hội 2024 | 41/2024/QH15 | 141 | 357 |
 | Luật Hôn nhân và gia đình 2014 | 52/2014/QH13 | 133 | 182 |
-| Luật Doanh nghiệp 2020 | 59/2020/QH14 | 218 | 623 |
-| **Tổng** | | **1.216** | **3.282** |
+| Luật Doanh nghiệp 2020 | 59/2020/QH14 | 218 | 620 |
+| **Tổng** | | **1.216** | **3.281** |
 
 - `data/raw/`: PDF/HTML gốc và `documents.jsonl` đã chuẩn hoá.
 - `data/corpus/`: `documents.jsonl`, `chunks.jsonl`.
 - `data/index/`: BM25, embeddings, chunk/parent, manifest.
 - `data/eval/`: bộ câu hỏi vàng và kết quả đánh giá.
 
-> Số chunk trong bảng là của chỉ mục kèm sẵn. Nếu chạy lại `ingest` trên
-> `documents.jsonl` (vốn đã qua chuẩn hoá một lần), một vài ranh giới chunk có
-> thể lệch do bước làm sạch chạy lại; tổng số chunk thay đổi khoảng vài đơn vị.
-> Chất lượng truy hồi được đo trên chỉ mục kèm sẵn và có thể thay đổi nhẹ nếu
-> bạn dựng lại.
+> Số chunk trong bảng được đếm trực tiếp từ frozen `data/index/chunks.jsonl`.
+> Pipeline W1-B2 tạo candidate với ranh giới token khác, không tái tạo baseline.
 
 ## CLI
 
@@ -211,6 +243,25 @@ $env:LEGAL_RAG_MIN_CONFIDENCE = "0.55"
 & $PY -m legal_rag ask "..."
 ```
 
+Để ingest và build một **index hashing offline** mới, đặt
+`LEGAL_RAG_EMBEDDER=hashing` trước cả hai lệnh và cấu hình
+`LEGAL_RAG_CORPUS_DIR`/`LEGAL_RAG_INDEX_DIR` tới thư mục candidate riêng.
+Đường ingest này dùng chunking ký tự và không cần MiniLM tokenizer; kết quả
+không được coi là candidate MiniLM. Parent của dữ liệu mới vẫn lưu đủ Điều.
+
+Để build **candidate MiniLM**, dùng `embedder=st` hoặc `auto` với tokenizer
+đúng revision trong HF cache và SentenceTransformer runtime khả dụng. Ingest
+dùng 120 token tổng, overlap 16 trong cùng Khoản. Build kiểm tra text sau
+doc2query/prefix trước embedding; thiếu tokenizer/model hoặc vượt budget sẽ
+fail rõ ràng, không tự dùng hashing thay MiniLM. Không chạy ingest/build-index
+vào đường dẫn baseline mặc định khi thử candidate.
+
+`LEGAL_RAG_MAX_CONTEXT_TOKENS` giới hạn riêng phần context gửi LLM, không phải
+toàn bộ prompt. Nếu tokenizer không khả dụng hoặc không nguồn nào vừa ngân
+sách, `/ask` dùng extractive fallback với warning; parent lưu trên đĩa vẫn đủ.
+`chunk_min_chars` chỉ áp dụng cho đường chunking ký tự; đường token giữ fragment
+pháp lý ngắn.
+
 ### Dùng LLM (tuỳ chọn)
 
 Mặc định không cần LLM. Để bật diễn đạt bằng LLM tương thích OpenAI hoặc Ollama:
@@ -231,7 +282,7 @@ và từ chối nếu ngữ cảnh không đủ. Nếu LLM lỗi, hệ thống t
 
 ```powershell
 & $PY -m pytest tests -q
-# 64 passed
+# Xem số test hiện tại trong output pytest
 ```
 
 Test dùng `HashingEmbedder` cho bài tích hợp, không tải mô hình neural và không
@@ -241,9 +292,11 @@ synthetic, ingest → build → ask → API.
 
 ## Tuỳ chọn nâng cao
 
-- **Doc2query**: `python -m legal_rag synthetic --write-doc2query` rồi
+- **Doc2query**: Trong thư mục candidate riêng, chạy
+  `python -m legal_rag synthetic --write-doc2query` rồi
   `python -m legal_rag build-index --doc2query` để thêm truy vấn tổng hợp vào
-  văn bản được embed/đánh chỉ mục.
+  văn bản được embed/đánh chỉ mục. Build MiniLM sẽ từ chối text sau augmentation
+  nếu vượt token budget; không chạy lệnh này trên baseline mặc định.
 - **Fine-tune embedder**: `python scripts/finetune_embedder.py` (cần
   `sentence-transformers` + `torch`; nên đánh giá lại trước khi dùng).
 - **Reranker**: `--reranker late` (ColBERT-style MaxSim, cần model neural) hoặc
@@ -274,7 +327,7 @@ legal_rag/
   api/        FastAPI + giao diện HTML
 data/         raw, corpus, index, eval
 scripts/      prepare_corpus.py, finetune_embedder.py
-tests/        64 test
+tests/        unit/integration tests
 docs/         ARCHITECTURE.md, EVALUATION.md, DEMO_SCRIPT.md, demo/
 ```
 

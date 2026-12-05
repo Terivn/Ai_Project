@@ -617,7 +617,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except FileNotFoundError as exc:
             raise HTTPException(
                 status_code=503,
-                detail=f"Chưa có chỉ mục: {exc}. Chạy 'python -m legal_rag build-index'.",
+                detail=(
+                    f"Chưa có chỉ mục: {exc}. "
+                    "Nếu sử dụng baseline kèm repository, khôi phục artifact từ Git theo README. "
+                    "Nếu cần tạo chỉ mục mới, chạy ingest/build-index với đường dẫn corpus "
+                    "và index riêng."
+                ),
             ) from exc
         result = answer.to_dict()
         result["cached"] = False
