@@ -131,6 +131,41 @@ def test_citation_scores_deduplicate_by_article():
     assert r == 1.0
 
 
+def test_citation_thieu_so_dieu_tinh_la_trich_dan_sai():
+    """Review #34 R-01: trích dẫn không định danh được Điều nằm trong mẫu số."""
+    gold = {("d", "1")}
+    p, r, f1 = citation_scores([("d", "1"), ("e", "")], gold)
+    assert (p, r) == (pytest.approx(0.5), 1.0)
+    assert f1 == pytest.approx(2 / 3)
+    # Nhiều trích dẫn thiếu số Điều của cùng văn bản gộp làm một.
+    p, _, _ = citation_scores([("d", "1"), ("e", ""), ("e", "")], gold)
+    assert p == pytest.approx(0.5)
+    # Chỉ có trích dẫn thiếu số Điều → precision 0, không phải "không có trích dẫn".
+    assert citation_scores([("d", "")], gold) == (0.0, 0.0, 0.0)
+
+
+def test_cung_so_dieu_khac_van_ban_la_trich_dan_sai():
+    gold = {("d", "1")}
+    p, r, _ = citation_scores([("d", "1"), ("e", "1")], gold)
+    assert (p, r) == (pytest.approx(0.5), 1.0)
+
+
+def test_joint_strict_tung_dieu_kien_doc_lap():
+    """Review #34 R-02: mỗi điều kiện của joint_strict tự làm hỏng kết quả."""
+    # Đủ Điều trong top-k nhưng chỉ trích 1/2 Điều vàng → strict 0 dù proxy 1.
+    assert joint_strict(1.0, 0.5, 2, 1.0) == 0.0
+    assert joint_proxy(1.0, 1.0, 1.0) == 1.0
+    # Trích đủ nhưng top-k thiếu Điều vàng → strict 0.
+    assert joint_strict(0.5, 1.0, 2, 1.0) == 0.0
+    # Đủ cả hai nhưng thiếu thông tin vàng → strict 0.
+    assert joint_strict(1.0, 1.0, 2, 0.5) == 0.0
+    # Đủ cả ba → strict 1.
+    assert joint_strict(1.0, 1.0, 2, 1.0) == 1.0
+    # Câu một Điều: citation_recall 0.5 là đủ ngưỡng, 0.49 thì không.
+    assert joint_strict(1.0, 0.5, 1, 1.0) == 1.0
+    assert joint_strict(1.0, 0.49, 1, 1.0) == 0.0
+
+
 def test_wrong_article_with_matching_snippet_fails_both_joints():
     # Như q20 cũ: chứa "15 năm" nhưng trả sai Điều → không được tính đúng.
     hit1, cit_p, cit_r, full_r, contains = 0.0, 0.0, 0.0, 1.0, 1.0
@@ -180,3 +215,15 @@ def test_aggregate_reports_joint_ci_and_categories():
     md = to_markdown(report)
     assert "joint_strict" in md and "không** phải đúng tuyệt đối" in md
     assert "Khoảng tin cậy 95%" in md and "Theo nhóm câu hỏi" in md
+
+
+def test_bo_khong_co_cau_tra_loi_duoc_ghi_na():
+    rows = [QuestionResult(id="o", question="", category="ood", answerable=False,
+                           evidence_sufficient=False)]
+    report = aggregate(rows, k=10)
+    assert report["n_answerable"] == 0
+    assert "N/A" in to_markdown(report)
+    full = aggregate([QuestionResult(id="a", question="", answerable=True,
+                                     metrics={"hit@1": 1.0})], k=10)
+    assert "N/A" not in to_markdown(full)
+
