@@ -503,27 +503,15 @@ def _to_markdown(payload: dict) -> str:
             "",
         ]
 
-    chosen = payload["chosen"]
-    chosen_row = next(r for r in results if r["id"] == chosen["id"])
-    c = chosen_row["metrics"]
-    chosen_lines = [
-        "## Cấu hình chọn",
-        "",
-        f"**{chosen_row['label']}** — chọn theo quy tắc `{chosen['rule']}`.",
-        "",
-        f"- joint_strict = {_fmt(c['joint_strict'])}, joint_proxy = {_fmt(c['joint_proxy'])}, "
-        f"nDCG@10 = {_fmt(c['ndcg'])}, Hit@1 = {_fmt(c['hit@1'])}.",
-        f"- p50/p95 = {chosen_row['latency_ms']['p50']:.0f} / "
-        f"{chosen_row['latency_ms']['p95']:.0f} ms.",
-        f"- Cấu hình demo (`top_k_final`) = {payload.get('demo_top_k', 'n/a')}; "
-        f"bảng ablation đo ở `k = {k}`.",
-        f"- Trạng thái: **{chosen.get('status', 'tentative_on_dev')}** — "
-        f"{chosen.get('note', '')}",
-        "",
-    ]
-    if str(payload.get("protocol") or "official-dev-ablation") == "exploratory":
-        # R-01b (follow-up Vòng 2 của PR #28): run exploratory chỉ mang tính
-        # so sánh, không được xuất quyết định cấu hình default chính thức.
+    chosen = payload.get("chosen")
+    is_exploratory = (
+        str(payload.get("protocol") or "official-dev-ablation") == "exploratory"
+    )
+
+    if chosen is None or is_exploratory:
+        # R-01b: exploratory hoặc chosen=None → hiển thị mode, không dùng config chọn.
+        chosen_row = next(r for r in results if r["id"] == "hybrid-heuristic")
+        c = chosen_row["metrics"]
         chosen_lines = [
             "## Cấu hình chọn",
             "",
@@ -537,6 +525,24 @@ def _to_markdown(payload: dict) -> str:
             f"- Cấu hình demo (`top_k_final`) = {payload.get('demo_top_k', 'n/a')}; "
             f"bảng ablation đo ở `k = {k}`.",
             f"- Trạng thái: **exploratory** — không dùng để chọn cấu hình default chính thức.",
+            "",
+        ]
+    else:
+        chosen_row = next(r for r in results if r["id"] == chosen["id"])
+        c = chosen_row["metrics"]
+        chosen_lines = [
+            "## Cấu hình chọn",
+            "",
+            f"**{chosen_row['label']}** — chọn theo quy tắc `{chosen['rule']}`.",
+            "",
+            f"- joint_strict = {_fmt(c['joint_strict'])}, joint_proxy = {_fmt(c['joint_proxy'])}, "
+            f"nDCG@10 = {_fmt(c['ndcg'])}, Hit@1 = {_fmt(c['hit@1'])}.",
+            f"- p50/p95 = {chosen_row['latency_ms']['p50']:.0f} / "
+            f"{chosen_row['latency_ms']['p95']:.0f} ms.",
+            f"- Cấu hình demo (`top_k_final`) = {payload.get('demo_top_k', 'n/a')}; "
+            f"bảng ablation đo ở `k = {k}`.",
+            f"- Trạng thái: **{chosen.get('status', 'tentative_on_dev')}** — "
+            f"{chosen.get('note', '')}",
             "",
         ]
     lines += chosen_lines
@@ -899,7 +905,12 @@ def main(argv: list[str] | None = None) -> int:
     md_path.write_text(_to_markdown(payload), encoding="utf-8")
 
     print()
-    print(f"✓ Chọn: {payload['chosen']['label']}")
+    chosen_val = payload.get("chosen")
+    if chosen_val is None:
+        chosen_label = "exploratory (chọn None)"
+    else:
+        chosen_label = chosen_val.get("label", "không có label")
+    print(f"✓ Chọn: {chosen_label}")
     print(f"✓ Đã ghi: {json_path}")
     print(f"✓ Đã ghi: {md_path}")
     return 0
