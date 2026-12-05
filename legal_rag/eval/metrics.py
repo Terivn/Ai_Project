@@ -82,18 +82,38 @@ def hit_at_1(ranked: list[ArticleKey], gold: set[ArticleKey]) -> float:
     return 1.0 if deduped and deduped[0] in gold else 0.0
 
 
+def _dedup_citations(keys: Iterable[ArticleKey]) -> list[ArticleKey]:
+    """Khử trùng trích dẫn theo ``(doc_id, article_no)``, **giữ** cả trích dẫn
+    thiếu số Điều (``article_no`` rỗng).
+
+    Khác ``_dedup`` của truy hồi (bỏ key thiếu số Điều): một trích dẫn không
+    định danh được Điều vẫn là một trích dẫn câu trả lời đưa ra, nên phải nằm
+    trong mẫu số precision và được tính là sai (review #34, R-01). Nhiều trích
+    dẫn thiếu số Điều của cùng văn bản gộp thành một.
+    """
+    seen: set[ArticleKey] = set()
+    out: list[ArticleKey] = []
+    for key in keys:
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(key)
+    return out
+
+
 def citation_scores(
     citations: list[ArticleKey], gold: set[ArticleKey]
 ) -> tuple[float, float, float]:
     """Trả về (precision, recall, F1) của trích dẫn, khử trùng theo Điều.
 
-    * precision = số Điều trích dẫn đúng / số Điều được trích dẫn (unique);
+    * precision = số Điều trích dẫn đúng / số trích dẫn duy nhất theo
+      ``(doc_id, article_no)``; trích dẫn thiếu số Điều được tính là **sai**;
     * recall    = số Điều vàng được trích dẫn / số Điều vàng.
 
     Trước #2, recall = 1.0 chỉ cần **một** trích dẫn đúng nên câu cần 2 Điều
     mà chỉ trích 1 Điều vẫn đạt recall tối đa.
     """
-    unique = _dedup(citations)
+    unique = _dedup_citations(citations)
     if not unique or not gold:
         return 0.0, 0.0, 0.0
     correct = {c for c in unique if c in gold}
@@ -434,6 +454,14 @@ def to_markdown(report: dict) -> str:
         f"- Số câu hỏi: **{report['n_questions']}** "
         f"({report['n_answerable']} trả lời được, {report['n_unanswerable']} ngoài miền)",
         f"- Chỉ mục: top-k = **{k}**",
+        *(
+            [
+                "- **Không có câu trả lời được**: các thước đo truy hồi, trích dẫn, "
+                "joint và CI bên dưới là N/A (ghi 0 chỉ vì không có mẫu)."
+            ]
+            if not report.get("n_answerable")
+            else []
+        ),
         "",
     ]
     lines.extend(_run_header(report))
