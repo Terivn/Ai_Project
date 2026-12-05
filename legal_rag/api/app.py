@@ -32,10 +32,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from contextlib import asynccontextmanager
-from pathlib import Path
-
-from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -330,7 +326,6 @@ def _index_ready(settings: Settings) -> bool:
     )
 
 
-
 def _server_git_commit() -> str:
     """Full SHA của revision server đang chạy (rỗng nếu không phải git repo)."""
     global _GIT_COMMIT
@@ -398,13 +393,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     state = _State(settings)
     cache = LRUCache(max_size=settings.cache_max_size)
     rate_limiter = RateLimiter(max_per_minute=settings.rate_limit_per_minute)
-
-    @asynccontextmanager
-    async def lifespan(_app: FastAPI):
-        # Prewarm trước khi uvicorn mở cổng: request /ask đầu tiên không phải
-        # trả giá lazy-load index + model embedding (10+ giây).
-        state.prewarm()
-        yield
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -615,7 +603,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 (time.monotonic() - cached["stored_at"]) * 1000.0, 2
             )
             return payload
-    def ask(req: AskRequest, offline: bool = Query(default=False)) -> dict:
         try:
             # Chọn nhánh offline *trước* khi khởi tạo answerer LLM mặc định:
             # request offline vẫn chạy được dù provider lỗi/thiếu key.

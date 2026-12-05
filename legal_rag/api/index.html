@@ -308,7 +308,6 @@ function renderAnswer(data) {
   } else {
     meta.push(`<span class="pill">${data.latency_ms.toFixed(0)} ms</span>`);
   }
-  meta.push(`<span class="pill">${data.latency_ms.toFixed(0)} ms</span>`);
   const t = data.retrieval || {};
   if (t.candidates_bm25 || t.candidates_dense) {
     meta.push(`<span class="pill">BM25 ${t.candidates_bm25} · dense ${t.candidates_dense}</span>`);
@@ -416,7 +415,6 @@ async function ask() {
     if (offline) url += "?offline=1";
     const t0 = performance.now();
     const data = await api.post(url, {
-    return api.post(url, {
       question,
       method: $("#method").value,
       doc_ids: docId ? [docId] : null,

@@ -17,7 +17,6 @@ import pytest
 
 from legal_rag.generate.llm import LLMError, OpenAICompatibleClient
 from legal_rag.types import Answer
-from legal_rag.generate.llm import LLMError, OpenAICompatibleClient
 
 LAO_DONG = """LUẬT LAO ĐỘNG 2019
 
@@ -615,7 +614,6 @@ def test_offline_switch_skips_configured_llm(tmp_path):
     again = client.post(
         "/ask", json={"question": "Lao động nữ nghỉ thai sản bao nhiêu tháng?"}
     ).json()
-    again = client.post("/ask", json={"question": QUESTION}).json()
     assert again["mode"] == "llm:counting"
     assert fake.calls == 2
     # Settings/answerer dùng chung không bị mutate bởi request offline.
