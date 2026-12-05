@@ -12,7 +12,7 @@ from legal_rag.index.embedder import content_hash
 from legal_rag.index import retriever as retriever_module
 from legal_rag.index.retriever import LegalIndex
 from legal_rag.types import Chunk
-from scripts.verify_index import verify
+from scripts.verify_index import main, verify
 
 
 def write_json(path, value):
@@ -195,3 +195,66 @@ def test_document_prefix_is_hashed_and_strictly_verified(built, monkeypatch):
     manifest["document_prefix"] = "query: "
     write_json(index / "manifest.json", manifest)
     assert any("text_hash mismatch" in error for error in verify(corpus, index, strict=True)[0])
+
+
+@pytest.mark.parametrize("field,value", [
+    ("git_commit", "short"),
+    ("git_commit", "g" * 40),
+    ("build_time", "not a timestamp"),
+    ("build_time", "2026-12-05T16:15:43"),
+])
+def test_invalid_revision_or_build_time_is_rejected(built, field, value):
+    corpus, index = built
+    manifest = json.loads((index / "manifest.json").read_text(encoding="utf-8"))
+    manifest[field] = value
+    write_json(index / "manifest.json", manifest)
+    assert any(field in error for error in verify(corpus, index, strict=True)[0])
+    assert main(["--corpus-dir", str(corpus), "--index-dir", str(index), "--strict"]) == 1
+
+
+@pytest.mark.parametrize("field,value", [
+    ("embedder_signature", None),
+    ("doc2query", True),
+    ("document_prefix", "query: "),
+    ("runtime_token_limit", 1),
+    ("chunk_token_budget", 1),
+])
+def test_config_snapshot_missing_or_inconsistent(built, field, value):
+    corpus, index = built
+    manifest = json.loads((index / "manifest.json").read_text(encoding="utf-8"))
+    if value is None:
+        manifest["config_snapshot"].pop(field)
+    else:
+        manifest["config_snapshot"][field] = value
+    write_json(index / "manifest.json", manifest)
+    assert any("config_snapshot" in error for error in verify(corpus, index, strict=True)[0])
+
+
+@pytest.mark.parametrize("stats", [
+    {},
+    {"method": "unknown", "min": None, "max": None, "mean": None},
+    {"method": "not_measured", "min": 1, "max": None, "mean": None},
+    {"method": "exact_tokenizer", "min": True, "max": 2, "mean": 1.5},
+    {"method": "exact_tokenizer", "min": 1, "max": 2, "mean": float("nan")},
+    {"method": "exact_tokenizer", "min": 1, "max": 2, "mean": 10 ** 400},
+    {"method": "exact_tokenizer", "min": 3, "max": 2, "mean": 2.5},
+    {"method": "exact_tokenizer", "min": 1, "max": 121, "mean": 100},
+])
+def test_invalid_token_statistics_are_rejected(built, stats):
+    corpus, index = built
+    manifest = json.loads((index / "manifest.json").read_text(encoding="utf-8"))
+    manifest["token_stats"] = stats
+    write_json(index / "manifest.json", manifest)
+    assert any("token_stats" in error for error in verify(corpus, index, strict=True)[0])
+
+
+@pytest.mark.parametrize("field,value", [
+    ("chunk_id", ""), ("chunk_id", "  "), ("text", ""), ("text", " \t "),
+])
+def test_blank_chunk_id_or_text_is_rejected(built, field, value):
+    corpus, index = built
+    path = index / "chunks.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    rows[0][field] = value
+    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    assert any("nonempty string chunk_id and text" in error for error in verify(corpus, index, strict=True)[0])

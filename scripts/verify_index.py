@@ -6,7 +6,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +23,74 @@ REQUIRED_PROVENANCE = (
     "text_hash", "corpus_sha256", "config_snapshot", "git_commit",
     "build_time", "n_chunks", "n_parents", "token_stats", "embedder_signature",
 )
+REQUIRED_CONFIG_SNAPSHOT = (
+    "requested_embedder", "embedder_signature", "st_model",
+    "chunk_tokenizer_revision", "chunk_token_budget", "embed_batch_size",
+    "embed_device", "hashing_dim", "openai_embedding_model", "doc2query",
+    "document_prefix", "runtime_token_limit",
+)
+REQUIRED_TOKEN_STATS = ("method", "min", "max", "mean")
+
+
+def validate_provenance_metadata(manifest: dict, errors: list[str]) -> None:
+    revision = manifest.get("git_commit")
+    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", revision) is None:
+        errors.append("git_commit must be a full 40-character hexadecimal SHA-1")
+
+    build_time = manifest.get("build_time")
+    if not isinstance(build_time, str):
+        errors.append("build_time must be a timezone-aware ISO 8601 timestamp")
+    else:
+        try:
+            timestamp = datetime.fromisoformat(build_time)
+            if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+                raise ValueError("timezone missing")
+        except ValueError:
+            errors.append("build_time must be a timezone-aware ISO 8601 timestamp")
+
+    snapshot = manifest.get("config_snapshot")
+    if not isinstance(snapshot, dict):
+        errors.append("config_snapshot must be an object")
+    else:
+        missing = [key for key in REQUIRED_CONFIG_SNAPSHOT if key not in snapshot]
+        if missing:
+            errors.append("config_snapshot missing required fields: " + ", ".join(missing))
+        for key in ("embedder_signature", "doc2query", "document_prefix",
+                    "runtime_token_limit", "chunk_token_budget"):
+            if key in snapshot and snapshot[key] != manifest.get(key):
+                errors.append(f"config_snapshot {key} mismatch")
+
+    stats = manifest.get("token_stats")
+    if not isinstance(stats, dict):
+        errors.append("token_stats must be an object")
+        return
+    missing_stats = [key for key in REQUIRED_TOKEN_STATS if key not in stats]
+    if missing_stats:
+        errors.append("token_stats missing required fields: " + ", ".join(missing_stats))
+        return
+    method = stats["method"]
+    if method == "not_measured":
+        if any(stats[key] is not None for key in ("min", "max", "mean")):
+            errors.append("token_stats not_measured values must be null")
+    elif method == "exact_tokenizer":
+        minimum, maximum, mean = stats["min"], stats["max"], stats["mean"]
+        finite_mean = type(mean) is int or (type(mean) is float and math.isfinite(mean))
+        if (type(minimum) is not int or type(maximum) is not int
+                or minimum <= 0 or maximum <= 0):
+            errors.append("token_stats exact min/max must be positive integers")
+        if not finite_mean:
+            errors.append("token_stats exact mean must be finite")
+        if (type(minimum) is int and type(maximum) is int
+                and finite_mean and not minimum <= mean <= maximum):
+            errors.append("token_stats exact min <= mean <= max required")
+        for key in ("chunk_token_budget", "runtime_token_limit"):
+            limit = manifest.get(key)
+            if type(limit) is not int or limit <= 0:
+                errors.append(f"token_stats exact {key} must be a positive integer")
+            elif type(maximum) is int and maximum > limit:
+                errors.append(f"token_stats max exceeds {key}")
+    else:
+        errors.append("token_stats method must be exact_tokenizer or not_measured")
 
 
 def sha256(path: Path) -> str:
@@ -58,8 +129,13 @@ def verify(corpus_dir: Path, index_dir: Path, *, strict: bool = False) -> tuple[
     documents = read_jsonl(corpus_dir / "documents.jsonl")
     vectors = np.load(index_dir / "embeddings.npy", allow_pickle=False)
 
+    if not isinstance(manifest, dict) or not isinstance(meta, dict):
+        return ["manifest and embeddings metadata must be objects"], False
+
     chunk_ids = [row.get("chunk_id") for row in chunks]
-    if not chunks or any(not isinstance(row.get("chunk_id"), str) or not isinstance(row.get("text"), str) for row in chunks):
+    if not chunks or any(not isinstance(row.get("chunk_id"), str) or not row["chunk_id"].strip()
+                         or not isinstance(row.get("text"), str) or not row["text"].strip()
+                         for row in chunks):
         errors.append("index chunks need nonempty string chunk_id and text")
     if len(chunk_ids) != len(set(chunk_ids)):
         errors.append("duplicate chunk_id in index chunks")
@@ -104,8 +180,7 @@ def verify(corpus_dir: Path, index_dir: Path, *, strict: bool = False) -> tuple[
             errors.append("manifest/embeddings_meta text_hash mismatch")
         if manifest["embedder_signature"] != meta.get("signature"):
             errors.append("provenance embedder_signature mismatch")
-        if not isinstance(manifest["config_snapshot"], dict) or not isinstance(manifest["token_stats"], dict):
-            errors.append("config_snapshot and token_stats must be objects")
+        validate_provenance_metadata(manifest, errors)
         if hash_path.is_file() and manifest["corpus_sha256"] != sha256(hash_path):
             errors.append("corpus_sha256 mismatch")
         applied = {}
