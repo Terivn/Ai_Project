@@ -70,9 +70,11 @@ from legal_rag.eval.runner import Evaluator, load_questions  # noqa: E402
 
 ABLATION_K = 10
 OFFICIAL_DATASET = "questions.jsonl"
+OFFICIAL_DATASET_SHA256 = "f2dbc8c6cf6c37c8e276d9e2fa06224e118d73868d861b20c4a6303e66f05522"
 OFFICIAL_N_QUESTIONS = 30
 OFFICIAL_N_ANSWERABLE = 25
 OFFICIAL_N_UNANSWERABLE = 5
+OFFICIAL_INDEX_N_CHUNKS = 3281
 
 
 class ProtocolError(RuntimeError):
@@ -503,7 +505,7 @@ def _to_markdown(payload: dict) -> str:
     chosen = payload["chosen"]
     chosen_row = next(r for r in results if r["id"] == chosen["id"])
     c = chosen_row["metrics"]
-    lines += [
+    chosen_lines = [
         "## Cấu hình chọn",
         "",
         f"**{chosen_row['label']}** — chọn theo quy tắc `{chosen['rule']}`.",
@@ -517,8 +519,27 @@ def _to_markdown(payload: dict) -> str:
         f"- Trạng thái: **{chosen.get('status', 'tentative_on_dev')}** — "
         f"{chosen.get('note', '')}",
         "",
-        "## Rủi ro overfit và giới hạn",
-        "",
+    ]
+    if str(payload.get("protocol") or "official-dev-ablation") == "exploratory":
+        # R-01b (follow-up Vòng 2 của PR #28): run exploratory chỉ mang tính
+        # so sánh, không được xuất quyết định cấu hình default chính thức.
+        chosen_lines = [
+            "## Cấu hình chọn",
+            "",
+            f"**{chosen_row['label']}** — run **exploratory**, chỉ dùng để so sánh; "
+            "không suy ra quyết định cấu hình default chính thức.",
+            "",
+            f"- joint_strict = {_fmt(c['joint_strict'])}, joint_proxy = {_fmt(c['joint_proxy'])}, "
+            f"nDCG@10 = {_fmt(c['ndcg'])}, Hit@1 = {_fmt(c['hit@1'])}.",
+            f"- p50/p95 = {chosen_row['latency_ms']['p50']:.0f} / "
+            f"{chosen_row['latency_ms']['p95']:.0f} ms.",
+            f"- Cấu hình demo (`top_k_final`) = {payload.get('demo_top_k', 'n/a')}; "
+            f"bảng ablation đo ở `k = {k}`.",
+            f"- Trạng thái: **exploratory** — không dùng để chọn cấu hình default chính thức.",
+            "",
+        ]
+    lines += chosen_lines
+    lines += [
         "- Bộ dev chỉ có 25 câu trả lời được; chênh lệch dưới ~0,04 có thể là nhiễu. "
         "Không tune trên tập test/OOD.",
         "- q20 **không nêu số Điều** và kết quả phụ thuộc cấu hình truy hồi. Chỉ "
@@ -674,6 +695,20 @@ def _validate_official_protocol(
         errors.append(
             "số vector trong embeddings_meta.json không khớp manifest.n_chunks"
         )
+    # R-01a (follow-up Vòng 2/3 của PR #28): xác nhận identity thực sự của bộ
+    # dev đóng băng và index MiniLM đã được nhóm phê duyệt, không chỉ kiểm
+    # cấu trúc dữ liệu. Dataset khác có cùng số câu/split vẫn bị bắt ở đây.
+    dataset_sha256 = hashlib.sha256(questions_path.read_bytes()).hexdigest()
+    if dataset_sha256 != OFFICIAL_DATASET_SHA256:
+        errors.append(
+            f"dataset {questions_path} SHA256 {dataset_sha256} không khớp bộ dev "
+            f"chính thức {OFFICIAL_DATASET} ({OFFICIAL_DATASET_SHA256})"
+        )
+    if int(manifest.get("n_chunks", 0) or 0) != OFFICIAL_INDEX_N_CHUNKS:
+        errors.append(
+            f"index có {manifest.get('n_chunks')} chunk, cần {OFFICIAL_INDEX_N_CHUNKS} "
+            "(index MiniLM đóng băng của ablation W1-A2)"
+        )
     if errors:
         raise ProtocolError(
             "Run không đúng protocol A2 chính thức:\n- " + "\n- ".join(errors)
@@ -794,7 +829,7 @@ def main(argv: list[str] | None = None) -> int:
         "git_dirty": _git_dirty(),
         "protocol": "exploratory" if args.allow_exploratory else "official-dev-ablation",
         "split": {
-            "name": "frozen-dev",
+            "name": "exploratory" if args.allow_exploratory else "frozen-dev",
             "n_questions": len(questions),
             "n_answerable": sum(1 for q in questions if q.get("answerable", True)),
             "n_unanswerable": sum(1 for q in questions if not q.get("answerable", True)),

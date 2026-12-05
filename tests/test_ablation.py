@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -252,14 +253,20 @@ def _official_settings(tmp_path: Path) -> tuple[Settings, Path]:
     return settings, qpath
 
 
-def test_official_protocol_chap_nhan_dataset_va_index_dung(tmp_path) -> None:
+def test_official_protocol_chap_nhan_dataset_va_index_dung(tmp_path, monkeypatch) -> None:
     settings, qpath = _official_settings(tmp_path)
     questions = ablation.load_questions(qpath)
 
+    # Dataset nằm trong tmp_path là dataset giả sinh ra cho test, nên phải đối
+    # chiếu SHA256 với hằng số chính thức qua monkeypatch để tập trung kiểm tra
+    # cấu trúc protocol (30 câu / 25-5 / n_chunks) chứ không phải identity SHA.
+    monkeypatch.setattr(
+        ablation, "OFFICIAL_DATASET_SHA256", hashlib.sha256(qpath.read_bytes()).hexdigest()
+    )
     ablation._validate_official_protocol(settings, qpath, questions)
 
 
-def test_official_protocol_tu_choi_index_hashing(tmp_path) -> None:
+def test_official_protocol_tu_choi_index_hashing(tmp_path, monkeypatch) -> None:
     settings, qpath = _official_settings(tmp_path)
     (settings.index_dir / "manifest.json").write_text(
         json.dumps({"n_chunks": 3281, "embedder": "hashing-512"}),
@@ -271,13 +278,21 @@ def test_official_protocol_tu_choi_index_hashing(tmp_path) -> None:
     )
     questions = ablation.load_questions(qpath)
 
+    monkeypatch.setattr(
+        ablation, "OFFICIAL_DATASET_SHA256", hashlib.sha256(qpath.read_bytes()).hexdigest()
+    )
+
     with pytest.raises(ablation.ProtocolError, match="SentenceTransformer"):
         ablation._validate_official_protocol(settings, qpath, questions)
 
 
-def test_official_protocol_tu_choi_split_sai(tmp_path) -> None:
+def test_official_protocol_tu_choi_split_sai(tmp_path, monkeypatch) -> None:
     settings, qpath = _official_settings(tmp_path)
     questions = ablation.load_questions(qpath)[:-1]
+
+    monkeypatch.setattr(
+        ablation, "OFFICIAL_DATASET_SHA256", hashlib.sha256(qpath.read_bytes()).hexdigest()
+    )
 
     with pytest.raises(ablation.ProtocolError, match="cần 30"):
         ablation._validate_official_protocol(settings, qpath, questions)
