@@ -739,7 +739,58 @@ def test_llm_client_retries_before_raising(monkeypatch):
 
 
 def test_api_returns_fallback_after_llm_retries_fail(tmp_path, monkeypatch):
-    """/ask dùng client thật: timeout 3 lần → extractive + warning fallback."""
+    """/ask dùng client thật: timeout 3 lần → extractive + warning fallback.
+
+    Từ #4, endpoint cloud thiếu key bị chặn trước khi gửi request (xem
+    test_api_cloud_llm_without_key_falls_back_without_request), nên client ở
+    đây phải có key để đi đúng chuỗi timeout → thử lại; backoff 0,5 s / 1,0 s.
+    """
+    slept: list[float] = []
+    monkeypatch.setattr("legal_rag.generate.llm.time.sleep", slept.append)
+    settings = _settings(tmp_path)
+    settings.llm_provider = "openai"
+    settings.llm_api_key = "test-key"
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    app = create_app(settings)
+    state = app.state.legal
+    state._index = index
+    answerer = RAGAnswerer(settings, index=index)
+    transport = _TimeoutRequests()
+    client = OpenAICompatibleClient(
+        base_url="http://example.invalid/v1",
+        model="fake",
+        api_key="test-key",
+        timeout=5,
+        max_retries=2,
+        total_budget=100,
+    )
+    client._requests = transport
+    answerer.llm = client
+    state._answerer = answerer
+
+    response = TestClient(app).post("/ask", json={"question": QUESTION})
+    body = response.json()
+
+    # Đi đúng chuỗi retry → fallback của client thật, không phải LLM giả raise ngay.
+    assert response.status_code == 200
+    assert transport.calls == 3
+    assert transport.timeouts == [5, 5, 5]
+    assert slept == [0.5, 1.0]
+    assert body["mode"] == "extractive"
+    assert body["llm_fallback"] is True
+    assert body["citations"]
+    assert any("LLM không khả dụng" in w for w in body["warnings"])
+
+
+def test_api_cloud_llm_without_key_falls_back_without_request(tmp_path, monkeypatch):
+    """/ask với client trỏ endpoint cloud mà thiếu key: không gửi request nào,
+    không sleep, vẫn trả 200 + extractive + fallback (#4). Cấu hình app giống
+    test trên; chỉ client không có key."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     slept: list[float] = []
     monkeypatch.setattr("legal_rag.generate.llm.time.sleep", slept.append)
     settings = _settings(tmp_path)
@@ -768,11 +819,9 @@ def test_api_returns_fallback_after_llm_retries_fail(tmp_path, monkeypatch):
     response = TestClient(app).post("/ask", json={"question": QUESTION})
     body = response.json()
 
-    # Đi đúng chuỗi retry → fallback của client thật, không phải LLM giả raise ngay.
     assert response.status_code == 200
-    assert transport.calls == 3
-    assert transport.timeouts == [5, 5, 5]
-    assert slept == [1.5, 3.0]
+    assert transport.calls == 0
+    assert slept == []
     assert body["mode"] == "extractive"
     assert body["llm_fallback"] is True
     assert body["citations"]
