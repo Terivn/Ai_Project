@@ -87,6 +87,13 @@ Với danh sách Điều đã truy hồi (khử trùng theo `(doc_id, article_no
 
 ## 3. Cấu hình đánh giá
 
+Các kết quả baseline trong phần này sử dụng chỉ mục đóng băng gồm 3.281
+retrieval chunks được cung cấp trong repository. Không tái tạo baseline bằng
+pipeline token-based W1-B2. Khi thiếu artifact, khôi phục từ checkpoint Git được
+ghi trong [README](../README.md#khôi-phục-baseline) và xác minh SHA256. Các index
+build mới phải được coi là candidate hoặc snapshot riêng, không mặc nhiên thay
+thế baseline. Xem [báo cáo so sánh W1-B2](experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md).
+
 Chạy với cấu hình mặc định trong `legal_rag/config.py`:
 
 | Tham số | Giá trị |
@@ -317,6 +324,7 @@ cross-encoder. A2 (#13) sẽ đo on/off article-level và các cấu hình liên
 - **Chưa đo** trên câu hỏi đa ý, câu hỏi mơ hồ, câu hỏi cần tính toán, hoặc văn
   bản ngoài 7 luật.
 - Chưa đo mức tiêu thụ bộ nhớ và throughput khi nhiều người dùng đồng thời.
+- **Chưa có bộ test độc lập từ nguồn dữ liệu bên ngoài.** Bộ YuITC chưa được sử dụng do chưa xác minh đầy đủ quyền sử dụng dữ liệu upstream. Xem [báo cáo kiểm tra license W1-B5](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md). Các kết quả hiện tại dựa trên bộ dev 30 câu. Các bộ demo, hard OOD, robustness và ambiguous do nhóm tự xây dựng cần được báo cáo riêng theo mục đích đánh giá, không được trình bày như một bộ test độc lập từ nguồn bên ngoài.
 
 ## 7. Cách thêm câu hỏi mới
 

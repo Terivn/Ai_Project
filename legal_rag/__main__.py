@@ -63,8 +63,9 @@ def _load_index(settings, *, build_if_missing: bool = False):
             print("• Chưa có chỉ mục, đang build từ corpus hiện có …")
             return LegalIndex.build(settings)
         raise SystemExit(
-            "Chưa có chỉ mục. Chạy trước: python -m legal_rag ingest <thư mục> "
-            "&& python -m legal_rag build-index"
+            "Chưa có hoặc không tìm thấy chỉ mục. Nếu sử dụng baseline kèm repository, "
+            "khôi phục artifact từ Git theo README. Nếu cần tạo chỉ mục mới, chạy "
+            "ingest/build-index với đường dẫn corpus và index riêng."
         )
 
 

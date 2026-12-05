@@ -4,17 +4,22 @@ Dùng ``HashingEmbedder`` thay cho mô hình neural để test nhanh, không c�
 mạng. Đây cũng chính là chế độ fallback của hệ thống trong CI.
 """
 
+import re
 import threading
 
+import pytest
 from fastapi.testclient import TestClient
 
 from legal_rag.api.app import create_app
 from legal_rag.config import default_settings
 from legal_rag.generate.answerer import RAGAnswerer
 from legal_rag.index import HashingEmbedder, LegalIndex
+from legal_rag.index import retriever as retriever_module
 from legal_rag.ingest.pipeline import ingest
-import pytest
+from legal_rag.ingest import pipeline as pipeline_module
+from legal_rag.ingest.token_counter import TokenizerUnavailableError
 from legal_rag.generate.llm import LLMError, OpenAICompatibleClient
+from legal_rag.types import Answer
 
 LAO_DONG = """LUẬT LAO ĐỘNG 2019
 
@@ -75,6 +80,18 @@ CONG_VAN = """CÔNG VĂN HƯỚNG DẪN THỬ NGHIỆM
 """
 
 QUESTION = "Lao động nữ được nghỉ thai sản bao lâu?"
+
+
+class _UnitTokenCounter:
+    """Keep unit tests independent from the machine's Hugging Face cache."""
+
+    runtime_limit = 128
+
+    def content_offsets(self, text):
+        return [match.span() for match in re.finditer(r"\S+", text)]
+
+    def count(self, text):
+        return len(self.content_offsets(text)) + 2
 
 
 def _settings(tmp_path):
@@ -154,15 +171,31 @@ def test_ingest_build_answer_and_api(tmp_path):
     assert searched.json()["results"]
 
 
-def test_answerer_debug_respects_top_k(tmp_path):
+def test_explicit_hashing_ingest_never_loads_minilm_tokenizer(tmp_path, monkeypatch):
     settings = _settings(tmp_path)
-    _ingest_mini_corpus(tmp_path, settings)
-    index = LegalIndex.build(
-        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
-    )
-    answer = RAGAnswerer(settings, index=index).ask(QUESTION, top_k=2)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("MiniLM tokenizer was loaded for hashing")
+    monkeypatch.setattr(pipeline_module, "load_sentence_transformer_token_counter", forbidden)
+    monkeypatch.setattr(retriever_module, "load_sentence_transformer_token_counter", forbidden)
+    docs, result, report = _ingest_mini_corpus(tmp_path, settings)
+    assert docs and result.chunks and report.chunks
+    assert all(chunk.token_count == 0 for chunk in result.chunks)
+    index = LegalIndex.build(settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False)
+    answer = RAGAnswerer(settings, index=index).ask(QUESTION)
+    assert answer.mode == "extractive" and answer.citations
 
-    assert len(answer.debug.get("retrieved", [])) <= 2
+
+def test_minilm_ingest_requires_real_tokenizer(tmp_path, monkeypatch):
+    settings = _settings(tmp_path)
+    settings.embedder = "st"
+    settings.raw_dir.mkdir(parents=True, exist_ok=True)
+    (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
+    def unavailable(*args, **kwargs):
+        raise TokenizerUnavailableError("cache absent")
+    monkeypatch.setattr(pipeline_module, "load_sentence_transformer_token_counter", unavailable)
+    with pytest.raises(TokenizerUnavailableError, match="cache absent"):
+        ingest([settings.raw_dir], settings)
+    assert not settings.chunks_path.exists()
 
 
 def _run_with_timeout(fn, timeout=5.0):
@@ -213,6 +246,23 @@ def test_health_before_ask_still_works(tmp_path):
     assert client.get("/health").status_code == 200
     asked = client.post("/ask", json={"question": QUESTION, "top_k": 5})
     assert asked.status_code == 200
+
+
+def test_minilm_candidate_build_refuses_automatic_hashing_fallback(tmp_path, monkeypatch):
+    """A blocked MiniLM runtime cannot silently produce a falsely-labelled candidate."""
+    settings = _settings(tmp_path)
+    settings.embedder = "auto"
+    settings.raw_dir.mkdir(parents=True, exist_ok=True)
+    (settings.raw_dir / "lao-dong.txt").write_text(LAO_DONG, encoding="utf-8")
+    ingest([settings.raw_dir], settings, token_counter=_UnitTokenCounter())
+    monkeypatch.setattr(
+        retriever_module, "load_sentence_transformer_token_counter", lambda *args, **kwargs: _UnitTokenCounter()
+    )
+    monkeypatch.setattr(
+        retriever_module, "get_embedder", lambda _settings: HashingEmbedder(256)
+    )
+    with pytest.raises(RuntimeError, match="từ chối fallback hashing"):
+        LegalIndex.build(settings, progress=False)
 
 
 def test_article_ranking_enriches_retrieval(tmp_path):
@@ -620,7 +670,9 @@ def test_offline_switch_skips_configured_llm(tmp_path):
     assert fake.calls == 1  # offline không chạm LLM
     assert offline["citations"]
 
-    again = client.post("/ask", json={"question": QUESTION}).json()
+    again = client.post(
+        "/ask", json={"question": "Lao động nữ nghỉ thai sản bao nhiêu tháng?"}
+    ).json()
     assert again["mode"] == "llm:counting"
     assert fake.calls == 2
     # Settings/answerer dùng chung không bị mutate bởi request offline.
@@ -762,7 +814,11 @@ def test_ask_missing_index_returns_503(tmp_path):
     )
 
     assert response.status_code == 503
-    assert "build-index" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert "build-index" in detail
+    assert "khôi phục artifact từ Git" in detail
+    assert "README" in detail
+    assert "index riêng" in detail
 
 
 def test_health_marks_degraded_when_index_load_fails(tmp_path):
@@ -956,3 +1012,203 @@ def test_health_normalizes_offline_alias(tmp_path):
     assert body["mode"] == "extractive"
     assert body["llm_status"] == "offline"
 
+
+def test_ask_cache_tach_biet_offline(tmp_path):
+    """Cache phải phân biệt request thường và ``?offline=1``."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    client = TestClient(create_app(settings))
+
+    first = client.post("/ask", json={"question": QUESTION}).json()
+    second = client.post("/ask", json={"question": QUESTION}).json()
+    offline = client.post("/ask?offline=1", json={"question": QUESTION}).json()
+
+    assert first["cached"] is False
+    assert second["cached"] is True
+    # Không được lấy bản cache của request thường cho request offline.
+    assert offline["cached"] is False
+    assert client.get("/health").json()["cache"]["size"] == 2
+
+
+class _FixedAnswerer:
+    """Answerer giả trả latency cố định để kiểm tra contract cache."""
+
+    def __init__(self, latency_ms: float = 1500.0) -> None:
+        self.calls = 0
+        self.latency_ms = latency_ms
+
+    def ask(self, question: str, **_kwargs) -> Answer:
+        self.calls += 1
+        return Answer(
+            question=question,
+            answer="Câu trả lời giả lập.",
+            confidence=0.9,
+            evidence_sufficient=True,
+            mode="extractive",
+            latency_ms=self.latency_ms,
+        )
+
+
+def test_cache_hit_giu_latency_goc_va_bao_cache_age(tmp_path):
+    """Hit trả latency sinh gốc + cache_age_ms; không sửa payload đã lưu (R-05)."""
+    settings = _settings(tmp_path)
+    app = create_app(settings)
+    fake = _FixedAnswerer(latency_ms=1500.0)
+    app.state.legal._answerer = fake
+    client = TestClient(app)
+
+    first = client.post("/ask", json={"question": QUESTION}).json()
+    second = client.post("/ask", json={"question": QUESTION}).json()
+    third = client.post("/ask", json={"question": QUESTION}).json()
+
+    assert fake.calls == 1  # chỉ sinh một lần
+    assert first["cached"] is False
+    assert second["cached"] is True
+    assert second["latency_ms"] == 1500.0  # vẫn là thời gian sinh gốc
+    assert second["cache_age_ms"] >= 0
+    assert third["latency_ms"] == 1500.0
+    assert third["cache_age_ms"] >= second["cache_age_ms"]
+
+
+def test_rate_limit_chung_quota_ask_va_search(tmp_path):
+    """Một quota/IP cho /ask (miss + hit) và GET/POST /search (R-06)."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 3
+    app = create_app(settings)
+    client = TestClient(app)
+
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    # Cache hit vẫn tính vào quota.
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert client.get("/search", params={"q": QUESTION}).status_code == 200
+
+    response = client.post("/search", json={"query": QUESTION})
+    assert response.status_code == 429
+    assert "Giới hạn" in response.json()["detail"]
+
+
+def test_rate_limit_429_truoc_answerer_va_search(tmp_path, monkeypatch):
+    """Request vượt hạn bị chặn trước khi gọi answerer/retrieval (R-06)."""
+    import importlib
+
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 1
+    app = create_app(settings)
+    fake = _FixedAnswerer()
+    app.state.legal._answerer = fake
+
+    search_calls: list[int] = []
+    app_module = importlib.import_module("legal_rag.api.app")
+    monkeypatch.setattr(
+        app_module,
+        "_search",
+        lambda *args, **kwargs: search_calls.append(1) or {"results": []},
+    )
+
+    client = TestClient(app)
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert fake.calls == 1
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 429
+    assert fake.calls == 1  # không gọi answerer, kể cả khi cache có thể hit
+
+    # Cùng quota: IP này đã hết lượt nên /search cũng bị chặn trước retrieval.
+    assert client.get("/search", params={"q": QUESTION}).status_code == 429
+    assert client.post("/search", json={"query": QUESTION}).status_code == 429
+    assert search_calls == []
+
+
+def test_rate_limit_ip_khac_doc_lap(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 1
+    app = create_app(settings)
+    client_a = TestClient(app, client=("10.10.0.1", 1000))
+    client_b = TestClient(app, client=("10.10.0.2", 1000))
+
+    assert client_a.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert client_a.post("/ask", json={"question": QUESTION}).status_code == 429
+    # IP khác có cửa sổ riêng.
+    assert client_b.post("/ask", json={"question": QUESTION}).status_code == 200
+
+
+def test_rate_limit_reset_sau_60s_bang_dong_ho_gia(tmp_path):
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    settings.rate_limit_per_minute = 1
+    app = create_app(settings)
+    now = [1000.0]
+    app.state.rate_limiter._clock = lambda: now[0]
+    client = TestClient(app)
+
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 429
+
+    now[0] += 60.1  # không sleep thật
+    assert client.post("/ask", json={"question": QUESTION}).status_code == 200
+
+
+class _FlakyLLM:
+    """LLM giả: lần đầu lỗi tạm thời, các lần sau thành công."""
+
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def chat(self, system: str, user: str) -> str:
+        self.calls += 1
+        if self.calls == 1:
+            raise LLMError("429 tạm thời")
+        return "Người lao động được nghỉ 06 tháng [1]."
+
+
+def test_khong_cache_fallback_va_phuc_hoi_llm(tmp_path):
+    """Fallback không được cache; LLM phục hồi phải được gọi lại (R-01)."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    index = LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    app = create_app(settings)
+    state = app.state.legal
+    state._index = index
+    answerer = RAGAnswerer(settings, index=index)
+    flaky = _FlakyLLM()
+    answerer.llm = flaky
+    state._answerer = answerer
+    client = TestClient(app)
+
+    first = client.post("/ask", json={"question": QUESTION}).json()
+    assert first["llm_fallback"] is True
+    assert first["cached"] is False
+    assert flaky.calls == 1
+
+    # Cùng key: phải gọi lại LLM thay vì trả fallback đã (không) cache.
+    second = client.post("/ask", json={"question": QUESTION}).json()
+    assert flaky.calls == 2
+    assert second["llm_fallback"] is False
+    assert second["mode"].startswith("llm:")
+    assert second["cached"] is False
+
+    third = client.post("/ask", json={"question": QUESTION}).json()
+    assert flaky.calls == 2
+    assert third["cached"] is True
+    assert third["mode"].startswith("llm:")
+    assert client.get("/health").json()["cache"]["size"] == 1

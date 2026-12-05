@@ -12,6 +12,7 @@ import numpy as np
 
 from ..config import Settings
 from ..ingest.pipeline import read_chunks, read_documents, read_parents
+from ..ingest.token_counter import load_sentence_transformer_token_counter
 from ..text.tokenizer import content_terms, fold_diacritics
 from ..types import Chunk, LegalDocument, RetrievalTrace, ScoredChunk
 from .bm25 import BM25
@@ -76,7 +77,10 @@ class LegalIndex:
         index_dir = settings.index_dir
         if not (index_dir / "bm25.pkl").exists():
             raise FileNotFoundError(
-                f"Chưa có chỉ mục tại {index_dir}. Chạy: python -m legal_rag build-index"
+                f"Chưa có hoặc không tìm thấy chỉ mục tại {index_dir}. "
+                "Nếu sử dụng baseline kèm repository, khôi phục artifact từ Git theo README. "
+                "Nếu cần tạo chỉ mục mới, chạy ingest/build-index với đường dẫn corpus "
+                "và index riêng."
             )
         chunks = read_chunks(index_dir / "chunks.jsonl") if (index_dir / "chunks.jsonl").exists() else read_chunks(settings.chunks_path)
         if not chunks:
@@ -135,7 +139,29 @@ class LegalIndex:
             )
         docs = read_documents(settings.documents_path)
         parents = read_parents(settings.parents_path)
+        requested_embedder = settings.embedder.lower()
+        requires_sentence_transformer = requested_embedder in {
+            "auto", "st", "sentence-transformers"
+        }
+        token_counter = None
+        if requires_sentence_transformer:
+            token_counter = load_sentence_transformer_token_counter(
+                settings.st_model,
+                revision=settings.chunk_tokenizer_revision or None,
+            )
+            if settings.chunk_token_budget <= 0 or settings.chunk_token_budget > token_counter.runtime_limit:
+                raise RuntimeError(
+                    "chunk_token_budget phải trong khoảng "
+                    f"1..{token_counter.runtime_limit}; nhận {settings.chunk_token_budget}."
+                )
         embedder = embedder or get_embedder(settings)
+        if requires_sentence_transformer and not embedder_signature(embedder).startswith(
+            f"st-{settings.st_model}"
+        ):
+            raise RuntimeError(
+                "Không nạp được SentenceTransformer đã cấu hình; từ chối fallback hashing "
+                "cho build MiniLM candidate index."
+            )
 
         index_texts = [c.text for c in chunks]
         if doc2query:
@@ -144,6 +170,26 @@ class LegalIndex:
                 extra = doc2query.get(c.chunk_id) or []
                 augmented.append(c.text + "\n" + "\n".join(extra[:3]) if extra else c.text)
             index_texts = augmented
+
+        if requires_sentence_transformer:
+            runtime_limit = getattr(embedder, "runtime_limit", None)
+            if not isinstance(runtime_limit, int) or runtime_limit <= 0:
+                raise RuntimeError("Không xác định được runtime limit của SentenceTransformer đã nạp.")
+            if runtime_limit != token_counter.runtime_limit:
+                raise RuntimeError(
+                    "SentenceTransformer runtime limit không khớp tokenizer cache "
+                    f"({runtime_limit}!={token_counter.runtime_limit}); từ chối build."
+                )
+            prefix = getattr(embedder, "document_prefix", None)
+            if not isinstance(prefix, str):
+                raise RuntimeError("Không xác định được document prefix của SentenceTransformer đã nạp.")
+            for chunk, text in zip(chunks, index_texts):
+                final_count = token_counter.count(prefix + text)
+                if final_count > settings.chunk_token_budget or final_count > runtime_limit:
+                    raise RuntimeError(
+                        f"Chunk {chunk.chunk_id} có final embedding input {final_count} token, "
+                        f"vượt budget {settings.chunk_token_budget} hoặc runtime limit {runtime_limit}."
+                    )
 
         if progress:
             print(f"• BM25: lập chỉ mục {len(chunks):,} chunk …")
@@ -171,6 +217,10 @@ class LegalIndex:
             "doc2query": bool(doc2query),
             "avgdl": round(bm25.avgdl, 3),
             "vocab": bm25.n_tokens,
+            "tokenizer_model": token_counter.model_id if token_counter else "",
+            "runtime_token_limit": token_counter.runtime_limit if token_counter else 0,
+            "chunk_token_budget": settings.chunk_token_budget if token_counter else 0,
+            "document_prefix": "",
         }
         (index_dir / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"

@@ -45,6 +45,7 @@ class Chunk:
     char_start: int = 0
     char_end: int = 0
     source_url: str = ""
+    token_count: int = 0  # complete retrieval/parent text, including special tokens
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

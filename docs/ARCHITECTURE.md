@@ -109,10 +109,21 @@ Mục lục (nhiều dấu chấm dẫn trang) bị loại bằng `is_toc_like`.
 
 Đơn vị truy hồi là **Điều** hoặc **nhóm Khoản** của Điều dài.
 
-- Điều ≤ `chunk_max_chars` (mặc định 900): một chunk `…::aN::c0`.
-- Điều dài: tách theo Khoản (`split_clauses`), gom Khoản thành nhóm ≤ 900 ký tự,
-  giữ `chunk_overlap_clauses` (mặc định 1) khoản cuối để không mất ngữ cảnh.
-- Nhóm quá nhỏ (< 80 ký tự) được gộp vào nhóm trước nếu vừa.
+- Ingest MiniLM (`embedder=auto|st|sentence-transformers`) nạp **tokenizer-only**
+  từ `tokenizer.json`, không nạp weights hay dùng proxy ký tự. Budget retrieval
+  là 120 token (tính header và special tokens), chừa 8 token so với hard limit
+  128. Thiếu tokenizer thì ingest fail rõ ràng; `auto` không tự chuyển build
+  candidate MiniLM sang hashing.
+- `embedder=hashing` được chọn rõ ràng có thể ingest offline không cần HF cache:
+  dùng chunking ký tự hiện có, trừ khi caller truyền token counter tường minh.
+  Chunking ký tự không phải bằng chứng exact-tokenizer cho MiniLM. `min_chars`
+  chỉ điều khiển gộp nhóm trong đường ký tự; đường token giữ cả fragment pháp lý
+  ngắn, không loại nội dung để đạt thống kê.
+- Điều dài: ưu tiên tách theo Khoản (`split_clauses`), sau đó theo câu; câu quá
+  dài mới cắt cứng theo token. Overlap 16 token chỉ nằm giữa các mảnh của cùng
+  một Khoản, không sao chép nguyên Khoản trước sang nhóm mới.
+- Cả Điều có cấu trúc và fallback không cấu trúc đều kiểm tra text hoàn chỉnh
+  sau khi ghép header; header tự nó vượt budget là lỗi cấu hình/input rõ ràng.
 - Mỗi chunk có **context header**:
 
   ```text
@@ -121,8 +132,13 @@ Mục lục (nhiều dấu chấm dẫn trang) bị loại bằng `is_toc_like`.
 
   Header giúp BM25/embedding không mất ngữ cảnh pháp lý khi chunk chỉ là một
   khoản ngắn.
-- Điều dài lưu thêm **parent** `…::aN::full` chứa toàn bộ Điều (tối đa 6.000
-  ký tự) để mở rộng small-to-big khi cần.
+- Điều dài lưu thêm **parent** `…::aN::full` chứa toàn bộ Điều, không cắt theo
+  giới hạn context, kể cả khi tạo dữ liệu mới bằng đường chunking ký tự.
+  `max_context_tokens` chỉ áp dụng khi chọn ngữ liệu cho prompt.
+  Ở đường token, parent và retrieval chunk lưu `token_count` của text hoàn chỉnh
+  (gồm special tokens); đường ký tự không ghi số token MiniLM giả. Khi parent
+  đầu tiên vượt ngân sách prompt, nó bị loại khỏi context;
+  dữ liệu parent trên đĩa không bị rút ngắn hay ghi đè.
 - Văn bản không có cấu trúc Điều (công văn, biểu mẫu) rơi vào chunk theo đoạn
   `…::segN`.
 
@@ -174,6 +190,11 @@ pickle hoá.
   cần FAISS. Có thể thay `search` bằng FAISS/HNSW mà giữ interface.
 - Chỉ mục lưu `signature` của embedder; nạp sai model sẽ cảnh báo và tắt dense
   thay vì trả kết quả sai thầm lặng.
+- Build candidate MiniLM xác minh tokenizer, runtime limit của model đã nạp và
+  **text cuối cùng** sau doc2query/prefix trước embedding. Chunk vượt budget
+  hoặc runtime limit làm build dừng trước khi encode hoặc ghi index artifacts.
+  Nếu SentenceTransformer không nạp được, build dừng rõ ràng; không dùng hashing
+  rồi gắn nhãn MiniLM candidate.
 
 ### 4.4 Phân tích câu hỏi (`index/query.py`)
 

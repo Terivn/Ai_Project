@@ -1,0 +1,125 @@
+{
+  "generated_at": "2026-12-05T14:04:43+00:00",
+  "run_label": "B4 official demo questions; A3 integrated candidate",
+  "mode": "http-cache-miss-hit",
+  "git": {
+    "commit": "0bd27d9c56387d2dbae0ca2777b0f4613cffa5dd",
+    "branch": "feat/w1-a5-cache-ratelimit",
+    "dirty": true
+  },
+  "server_git_commit": "0bd27d9c56387d2dbae0ca2777b0f4613cffa5dd",
+  "base_url": "http://127.0.0.1:8773",
+  "transport": "HTTP thật (uvicorn, requests); không phải TestClient",
+  "server_ready_ms": 22282.83,
+  "dataset": {
+    "path": "data/eval/demo_questions.jsonl",
+    "sha256": "22a343f65765c1db6b5fc772fc22483cd743b7250a8622e76c7dec09a9184611",
+    "n_questions": 8,
+    "ids": [
+      "d01",
+      "d02",
+      "d03",
+      "d04",
+      "d05",
+      "d06",
+      "d07",
+      "d08"
+    ],
+    "questions": [
+      "Khi doanh nghiệp tạm chuyển tôi sang công việc khác vì nhu cầu sản xuất, tối đa bao nhiêu ngày trong một năm nếu tôi chưa đồng ý bằng văn bản?",
+      "Vợ chồng muốn giao dịch căn nhà là chỗ ở duy nhất thì pháp luật yêu cầu gì về ý kiến của hai người?",
+      "Theo Luật Căn cước 2023, mỗi công dân Việt Nam được cấp bao nhiêu căn cước điện tử?",
+      "Luật Đất đai có cấm việc phân biệt đối xử về giới khi quản lý hoặc sử dụng đất không?",
+      "Người nước ngoài được sở hữu tối đa bao nhiêu phần trăm căn hộ trong một tòa chung cư?",
+      "Cha hoặc mẹ nghỉ chăm con dưới ba tuổi bị ốm thì tối đa được hưởng bao nhiêu ngày mỗi năm?",
+      "Doanh nghiệp mới được cấp giấy chứng nhận phải công bố những nội dung nào về cổ đông sáng lập?",
+      "Người làm việc không trọn thời gian có bị đối xử khác về cơ hội và an toàn lao động không?"
+    ]
+  },
+  "effective_config": {
+    "status": "ok",
+    "mode": "extractive",
+    "llm_provider": "extractive",
+    "configured_provider": "extractive",
+    "llm_status": "offline",
+    "llm_verified": false,
+    "embedder": "auto",
+    "index_version": "8ea5b356f433",
+    "index_manifest": {
+      "n_chunks": 3281,
+      "n_docs": 7,
+      "n_parents": 697,
+      "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "avgdl": 506.183,
+      "vocab": 31059
+    },
+    "chunks": 3281,
+    "documents": 7,
+    "parents": 697,
+    "cache": {
+      "size": 0,
+      "max_size": 100
+    },
+    "rate_limit": {
+      "per_minute": 60
+    }
+  },
+  "cache_config": {
+    "size": 0,
+    "max_size": 100
+  },
+  "cache_size_after": 8,
+  "hit_question": "Khi doanh nghiệp tạm chuyển tôi sang công việc khác vì nhu cầu sản xuất, tối đa bao nhiêu ngày trong một năm nếu tôi chưa đồng ý bằng văn bản?",
+  "cache_miss": {
+    "n": 8,
+    "mean_ms": 158.67,
+    "p50_ms": 110.55,
+    "p95_ms": 524.85,
+    "min_ms": 90.44,
+    "max_ms": 524.85,
+    "raw_ms": [
+      524.85,
+      96.44,
+      99.13,
+      110.55,
+      98.13,
+      90.44,
+      136.18,
+      113.61
+    ]
+  },
+  "cache_hit": {
+    "n": 10,
+    "mean_ms": 3.12,
+    "p50_ms": 3.25,
+    "p95_ms": 3.73,
+    "min_ms": 2.46,
+    "max_ms": 3.73,
+    "raw_ms": [
+      3.57,
+      3.73,
+      3.25,
+      3.26,
+      3.53,
+      3.33,
+      2.56,
+      2.99,
+      2.54,
+      2.46
+    ]
+  },
+  "contracts": {
+    "miss_all_cached_false": true,
+    "hit_all_cached_true": true,
+    "hit_all_have_cache_age": true,
+    "hit_latency_ms_la_thoi_gian_sinh_goc": true,
+    "miss_all_have_answer": true
+  },
+  "contracts_passed": true,
+  "environment": {
+    "python": "3.14.4",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cwd": "E:\\Ai_Project"
+  },
+  "note": "cache_hit.latency_ms là thời gian sinh gốc trong payload; cache_hit_ms là wall time HTTP thật của request hit. Không dùng số hit để chứng minh cold-start A3."
+}

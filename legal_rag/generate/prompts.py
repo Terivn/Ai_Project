@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ..types import ScoredChunk
 
 SYSTEM_PROMPT = """Bạn là trợ lý hỏi đáp văn bản pháp luật Việt Nam.
@@ -21,14 +23,25 @@ QUY TẮC BẮT BUỘC:
 7. Không nhắc đến việc bạn là mô hình ngôn ngữ."""
 
 
-def build_context(chunks: list[ScoredChunk], max_chars: int = 9000) -> tuple[str, list[ScoredChunk]]:
-    """Tạo ngữ liệu đánh số [S1]… và cắt theo ngân sách ký tự."""
+def build_context(
+    chunks: list[ScoredChunk],
+    max_chars: int = 9000,
+    *,
+    max_tokens: int = 0,
+    token_count: Callable[[str], int] | None = None,
+) -> tuple[str, list[ScoredChunk]]:
+    """Tạo ngữ liệu đánh số [S1]…; token budget, khi được cấu hình, là hard cap."""
+    if max_chars < 0:
+        raise ValueError("max_chars must be non-negative")
+    if max_tokens < 0:
+        raise ValueError("max_tokens must be non-negative")
+    if max_tokens > 0 and token_count is None:
+        raise ValueError("token_count is required when max_tokens > 0")
     blocks: list[str] = []
     used: list[ScoredChunk] = []
-    total = 0
-    for i, cand in enumerate(chunks, start=1):
+    for cand in chunks:
         c = cand.chunk
-        head = f"[S{i}] {c.doc_title}"
+        head = f"[S{len(used) + 1}] {c.doc_title}"
         if c.doc_number:
             head += f" ({c.doc_number})"
         if c.article_no:
@@ -39,11 +52,18 @@ def build_context(chunks: list[ScoredChunk], max_chars: int = 9000) -> tuple[str
             head += f" | Khoản {c.clause}"
         body = c.text.strip()
         block = f"{head}\n{body}"
-        if total + len(block) > max_chars and used:
-            break
+        candidate_context = "\n\n".join(blocks + [block])
+        exceeds_chars = len(candidate_context) > max_chars
+        exceeds_tokens = bool(
+            max_tokens and token_count(candidate_context) > max_tokens
+        )
+        # A full parent can be larger than the prompt allowance.  Do not mutate
+        # the stored parent; exclude this candidate and keep searching for a
+        # bounded source so the returned context is always within its limits.
+        if exceeds_chars or exceeds_tokens:
+            continue
         blocks.append(block)
         used.append(cand)
-        total += len(block)
     return "\n\n".join(blocks), used
 
 
