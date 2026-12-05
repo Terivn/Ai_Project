@@ -160,13 +160,43 @@ class _State:
         return self._offline_answerer
 
 
+_MANIFEST_REQUIRED_NUMERIC = ("n_chunks", "n_docs", "n_parents")
+
+
 def _read_index_manifest(settings: Settings) -> dict:
-    """Đọc manifest chỉ mục (rỗng nếu thiếu/hỏng — health sẽ báo degraded)."""
+    """Đọc manifest chỉ mục và validate contract tối thiểu.
+
+    - File không tồn tại, IO/parse lỗi → trả {} (health báo degraded).
+    - JSON là array/scalar (ví dụ ``[1]``) → trả {} + warning, tránh gọi
+      ``manifest.get()`` trên list và gây HTTP 500 (R-03a).
+    - Object thiếu trường số bắt buộc / sai kiểu → trả {} + warning.
+    """
     path = settings.index_dir / "manifest.json"
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    if not path.exists():
         return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        logger.warning(
+            "manifest.json là %s, trả {} (health báo degraded, không cấp identity)",
+            type(data).__name__,
+        )
+        return {}
+    invalid = [
+        key
+        for key in _MANIFEST_REQUIRED_NUMERIC
+        if not isinstance(data.get(key), int) or isinstance(data.get(key), bool)
+    ]
+    if invalid:
+        logger.warning(
+            "manifest.json thiếu/sai kiểu trường %s, trả {} "
+            "(health báo degraded, không cấp identity)",
+            ", ".join(invalid),
+        )
+        return {}
+    return data
 
 
 def _identity_from_manifest(manifest: dict) -> str:
@@ -416,37 +446,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        ready = _index_ready(settings)
         mode = _normalized_mode(settings.llm_provider)
         info = {
-            "status": "ok" if ready else "index-missing",
-            # ``version`` là phiên bản ứng dụng; ``index_version`` là identity
-            # của đúng snapshot chỉ mục đang nạp (băm manifest) — không lẫn hai
-            # khái niệm như trước.
+            "status": "index-missing",
             "version": __version__,
             "git_commit": _server_git_commit(),
             "index_version": "",
-            "index_ready": ready,
+            "index_ready": False,
+            "index_manifest": {},
             "llm_provider": settings.llm_provider,
             "configured_provider": settings.llm_provider,
             "llm_base_url": effective_base_url(settings),
             "mode": mode,
             "llm_status": _llm_status(settings),
-            # Không gọi provider trong /health: không được tuyên bố "ready".
             "llm_verified": False,
             "embedder": settings.embedder,
             "cache": {"size": cache.size, "max_size": cache.max_size},
             "rate_limit": {"per_minute": settings.rate_limit_per_minute},
         }
-        if not ready:
+
+        # Readiness dựa trên index đã nạp thực sự. Chỉ khi chưa từng nạp được
+        # index mới báo ``index-missing``; không hot-reload theo đĩa.
+        try:
+            index = state.index
+        except FileNotFoundError:
+            return info
+        except Exception as exc:
+            info["status"] = "degraded"
+            info["error"] = str(exc)
             return info
 
         try:
-            stats = state.index.stats()
+            stats = index.stats()
         except Exception as exc:  # pragma: no cover - lỗi đĩa/mô hình
             # File tồn tại nhưng load hỏng: không được giữ index_ready=True.
             info["status"] = "degraded"
-            info["index_ready"] = False
             info["error"] = str(exc)
             return info
 
@@ -465,10 +499,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if not snapshot.get("manifest_ok"):
             info["status"] = "degraded"
-            info["index_ready"] = False
             info["error"] = (
                 snapshot.get("error") or "manifest.json thiếu hoặc không đọc được"
             )
+            return info
+
+        info["status"] = "ok"
+        info["index_ready"] = True
         if manifest:
             info["index_manifest"] = {
                 key: manifest.get(key)
