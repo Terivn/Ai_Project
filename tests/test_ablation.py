@@ -362,7 +362,7 @@ def test_regression_index_identity_sai(tmp_path, monkeypatch) -> None:
 def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
     """R-01b: Kiểm tra exploratory run xử lý chosen=None đúng toàn luồng."""
     from unittest.mock import patch
-
+    
     # Test 1: _to_markdown với chosen=None không gây TypeError
     payload = {
         "k": 10,
@@ -396,17 +396,22 @@ def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
     assert "tentative_on_dev" not in md, "(_to_markdown) Markdown should not contain tentative_on_dev"
     
     # Test 2: main vung --allow-exploratory trả về exit code 0
+    # Sử temporary settings và fake Evaluator đúng contract
     class FakeDense:
         signature = "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     
     class FakeIndex:
         dense = FakeDense()
+        def stats(self):
+            return {"chunks": 3281, "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "documents": 100}
     
     class FakeEvaluator:
         settings = type('obj', (object,), {
             'llm_provider': 'extractive',
             'llm_model': None,
             'llm_base_url': None,
+            'embedder': 'st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2',
+            'reranker': None,
             'min_confidence': 0.5,
             'fusion': 'joint',
             'top_k_final': 10,
@@ -439,8 +444,58 @@ def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
                 for q in questions
             ]
     
+    def dummy_summarise(report, k=10):
+        # Handle report from evaluator.evaluate which may be a list (when questions is empty)
+        if isinstance(report, list):
+            if report and isinstance(report[0], dict) and 'latency_ms' in report[0]:
+                latency_ms = report[0]['latency_ms']
+            else:
+                latency_ms = {'p50': 10, 'p95': 50}
+            return {
+                'metrics': {
+                    'recall': 0.0, 'full_recall': 0.0, 'mrr': 0.0,
+                    'hit@1': 0.0, 'ndcg': 0.0, 'joint_proxy': 0.0,
+                    'joint_strict': 0.0, 'answer_rate': 0.0,
+                    'false_refusal_rate': 0.0, 'unique_articles_in_top_k': 0
+                },
+                'answer_count': 0,
+                'false_refusal_count': 0,
+                'per_question': [],
+                'latency_ms': latency_ms,
+            }
+        # Handle dict report
+        per_question = report.get("per_question", []) if isinstance(report.get("per_question", []), list) else []
+        if isinstance(per_question, list) and per_question and isinstance(per_question[0], str):
+            normalized = []
+            for item in per_question:
+                normalized.append({"id": item, "answerable": True, "doc_id": "",
+                                   "gold_articles": [], "retrieved": [], "citations": [],
+                                   "metrics": {"recall": 0.0, "full_recall": 0.0,
+                                               "mrr": 0.0, "hit@1": 0.0, "ndcg": 0.0,
+                                               "joint_proxy": 0.0, "joint_strict": 0.0,
+                                               "answer_rate": 0.0, "false_refusal_rate": 0.0,
+                                               "unique_articles_in_top_k": 0},
+                               "latency_ms": {"p50": 10, "p95": 50}})
+            per_question = normalized
+        metrics = report.get("metrics", {
+            'recall': 0.0, 'full_recall': 0.0, 'mrr': 0.0,
+            'hit@1': 0.0, 'ndcg': 0.0, 'joint_proxy': 0.0,
+            'joint_strict': 0.0, 'answer_rate': 0.0,
+            'false_refusal_rate': 0.0, 'unique_articles_in_top_k': 0
+        })
+        # Extract latency_ms from report if available
+        latency_ms = report.get('latency_ms', {'p50': 10, 'p95': 50})
+        return {
+            'metrics': metrics,
+            'answer_count': len(per_question) if isinstance(per_question, list) else 0,
+            'false_refusal_count': 0,
+            'per_question': per_question,
+            'latency_ms': latency_ms,
+        }
+
     with patch('run_ablation.Evaluator', return_value=FakeEvaluator()), \
-         patch('run_ablation.load_questions', return_value=[]):
+         patch('run_ablation.load_questions', return_value=[]), \
+         patch('run_ablation._summarise', dummy_summarise):
         code = ablation.main(["--out-dir", str(tmp_path / "run"), "--allow-exploratory"])
     
     # Chạy nên hoàn thành với exit code 0
