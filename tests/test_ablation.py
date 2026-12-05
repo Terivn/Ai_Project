@@ -58,7 +58,7 @@ def test_citation_scores_dedup_va_recall_theo_gold() -> None:
 
     precision, recall = ablation._citation_scores(citations, gold)
 
-    # 1/2 trích dẫn duy nhất đúng (66 và 70); 1/2 Điều vàng được trích.
+    # 1/2 trích dẫn duy nhất đúng (66 và 70); 1/2 Condition vàng được trích.
     assert precision == 0.5
     assert recall == 0.5
 
@@ -313,6 +313,14 @@ def test_regression_dataset_sai_sha256(tmp_path, monkeypatch) -> None:
     # Ghi lại hash gốc trước khi sửa dataset
     original_dataset_sha256 = hashlib.sha256(qpath.read_bytes()).hexdigest()
 
+    # Thiết lập index hợp lệ (MiniLM, 3281 chunks) trước khi sửa dataset
+    (settings.index_dir / "manifest.json").write_text(
+        json.dumps({"n_chunks": 3281, "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"}), encoding="utf-8"
+    )
+    (settings.index_dir / "embeddings_meta.json").write_text(
+        json.dumps({"n": 3281, "signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"}), encoding="utf-8"
+    )
+
     # Đảo đổi 1 bit trong dataset để làm thay đổi SHA256
     questions[0]["id"] = "modified-id"
     qpath.write_text(
@@ -322,7 +330,7 @@ def test_regression_dataset_sai_sha256(tmp_path, monkeypatch) -> None:
 
     # Sau khi sửa, dataset SHA256 sẽ khác hằng số chính thức
     # Kiểm tra ProtocolError được raised vì dataset SHA256 không khớp
-    with pytest.raises(ablation.ProtocolError, match="SHA256"):
+    with pytest.raises(ablation.ProtocolError, match="dataset.*SHA256"):
         ablation._validate_official_protocol(settings, qpath, questions)
 
 
@@ -331,12 +339,12 @@ def test_regression_index_identity_sai(tmp_path, monkeypatch) -> None:
     settings, qpath = _official_settings(tmp_path)
     questions = ablation.load_questions(qpath)
 
-    # Giữ nguyên model/signature/n_chunks chỉ thay đổi manifest identity
-    # (sử dụng embedder sai trong manifest thay vì sửa signature model)
+    # Giữ nguyên model/signature/n_chunks: chỉ thay đổi manifest identity
+    # (sử dụng embedder đúng MiniLM trong manifest, không sửa signature model)
     (settings.index_dir / "manifest.json").write_text(
-        json.dumps({"n_chunks": 3281, "embedder": "wrong-embedder"}), encoding="utf-8"
+        json.dumps({"n_chunks": 3281, "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"}), encoding="utf-8"
     )
-    # Giữ nguyên embeddings_meta tương thích nhưng signature khác
+    # Giữ nguyên embeddings_meta: signature khớp với embedder đúng, nhưng manifest SHA256 sẽ không khớp
     (settings.index_dir / "embeddings_meta.json").write_text(
         json.dumps({"n": 3281, "signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"}), encoding="utf-8"
     )
@@ -353,13 +361,18 @@ def test_regression_index_identity_sai(tmp_path, monkeypatch) -> None:
 
 def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
     """R-01b: Kiểm tra exploratory run xử lý chosen=None đúng toàn luồng."""
-    from unittest.mock import patch, MagicMock
-    
+    from unittest.mock import patch
+
     # Test 1: _to_markdown với chosen=None không gây TypeError
     payload = {
         "k": 10,
         "configs": [
-            {"id": "hybrid-heuristic", "label": "Hybrid + heuristic", "metrics": {"joint_strict": 0.0, "joint_proxy": 0.0, "ndcg": 0.0, "mrr": 0.0, "hit@1": 0.0, "answer_rate": 0.0, "false_refusal_rate": 0.0, "unique_articles_in_top_k": 0}, "latency_ms": {"p50": 10, "p95": 50}},
+            {"id": "hybrid-heuristic", "label": "Hybrid + heuristic", 
+             "metrics": {"recall": 0.0, "full_recall": 0.0, "mrr": 0.0, "hit@1": 0.0, 
+                         "ndcg": 0.0, "joint_proxy": 0.0, "joint_strict": 0.0, 
+                         "answer_rate": 0.0, "false_refusal_rate": 0.0, 
+                         "unique_articles_in_top_k": 0},
+              "latency_ms": {"p50": 10, "p95": 50}},
         ],
         "protocol": "exploratory",
         "generated_at": "2026-01-01T00:00:00",
@@ -369,33 +382,64 @@ def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
         "n_questions": 30,
         "n_answerable": 25,
         "n_unanswerable": 5,
-        "index": {"chunks": 3281, "documents": 100, "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "manifest_sha256": "abc"},
+        "index": {"chunks": 3281, "documents": 100, 
+                  "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+                  "manifest_sha256": "abc"},
         "warmup": 3,
         "chosen": None,
     }
     
     md = ablation._to_markdown(payload)
     assert "TypeError" not in md, "(_to_markdown) Markdown contains TypeError"
-    assert "exploratory" in md.lower() or "chọn None" in md, "(_to_markdown) Markdown should mention exploratory/chosen=None"
+    assert "exploratory" in md.lower() or "chon None" in md, \
+        "(_to_markdown) Markdown should mention exploratory/chosen=None"
     assert "tentative_on_dev" not in md, "(_to_markdown) Markdown should not contain tentative_on_dev"
     
-    # Test 2: main với --allow-exploratory trả về exit code 0 khi chosed=None
-    # Sử patch Evaluator đơn giản để tránh tải model
-    class MinimalEvaluator:
-        class settings:
-            llm_provider = "extractive"
-            llm_model = None
-            llm_base_url = None
-            min_confidence = 0.5
-            fusion = "joint"
-            top_k_final = 10
-            article_ranking = False
-            expand_parent = False
-            allow_soft_filter = False
-            query_expansion = False
-        dense = type('obj', (object,), {"signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"})()
+    # Test 2: main vung --allow-exploratory trả về exit code 0
+    class FakeDense:
+        signature = "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     
-    with patch('run_ablation.Evaluator', return_value=MinimalEvaluator()), \
+    class FakeIndex:
+        dense = FakeDense()
+    
+    class FakeEvaluator:
+        settings = type('obj', (object,), {
+            'llm_provider': 'extractive',
+            'llm_model': None,
+            'llm_base_url': None,
+            'min_confidence': 0.5,
+            'fusion': 'joint',
+            'top_k_final': 10,
+            'article_ranking': False,
+            'expand_parent': False,
+            'allow_soft_filter': False,
+            'query_expansion': False,
+        })()
+        dense = FakeDense()
+        index = FakeIndex()
+        def evaluate(self, questions, k=10, **kwargs):
+            return [
+                {
+                    'id': q.get('id', 'q01'),
+                    'label': q.get('id', 'q01'),
+                    'metrics': {
+                        'recall': 0.0,
+                        'full_recall': 0.0,
+                        'mrr': 0.0,
+                        'hit@1': 0.0,
+                        'ndcg': 0.0,
+                        'joint_proxy': 0.0,
+                        'joint_strict': 0.0,
+                        'answer_rate': 0.0,
+                        'false_refusal_rate': 0.0,
+                        'unique_articles_in_top_k': 0,
+                    },
+                    'latency_ms': {'p50': 10, 'p95': 50},
+                }
+                for q in questions
+            ]
+    
+    with patch('run_ablation.Evaluator', return_value=FakeEvaluator()), \
          patch('run_ablation.load_questions', return_value=[]):
         code = ablation.main(["--out-dir", str(tmp_path / "run"), "--allow-exploratory"])
     
@@ -410,7 +454,8 @@ def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
     
     # Kiểm tra JSON có chosen=null
     json_content = json.loads(json_path.read_text(encoding="utf-8"))
-    assert json_content.get("chosen") is None, f"Expected chosen=null, got {json_content.get('chosen')}"
+    assert json_content.get("chosen") is None, \
+        f"Expected chosen=null, got {json_content.get('chosen')}"
     
     # Kiểm tra protocol là exploratory
     assert json_content.get("protocol") == "exploratory", \
@@ -420,6 +465,8 @@ def test_regression_exploratory_run_full(tmp_path, monkeypatch, capfd) -> None:
     md_content = md_path.read_text(encoding="utf-8")
     assert "tentative_on_dev" not in md_content, \
         "Markdown should not contain tentative_on_dev for exploratory run"
+    assert "exploratory" in md_content.lower() or "chon None" in md_content, \
+        "Markdown should mention exploratory mode or chosen=None"
 
 
 def test_paired_vs_baseline_dem_dung_cap() -> None:
