@@ -99,6 +99,20 @@ def test_rate_limiter_reset_sau_60s_bang_dong_ho_gia():
     assert limiter.check("127.0.0.1") is True
 
 
+def test_rate_limiter_lay_clock_sau_khi_giu_lock():
+    """Clock phải được đọc trong lock để timestamp theo đúng thứ tự (R-02)."""
+    clock_while_locked: list[bool] = []
+    limiter = RateLimiter(max_per_minute=2)
+
+    def clock() -> float:
+        clock_while_locked.append(limiter._lock.locked())
+        return 1.0
+
+    limiter._clock = clock
+    assert limiter.check("127.0.0.1") is True
+    assert clock_while_locked == [True]
+
+
 def test_rate_limiter_don_cua_so_ip_het_han():
     """IP rời đi phải bị xoá khỏi map, không tích tụ vô hạn (R-02)."""
     now = [0.0]

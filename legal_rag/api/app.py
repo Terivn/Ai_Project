@@ -291,8 +291,11 @@ class RateLimiter:
 
     def check(self, ip: str) -> bool:
         """Kiểm tra request từ ``ip`` có được phép không. Xoá cửa sổ cũ."""
-        now = self._clock()
         with self._lock:
+            # Lấy clock **sau khi giữ lock** để timestamp được ghi theo đúng
+            # thứ tự xử lý; nếu lấy trước lock, hai request đồng thời có thể
+            # ghi timestamp ngược và cleanup xoá oan cửa sổ còn active (R-02).
+            now = self._clock()
             if self._last_cleanup is None:
                 self._last_cleanup = now
             elif now - self._last_cleanup >= 60.0:
