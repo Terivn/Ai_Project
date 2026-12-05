@@ -263,6 +263,9 @@ def test_official_protocol_chap_nhan_dataset_va_index_dung(tmp_path, monkeypatch
     monkeypatch.setattr(
         ablation, "OFFICIAL_DATASET_SHA256", hashlib.sha256(qpath.read_bytes()).hexdigest()
     )
+    monkeypatch.setattr(
+        ablation, "OFFICIAL_INDEX_EMBEDDER", "st-sentence-transformers/demo"
+    )
     ablation._validate_official_protocol(settings, qpath, questions)
 
 
