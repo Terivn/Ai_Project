@@ -17,6 +17,7 @@ def test_ui_latest_wins_runner():
     result = subprocess.run(
         [NODE, "--test", str(SCRIPT)],
         cwd=SCRIPT.parent.parent,
+        stdin=subprocess.DEVNULL,
         text=True,
         encoding="utf-8",
         errors="replace",

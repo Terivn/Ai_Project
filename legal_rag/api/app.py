@@ -158,26 +158,40 @@ class _State:
         return self._offline_answerer
 
 
-def _read_index_manifest(settings: Settings) -> dict:
-    """Đọc manifest chỉ mục, validate kiểu dữ liệu.
+_MANIFEST_REQUIRED_NUMERIC = ("n_chunks", "n_docs", "n_parents")
 
-    - Nếu file không tồn tại hoặc parse lỗi → trả {} (health báo degraded).
-    - Nếu manifest là array/scalar (ví dụ [1]) → trả {} và log warning,
-      tránh health gọi manifest.get() và gây HTTP 500.
-    - Nếu manifest là dict hợp lệ → trả về dict đó.
+
+def _read_index_manifest(settings: Settings) -> dict:
+    """Đọc manifest chỉ mục và validate contract tối thiểu.
+
+    - File không tồn tại, IO/parse lỗi → trả {} (health báo degraded).
+    - JSON là array/scalar (ví dụ ``[1]``) → trả {} + warning, tránh gọi
+      ``manifest.get()`` trên list và gây HTTP 500 (R-03a).
+    - Object thiếu trường số bắt buộc / sai kiểu → trả {} + warning.
     """
     path = settings.index_dir / "manifest.json"
     if not path.exists():
         return {}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, ValueError):
+    except (OSError, json.JSONDecodeError, ValueError):
         return {}
-    # Chỉ chấp nhận dict (object JSON), không chấp nhận array/scalar
     if not isinstance(data, dict):
         logger.warning(
             "manifest.json là %s, trả {} (health báo degraded, không cấp identity)",
             type(data).__name__,
+        )
+        return {}
+    invalid = [
+        key
+        for key in _MANIFEST_REQUIRED_NUMERIC
+        if not isinstance(data.get(key), int) or isinstance(data.get(key), bool)
+    ]
+    if invalid:
+        logger.warning(
+            "manifest.json thiếu/sai kiểu trường %s, trả {} "
+            "(health báo degraded, không cấp identity)",
+            ", ".join(invalid),
         )
         return {}
     return data
@@ -189,28 +203,6 @@ def _identity_from_manifest(manifest: dict) -> str:
         return ""
     canonical = json.dumps(manifest, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
-
-
-def _index_ready(settings: Settings) -> bool:
-    """Kiểm tra index đã sẵn sàng để phục vụ request.
-
-    1. Đọc manifest qua _read_index_manifest: nếu manifest sai kiểu (ví dụ [1])
-       thì coi là degraded而非 missing (tránh HTTP 500).
-    2. Nếu manifest hợp lệ → coi index sẵn sàng (chúng ta tin vào manifest
-       là sự chứng thực của index builder).
-    3. Fallback: kiểm file bm25.pkl trên disk (cho trường hợp never loaded).
-    """
-    # Bước 1: Đọc manifest để kiểm tra kiểu. _read_index_manifest trả {} cho
-    # cả trường hợp thiếu file, parse lỗi và array/scalar (R-03a).
-    manifest = _read_index_manifest(settings)
-    if manifest:
-        # Manifest hợp lệ → coi index sẵn sàng
-        # (chúng ta tin vào manifest là sự chứng thực của index builder)
-        return True
-
-    # Bước 2: Fallback - manifest không hợp lệ hoặc không tồn tại
-    # Kiểm file bm25.pkl (cho trường hợp never loaded)
-    return (settings.index_dir / "bm25.pkl").exists()
 
 
 def _server_git_commit() -> str:

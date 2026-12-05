@@ -843,6 +843,76 @@ def test_health_manifest_hong_truoc_load_bao_degraded(tmp_path):
     assert "manifest.json" in body["error"]
 
 
+@pytest.mark.parametrize("payload", ["[1]", "123", '"scalar"', "null"])
+def test_health_manifest_sai_kieu_tra_degraded(tmp_path, payload):
+    """Manifest JSON hợp lệ cú pháp nhưng array/scalar phải là degraded, không 500."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    (settings.index_dir / "manifest.json").write_text(payload, encoding="utf-8")
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["status"] == "degraded"
+    assert body["index_ready"] is False
+    assert body["index_version"] == ""
+    assert body["error"]
+
+
+def test_health_manifest_thieu_truong_bat_buoc_tra_degraded(tmp_path):
+    """Object thiếu trường số bắt buộc không được cấp identity."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+    (settings.index_dir / "manifest.json").write_text(
+        '{"n_chunks": 1}', encoding="utf-8"
+    )
+
+    body = TestClient(create_app(settings)).get("/health").json()
+
+    assert body["status"] == "degraded"
+    assert body["index_ready"] is False
+    assert body["index_version"] == ""
+    assert body["error"]
+
+
+def test_health_giu_identity_khi_manifest_doi_ten_sau_load(tmp_path):
+    """Manifest bị di chuyển sau khi load: health vẫn phản ánh index trong RAM."""
+    settings = _settings(tmp_path)
+    _ingest_mini_corpus(tmp_path, settings)
+    LegalIndex.build(
+        settings, embedder=HashingEmbedder(settings.hashing_dim), progress=False
+    )
+
+    app = create_app(settings)
+    client = TestClient(app)
+
+    first = client.get("/health").json()
+    assert first["status"] == "ok"
+    assert first["index_ready"] is True
+    version = first["index_version"]
+    assert version
+    n_chunks = first["index_manifest"]["n_chunks"]
+    assert n_chunks == first["chunks"]
+
+    manifest = settings.index_dir / "manifest.json"
+    manifest.rename(settings.index_dir / "manifest.json.bak")
+
+    second = client.get("/health").json()
+    assert second["status"] == "ok"
+    assert second["index_ready"] is True
+    assert second["index_version"] == version
+    assert second["index_manifest"]["n_chunks"] == n_chunks
+
+    asked = client.post("/ask?offline=1", json={"question": QUESTION})
+    assert asked.status_code == 200
+    assert asked.json()["citations"]
+
+
 def test_health_env_only_openai_key_la_configured(tmp_path, monkeypatch):
     """OPENAI_API_KEY từ môi trường phải được coi là đã cấu hình, không lộ key."""
     monkeypatch.setenv("OPENAI_API_KEY", "env-only-key")
