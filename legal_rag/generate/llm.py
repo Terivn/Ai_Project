@@ -133,6 +133,10 @@ class OpenAICompatibleClient:
         self.total_budget = float(total_budget)
         self.fail_fast = fail_fast
         self._requests = requests
+        # Số token của lần gọi thành công gần nhất, đọc từ ``usage`` của phản hồi
+        # (chuẩn OpenAI; Ollama cũng trả). ``None`` khi nhà cung cấp không trả.
+        # Dùng cho chi phí ước tính của báo cáo cuối (#6); không chứa nội dung.
+        self.last_usage: dict[str, int] | None = None
         if require_key is None:
             require_key = _needs_api_key(self.base_url)
         # Kiểm tra cấu hình ngay khi khởi tạo: thiếu key thì không gửi request
@@ -214,6 +218,7 @@ class OpenAICompatibleClient:
         return box["status"], box.get("data")
 
     def chat(self, system: str, user: str) -> str:
+        self.last_usage = None
         if self.config_error:
             raise LLMConfigError(self.config_error)
         headers = {"Content-Type": "application/json"}
@@ -256,9 +261,11 @@ class OpenAICompatibleClient:
             else:
                 if status < 400:
                     try:
-                        return data["choices"][0]["message"]["content"].strip()
+                        content = data["choices"][0]["message"]["content"].strip()
                     except Exception as exc:  # noqa: BLE001
                         raise LLMError(f"Phản hồi LLM không hợp lệ: {type(exc).__name__}") from None
+                    self.last_usage = _usage(data)
+                    return content
                 # Không kèm body phản hồi vào lỗi ở **mọi** mã HTTP: body có thể
                 # chứa thông tin tài khoản hoặc một phần key (#33 R-01). Lỗi chỉ
                 # mang mã HTTP (thuộc tính ``status``) và mô tả cố định.
@@ -284,6 +291,20 @@ class OpenAICompatibleClient:
                 time.sleep(backoff)
         assert last_err is not None
         raise last_err
+
+
+def _usage(data) -> dict[str, int] | None:
+    """``usage.prompt_tokens`` / ``usage.completion_tokens`` của phản hồi, nếu có và hợp lệ."""
+    usage = data.get("usage") if isinstance(data, dict) else None
+    if not isinstance(usage, dict):
+        return None
+    out: dict[str, int] = {}
+    for key in ("prompt_tokens", "completion_tokens"):
+        value = usage.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            return None
+        out[key] = int(value)
+    return out
 
 
 def effective_api_key(settings) -> str:

@@ -1,0 +1,214 @@
+{
+  "checks": [
+    {
+      "ten": "Chế độ cấu hình là LLM",
+      "dat": true,
+      "gia_tri": "llm:qwen2.5:14b"
+    },
+    {
+      "ten": "Commit trong báo cáo đúng commit đã chọn",
+      "dat": true,
+      "gia_tri": "29224ae8536c7a6df95521e3dc67e47279da2fa0"
+    },
+    {
+      "ten": "Git sạch khi chạy",
+      "dat": true,
+      "gia_tri": "clean"
+    },
+    {
+      "ten": "sha256 bộ câu hỏi khớp file trong git",
+      "dat": true,
+      "gia_tri": "f2dbc8c6cf6c / f2dbc8c6cf6c"
+    },
+    {
+      "ten": "Có câu trả lời thật sự do LLM sinh",
+      "dat": true,
+      "gia_tri": "25/30"
+    },
+    {
+      "ten": "Không có marker trỏ citation không tồn tại",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không có số liệu lệch nguồn (câu có trích dẫn)",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không có số liệu lạ ở câu không trích dẫn",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không nhắc Điều ngoài nguồn",
+      "dat": true,
+      "gia_tri": 0
+    }
+  ],
+  "per_question": [
+    {
+      "n_cau": 5,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q02",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q04",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 7,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q05",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 4,
+      "n_cau_co_marker": 2,
+      "vi_pham": [],
+      "id": "q06",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q07",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 6,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q09",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 7,
+      "n_cau_co_marker": 5,
+      "vi_pham": [],
+      "id": "q10",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 6,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q11",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 11,
+      "n_cau_co_marker": 8,
+      "vi_pham": [],
+      "id": "q13",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 2,
+      "n_cau_co_marker": 2,
+      "vi_pham": [],
+      "id": "q14",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q15",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 16,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q16",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 3,
+      "n_cau_co_marker": 2,
+      "vi_pham": [],
+      "id": "q18",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 15,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q19",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 2,
+      "n_cau_co_marker": 2,
+      "vi_pham": [],
+      "id": "q20",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q21",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q22",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 14,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q23",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "q24",
+      "tu_choi": false
+    },
+    {
+      "id": "q25",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "u01",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "u02",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "u03",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "u04",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "u05",
+      "tu_choi": true,
+      "vi_pham": []
+    }
+  ]
+}

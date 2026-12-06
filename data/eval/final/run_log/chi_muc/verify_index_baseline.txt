@@ -1,0 +1,4 @@
+$ /usr/bin/python3 scripts/verify_index.py
+PASS structural integrity; LEGACY/UNVERIFIED build provenance (historical hashes unavailable)
+
+(mã thoát 0)

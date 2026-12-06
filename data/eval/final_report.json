@@ -1,0 +1,1613 @@
+{
+  "command": "python scripts/run_final_eval.py --warmup 3 --out /kaggle/working/ket_qua/final_out --candidate-index /kaggle/working/b2/index --with-llm --gpu-usd-per-hour 0.35 --gpu-label \"Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; cloud.google.com/compute/gpus-pricing, tra 06/12/2026\"",
+  "snapshot": {
+    "generated_at": "2026-12-06T13:20:17+00:00",
+    "git_commit": "29224ae",
+    "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
+    "git_state": "clean",
+    "mode": "extractive",
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "llm": "không dùng",
+    "warmup": 3,
+    "n_chunks": 3281,
+    "config": {
+      "mode": "extractive",
+      "method": "hybrid",
+      "llm": "không dùng",
+      "embedder": "auto",
+      "reranker": "heuristic",
+      "llm_provider": "extractive",
+      "min_confidence": 0.6,
+      "fusion": "rrf",
+      "top_k_final": 6,
+      "article_ranking": true,
+      "expand_parent": true,
+      "allow_soft_filter": true,
+      "query_expansion": true
+    },
+    "corpus_sha256": "28c9e380a73b12def1be213eaed9f6f7f706dd61454e52e33b498a7b832b5b40",
+    "environment": {
+      "python": "3.13.16",
+      "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+      "cpu_count": 4,
+      "torch": "2.11.0+cu130",
+      "cuda": true,
+      "gpu": "Tesla T4"
+    }
+  },
+  "sets": {
+    "questions": {
+      "n_questions": 30,
+      "dataset_sha256": "f2dbc8c6cf6c37c8",
+      "retrieval": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.9733,
+        "ndcg@10": 0.98,
+        "hit@1": 0.96
+      },
+      "citations": {
+        "precision": 0.96,
+        "recall": 0.92,
+        "f1": 0.9333
+      },
+      "joint": {
+        "joint_proxy": 0.96,
+        "joint_strict": 0.88
+      },
+      "ci95": {
+        "recall@10": [
+          1.0,
+          1.0
+        ],
+        "mrr@10": [
+          0.92,
+          1.0
+        ],
+        "hit@1": [
+          0.88,
+          1.0
+        ],
+        "citation_f1": [
+          0.84,
+          1.0
+        ],
+        "joint_proxy": [
+          0.88,
+          1.0
+        ],
+        "joint_strict": [
+          0.76,
+          1.0
+        ]
+      },
+      "behavior": {
+        "answer": {
+          "n": 25,
+          "correct": 24,
+          "accuracy": 0.96
+        },
+        "refuse": {
+          "n": 5,
+          "correct": 5,
+          "accuracy": 1.0
+        }
+      },
+      "latency_ms": {
+        "mean": 163.43,
+        "p50": 162.6,
+        "p95": 193.27,
+        "retrieval": {
+          "mean": 158.65,
+          "p50": 157.8,
+          "p95": 184.82
+        },
+        "generation": {
+          "mean": 4.78,
+          "p50": 3.74,
+          "p95": 9.6
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 30
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "llm_tokens": {
+          "n_calls": 0,
+          "n_calls_without_usage": 0,
+          "prompt_total": 0,
+          "completion_total": 0,
+          "prompt_mean": 0.0,
+          "completion_mean": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "ood_hard": {
+      "n_questions": 27,
+      "dataset_sha256": "2332396ed28da8ff",
+      "retrieval": null,
+      "citations": null,
+      "joint": null,
+      "ci95": null,
+      "behavior": {
+        "refuse": {
+          "n": 27,
+          "correct": 6,
+          "accuracy": 0.2222
+        }
+      },
+      "latency_ms": {
+        "mean": 129.41,
+        "p50": 156.27,
+        "p95": 193.4,
+        "retrieval": {
+          "mean": 122.35,
+          "p50": 149.59,
+          "p95": 190.02
+        },
+        "generation": {
+          "mean": 7.05,
+          "p50": 5.92,
+          "p95": 15.53
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "article-lookup": 6,
+          "extractive": 21
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "llm_tokens": {
+          "n_calls": 0,
+          "n_calls_without_usage": 0,
+          "prompt_total": 0,
+          "completion_total": 0,
+          "prompt_mean": 0.0,
+          "completion_mean": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "robustness": {
+      "n_questions": 18,
+      "dataset_sha256": "3fa08b19f60a54a7",
+      "retrieval": {
+        "recall@10": 0.9444,
+        "full_recall@10": 0.9167,
+        "mrr@10": 0.8796,
+        "ndcg@10": 0.8781,
+        "hit@1": 0.8333
+      },
+      "citations": {
+        "precision": 0.6667,
+        "recall": 0.6111,
+        "f1": 0.6296
+      },
+      "joint": {
+        "joint_proxy": 0.3889,
+        "joint_strict": 0.3889
+      },
+      "ci95": {
+        "recall@10": [
+          0.8333,
+          1.0
+        ],
+        "mrr@10": [
+          0.7315,
+          1.0
+        ],
+        "hit@1": [
+          0.6667,
+          1.0
+        ],
+        "citation_f1": [
+          0.4074,
+          0.8333
+        ],
+        "joint_proxy": [
+          0.1667,
+          0.6111
+        ],
+        "joint_strict": [
+          0.1667,
+          0.6111
+        ]
+      },
+      "behavior": {
+        "answer": {
+          "n": 18,
+          "correct": 8,
+          "accuracy": 0.4444
+        }
+      },
+      "latency_ms": {
+        "mean": 163.21,
+        "p50": 157.02,
+        "p95": 188.77,
+        "retrieval": {
+          "mean": 158.14,
+          "p50": 152.83,
+          "p95": 181.3
+        },
+        "generation": {
+          "mean": 5.07,
+          "p50": 3.67,
+          "p95": 12.76
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 18
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "llm_tokens": {
+          "n_calls": 0,
+          "n_calls_without_usage": 0,
+          "prompt_total": 0,
+          "completion_total": 0,
+          "prompt_mean": 0.0,
+          "completion_mean": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "ambiguous": {
+      "n_questions": 10,
+      "dataset_sha256": "82b3c8dc8ecfb57a",
+      "retrieval": null,
+      "citations": null,
+      "joint": null,
+      "ci95": null,
+      "behavior": {
+        "clarify": {
+          "n": 10,
+          "correct": 1,
+          "accuracy": 0.1
+        }
+      },
+      "latency_ms": {
+        "mean": 147.87,
+        "p50": 140.97,
+        "p95": 186.22,
+        "retrieval": {
+          "mean": 140.82,
+          "p50": 137.28,
+          "p95": 176.41
+        },
+        "generation": {
+          "mean": 7.05,
+          "p50": 6.32,
+          "p95": 16.48
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 10
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "llm_tokens": {
+          "n_calls": 0,
+          "n_calls_without_usage": 0,
+          "prompt_total": 0,
+          "completion_total": 0,
+          "prompt_mean": 0.0,
+          "completion_mean": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "demo_questions": {
+      "n_questions": 14,
+      "dataset_sha256": "22a343f65765c1db",
+      "retrieval": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.8084,
+        "ndcg@10": 0.8664,
+        "hit@1": 0.7273
+      },
+      "citations": {
+        "precision": 0.7273,
+        "recall": 0.8182,
+        "f1": 0.7576
+      },
+      "joint": {
+        "joint_proxy": 0.7273,
+        "joint_strict": 0.8182
+      },
+      "ci95": {
+        "recall@10": [
+          1.0,
+          1.0
+        ],
+        "mrr@10": [
+          0.6071,
+          1.0
+        ],
+        "hit@1": [
+          0.4545,
+          1.0
+        ],
+        "citation_f1": [
+          0.5455,
+          0.9697
+        ],
+        "joint_proxy": [
+          0.4545,
+          1.0
+        ],
+        "joint_strict": [
+          0.5455,
+          1.0
+        ]
+      },
+      "behavior": {
+        "answer": {
+          "n": 11,
+          "correct": 9,
+          "accuracy": 0.8182
+        },
+        "refuse": {
+          "n": 2,
+          "correct": 1,
+          "accuracy": 0.5
+        },
+        "clarify": {
+          "n": 1,
+          "correct": 0,
+          "accuracy": 0.0
+        }
+      },
+      "latency_ms": {
+        "mean": 172.96,
+        "p50": 172.25,
+        "p95": 196.08,
+        "retrieval": {
+          "mean": 166.33,
+          "p50": 167.1,
+          "p95": 190.2
+        },
+        "generation": {
+          "mean": 6.63,
+          "p50": 4.59,
+          "p95": 10.44
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 14
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "llm_tokens": {
+          "n_calls": 0,
+          "n_calls_without_usage": 0,
+          "prompt_total": 0,
+          "completion_total": 0,
+          "prompt_mean": 0.0,
+          "completion_mean": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    }
+  },
+  "skipped": {},
+  "errors": {
+    "counts": {
+      "refusal sai (trả lời câu phải từ chối)": 22,
+      "sai Điều": 6,
+      "miss retrieval": 1,
+      "citation sai": 5,
+      "generation sai": 3,
+      "refusal sai (từ chối câu trả lời được)": 3,
+      "clarify sai": 10
+    },
+    "n_errors": 50,
+    "top": [
+      {
+        "set": "demo_questions",
+        "id": "d12",
+        "question": "Mức trợ cấp hưu trí xã hội cụ thể tại phường của tôi trong tháng này là bao nhiêu tiền?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "89",
+          "110",
+          "23"
+        ],
+        "cited": [
+          "89"
+        ],
+        "answer": "Theo quy định tại Điều 89. Mức trợ cấp tuất một lần – Luật Bảo hiểm xã hội 2024 [1]:\n- 1. Mức trợ cấp tuất một lần đối với thân nhân của đối tượng quy định tại điểm a khoản 1 Điều 88 của Luật này bằng mức trợ cấp tuất cho mỗi năm đóng bảo h"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o05",
+        "question": "Thời hiệu khởi kiện tranh chấp hợp đồng mua bán hàng hóa là bao lâu?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "190",
+          "236",
+          "194"
+        ],
+        "cited": [
+          "190"
+        ],
+        "answer": "Theo quy định tại Điều 190. Thời hiệu yêu cầu giải quyết tranh chấp lao động cá nhân – Bộ luật Lao động 2019 [1]:\n- 1. Thời hiệu yêu cầu hòa giải viên lao động thực hiện hòa giải tranh chấp lao động cá nhân là 06 tháng kể từ ngày phát hiện "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o06",
+        "question": "Khách du lịch nước ngoài được miễn thị thực ở Việt Nam tối đa bao nhiêu ngày?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "41",
+          "154",
+          "20"
+        ],
+        "cited": [
+          "41"
+        ],
+        "answer": "Theo quy định tại Điều 41. Quyền và nghĩa vụ của người gốc Việt Nam định cư ở nước ngoài, – Luật Đất đai 2024 [1]:\n- 5. Người gốc Việt Nam định cư ở nước ngoài, tổ chức kinh tế có vốn đầu tư nước ngoài sử dụng đất để thực hiện các dự án đầu"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o08",
+        "question": "Theo Bộ luật Lao động 2012, tuổi nghỉ hưu của lao động nữ là bao nhiêu?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "169",
+          "219",
+          "139"
+        ],
+        "cited": [
+          "169"
+        ],
+        "answer": "Theo quy định tại Điều 169. Tuổi nghỉ hưu – Bộ luật Lao động 2019 [1]:\n- 2. Tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam vào năm 2028 và đủ 6"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o09",
+        "question": "Luật Đất đai 2013 quy định hạn mức giao đất trồng cây hằng năm ở đồng bằng sông Cửu Long là bao nhiêu?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "176",
+          "81",
+          "172"
+        ],
+        "cited": [
+          "176"
+        ],
+        "answer": "Theo quy định tại Điều 176. Hạn mức giao đất nông nghiệp – Luật Đất đai 2024 [1]:\n- a) Không quá 03 ha cho mỗi loại đất đối với tỉnh, thành phố trực thuộc Trung ương thuộc khu vực Đông Nam Bộ và khu vực đồng bằng sông Cửu Long;\n- 2. Hạn mức"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o10",
+        "question": "Theo Luật Căn cước công dân 2014, thẻ căn cước công dân có giá trị đến khi công dân bao nhiêu tuổi thì phải đổi?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "21",
+          "23",
+          "46"
+        ],
+        "cited": [
+          "21"
+        ],
+        "answer": "Theo quy định tại Điều 21. Độ tuổi cấp đổi thẻ căn cước – Luật Căn cước 2023 [1]:\n- 1. Công dân Việt Nam đã được cấp thẻ căn cước phải thực hiện thủ tục cấp đổi thẻ căn cước khi đủ 14 tuổi, 25 tuổi, 40 tuổi và 60 tuổi.\n- 2. Thẻ căn cước đã "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o11",
+        "question": "Luật Doanh nghiệp 2014 quy định thời hạn góp vốn của công ty trách nhiệm hữu hạn là bao nhiêu ngày?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "75",
+          "47",
+          "202"
+        ],
+        "cited": [
+          "75"
+        ],
+        "answer": "Theo quy định tại Điều 75. Góp vốn thành lập công ty – Luật Doanh nghiệp 2020 [1]:\n- 2. Chủ sở hữu công ty phải góp vốn cho công ty đủ và đúng loại tài sản đã cam kết khi đăng ký thành lập doanh nghiệp trong thời hạn 90 ngày kể từ ngày được"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o12",
+        "question": "Theo Luật Đất đai 2003, thời hạn giao đất trồng cây lâu năm cho hộ gia đình là bao nhiêu năm?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "172",
+          "81",
+          "176"
+        ],
+        "cited": [
+          "172"
+        ],
+        "answer": "Theo quy định tại Điều 172. Đất sử dụng có thời hạn – Luật Đất đai 2024 [1]:\n- a) Thời hạn giao đất, công nhận quyền sử dụng đất nông nghiệp đối với cá nhân trực tiếp sản xuất nông nghiệp sử dụng đất trồng cây hằng năm, đất nuôi trồng thủy "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o13",
+        "question": "Luật Nhà ở 2014 cho cá nhân nước ngoài sở hữu nhà ở tối đa bao nhiêu năm?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "20",
+          "19",
+          "21"
+        ],
+        "cited": [
+          "20"
+        ],
+        "answer": "Theo quy định tại Điều 20. Quyền của chủ sở hữu nhà ở là tổ chức, cá nhân nước ngoài – Luật Nhà ở 2023 [1]:\n- c) Đối với cá nhân nước ngoài thì được sở hữu nhà ở theo thỏa thuận trong giao dịch mua bán, thuê mua, tặng cho, nhận thừa kế nhà "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o14",
+        "question": "Luật Hôn nhân và gia đình năm 2000 quy định nữ bao nhiêu tuổi thì được kết hôn?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "8",
+          "14",
+          "3"
+        ],
+        "cited": [
+          "8"
+        ],
+        "answer": "Theo quy định tại Điều 8. Điều kiện kết hôn – Luật Hôn nhân và gia đình 2014 [1]:\n- a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\n- b) Việc kết hôn do nam và nữ tự nguyện quyết định;\n- 1. Nam, nữ kết hôn với nhau phải tuân theo cá"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "set": "questions",
+      "id": "q01",
+      "question": "Người lao động làm việc đủ 12 tháng cho một người sử dụng lao động được nghỉ hằng năm bao nhiêu ngày?",
+      "correct": true,
+      "label": null,
+      "answer": "Theo quy định tại Điều 113. Nghỉ hằng năm – Bộ luật Lao động 2019 [1]:\n- 2. Người lao động làm việc chưa đủ 12 tháng cho một người sử dụng lao động thì số ngày nghỉ hằng năm theo tỷ lệ tương ứng với số tháng làm việc.\n- 1. Người lao động làm việc đủ 12 tháng cho một người sử dụng lao động thì được n",
+      "cited": [
+        "113"
+      ],
+      "gold": [
+        "113"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q02",
+      "question": "Theo Bộ luật Lao động 2019, tuổi nghỉ hưu của lao động nam và lao động nữ trong điều kiện bình thường được quy định như thế nào?",
+      "correct": true,
+      "label": null,
+      "answer": "Theo quy định tại Điều 169. Tuổi nghỉ hưu – Bộ luật Lao động 2019 [1]:\n- 2. Tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam vào năm 2028 và đủ 60 tuổi đối với lao động nữ vào năm 2035.\n- Kể từ năm 2021, t",
+      "cited": [
+        "169"
+      ],
+      "gold": [
+        "169"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q03",
+      "question": "Thời gian thử việc tối đa đối với công việc của người quản lý doanh nghiệp là bao lâu?",
+      "correct": true,
+      "label": null,
+      "answer": "Theo quy định tại Điều 25. Thời gian thử việc – Bộ luật Lao động 2019 [1]:\n- 1. Không quá 180 ngày đối với công việc của người quản lý doanh nghiệp theo quy định của Luật Doanh nghiệp, Luật Quản lý, sử dụng vốn nhà nước đầu tư vào sản xuất, kinh doanh tại doanh nghiệp;\n- 2. Không quá 60 ngày đối với",
+      "cited": [
+        "25"
+      ],
+      "gold": [
+        "25"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q21",
+      "question": "Mức lương hưu hằng tháng tối đa là bao nhiêu phần trăm?",
+      "correct": false,
+      "label": "citation sai",
+      "answer": "Theo quy định tại Điều 66. Mức lương hưu hằng tháng – Luật Bảo hiểm xã hội 2024 [1]:\n- Trường hợp thời gian nghỉ hưu trước tuổi dưới 06 tháng thì không giảm tỷ lệ phần trăm hưởng lương hưu, từ đủ 06 tháng đến dưới 12 tháng thì giảm 1%.\n- a) Đối với lao động nữ bằng 45% mức bình quân tiền lương làm c",
+      "cited": [
+        "66"
+      ],
+      "gold": [
+        "66",
+        "99"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q22",
+      "question": "Lao động nam có thời gian đóng bảo hiểm xã hội cao hơn bao nhiêu năm thì được hưởng trợ cấp một lần khi nghỉ hưu?",
+      "correct": false,
+      "label": "citation sai",
+      "answer": "Theo quy định tại Điều 68. Trợ cấp một lần khi nghỉ hưu – Luật Bảo hiểm xã hội 2024 [1]:\n- 1. Lao động nam có thời gian đóng bảo hiểm xã hội cao hơn 35 năm, lao động nữ có thời gian đóng bảo hiểm xã hội cao hơn 30 năm thì khi nghỉ hưu, ngoài lương hưu còn được hưởng trợ cấp một lần.\n- Trường hợp ngư",
+      "cited": [
+        "68"
+      ],
+      "gold": [
+        "68",
+        "100"
+      ]
+    }
+  ],
+  "comparisons": {
+    "retrieval": {
+      "rows": [
+        {
+          "set": "questions",
+          "config": "default",
+          "label": "Hybrid + article-level (mặc định)",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.9733,
+          "hit1": 0.96,
+          "citation_f1": 0.9333,
+          "joint_strict": 0.88,
+          "behavior": "answer 24/25; refuse 5/5",
+          "behavior_correct": 29,
+          "behavior_n": 30,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 162.6,
+          "p95": 193.27
+        },
+        {
+          "set": "questions",
+          "config": "bm25",
+          "label": "BM25 + article-level",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.9213,
+          "hit1": 0.88,
+          "citation_f1": 0.7733,
+          "joint_strict": 0.72,
+          "behavior": "answer 20/25; refuse 5/5",
+          "behavior_correct": 25,
+          "behavior_n": 30,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 63.5,
+          "p95": 81.58
+        },
+        {
+          "set": "questions",
+          "config": "dense",
+          "label": "Dense + article-level",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.8933,
+          "hit1": 0.8,
+          "citation_f1": 0.44,
+          "joint_strict": 0.44,
+          "behavior": "answer 11/25; refuse 5/5",
+          "behavior_correct": 16,
+          "behavior_n": 30,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 144.74,
+          "p95": 191.4
+        },
+        {
+          "set": "questions",
+          "config": "hybrid_no_article",
+          "label": "Hybrid, tắt article-level",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.9378,
+          "hit1": 0.92,
+          "citation_f1": 0.8933,
+          "joint_strict": 0.84,
+          "behavior": "answer 24/25; refuse 5/5",
+          "behavior_correct": 29,
+          "behavior_n": 30,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 159.28,
+          "p95": 186.34
+        },
+        {
+          "set": "ood_hard",
+          "config": "default",
+          "label": "Hybrid + article-level (mặc định)",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 6/27",
+          "behavior_correct": 6,
+          "behavior_n": 27,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 156.27,
+          "p95": 193.4
+        },
+        {
+          "set": "ood_hard",
+          "config": "bm25",
+          "label": "BM25 + article-level",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 6/27",
+          "behavior_correct": 6,
+          "behavior_n": 27,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 59.44,
+          "p95": 76.88
+        },
+        {
+          "set": "ood_hard",
+          "config": "dense",
+          "label": "Dense + article-level",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 19/27",
+          "behavior_correct": 19,
+          "behavior_n": 27,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 142.0,
+          "p95": 168.26
+        },
+        {
+          "set": "ood_hard",
+          "config": "hybrid_no_article",
+          "label": "Hybrid, tắt article-level",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 6/27",
+          "behavior_correct": 6,
+          "behavior_n": 27,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 156.38,
+          "p95": 197.5
+        },
+        {
+          "set": "robustness",
+          "config": "default",
+          "label": "Hybrid + article-level (mặc định)",
+          "n": 18,
+          "recall": 0.9444,
+          "mrr": 0.8796,
+          "hit1": 0.8333,
+          "citation_f1": 0.6296,
+          "joint_strict": 0.3889,
+          "behavior": "answer 8/18",
+          "behavior_correct": 8,
+          "behavior_n": 18,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 157.02,
+          "p95": 188.77
+        },
+        {
+          "set": "robustness",
+          "config": "bm25",
+          "label": "BM25 + article-level",
+          "n": 18,
+          "recall": 0.9444,
+          "mrr": 0.8148,
+          "hit1": 0.7222,
+          "citation_f1": 0.6296,
+          "joint_strict": 0.3889,
+          "behavior": "answer 7/18",
+          "behavior_correct": 7,
+          "behavior_n": 18,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 57.12,
+          "p95": 83.17
+        },
+        {
+          "set": "robustness",
+          "config": "dense",
+          "label": "Dense + article-level",
+          "n": 18,
+          "recall": 0.5556,
+          "mrr": 0.4046,
+          "hit1": 0.3333,
+          "citation_f1": 0.0,
+          "joint_strict": 0.0,
+          "behavior": "answer 0/18",
+          "behavior_correct": 0,
+          "behavior_n": 18,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 151.39,
+          "p95": 166.94
+        },
+        {
+          "set": "robustness",
+          "config": "hybrid_no_article",
+          "label": "Hybrid, tắt article-level",
+          "n": 18,
+          "recall": 1.0,
+          "mrr": 0.8481,
+          "hit1": 0.7778,
+          "citation_f1": 0.6111,
+          "joint_strict": 0.3333,
+          "behavior": "answer 7/18",
+          "behavior_correct": 7,
+          "behavior_n": 18,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 158.67,
+          "p95": 190.31
+        },
+        {
+          "set": "ambiguous",
+          "config": "default",
+          "label": "Hybrid + article-level (mặc định)",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 1/10",
+          "behavior_correct": 1,
+          "behavior_n": 10,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 140.97,
+          "p95": 186.22
+        },
+        {
+          "set": "ambiguous",
+          "config": "bm25",
+          "label": "BM25 + article-level",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 1/10",
+          "behavior_correct": 1,
+          "behavior_n": 10,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 50.51,
+          "p95": 95.24
+        },
+        {
+          "set": "ambiguous",
+          "config": "dense",
+          "label": "Dense + article-level",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 8/10",
+          "behavior_correct": 8,
+          "behavior_n": 10,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 135.03,
+          "p95": 140.93
+        },
+        {
+          "set": "ambiguous",
+          "config": "hybrid_no_article",
+          "label": "Hybrid, tắt article-level",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 1/10",
+          "behavior_correct": 1,
+          "behavior_n": 10,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 139.05,
+          "p95": 184.41
+        },
+        {
+          "set": "demo_questions",
+          "config": "default",
+          "label": "Hybrid + article-level (mặc định)",
+          "n": 14,
+          "recall": 1.0,
+          "mrr": 0.8084,
+          "hit1": 0.7273,
+          "citation_f1": 0.7576,
+          "joint_strict": 0.8182,
+          "behavior": "answer 9/11; refuse 1/2; clarify 0/1",
+          "behavior_correct": 10,
+          "behavior_n": 14,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 172.25,
+          "p95": 196.08
+        },
+        {
+          "set": "demo_questions",
+          "config": "bm25",
+          "label": "BM25 + article-level",
+          "n": 14,
+          "recall": 1.0,
+          "mrr": 0.8283,
+          "hit1": 0.7273,
+          "citation_f1": 0.8485,
+          "joint_strict": 0.8182,
+          "behavior": "answer 9/11; refuse 1/2; clarify 0/1",
+          "behavior_correct": 10,
+          "behavior_n": 14,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 70.8,
+          "p95": 85.96
+        },
+        {
+          "set": "demo_questions",
+          "config": "dense",
+          "label": "Dense + article-level",
+          "n": 14,
+          "recall": 0.8182,
+          "mrr": 0.697,
+          "hit1": 0.6364,
+          "citation_f1": 0.0909,
+          "joint_strict": 0.0909,
+          "behavior": "answer 1/11; refuse 2/2; clarify 1/1",
+          "behavior_correct": 4,
+          "behavior_n": 14,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 151.16,
+          "p95": 168.86
+        },
+        {
+          "set": "demo_questions",
+          "config": "hybrid_no_article",
+          "label": "Hybrid, tắt article-level",
+          "n": 14,
+          "recall": 1.0,
+          "mrr": 0.9091,
+          "hit1": 0.8182,
+          "citation_f1": 0.7879,
+          "joint_strict": 0.7273,
+          "behavior": "answer 8/11; refuse 1/2; clarify 0/1",
+          "behavior_correct": 9,
+          "behavior_n": 14,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 171.67,
+          "p95": 197.63
+        }
+      ]
+    },
+    "candidate": {
+      "baseline": {
+        "path": "data/index",
+        "n_chunks": 3281,
+        "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "manifest_file_sha256": "2ea8e68f3b5ff735f6daa7d16f2b10ed004c395b4cc6b2fc891a73d5b42a88aa",
+        "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341"
+      },
+      "candidate": {
+        "path": "index",
+        "n_chunks": 6981,
+        "n_docs": 7,
+        "n_parents": 1216,
+        "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "doc2query": false,
+        "corpus_sha256": "97b96ddc2032184a8c7fb15f28d0b3482a7512337e38529407724c6e656c02c8",
+        "git_commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+        "build_time": "2026-12-06T13:15:35+00:00",
+        "token_stats": {
+          "method": "exact_tokenizer",
+          "min": 26,
+          "max": 120,
+          "mean": 93.98
+        },
+        "config_snapshot": {
+          "requested_embedder": "st",
+          "embedder_signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+          "st_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+          "chunk_tokenizer_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+          "chunk_token_budget": 120,
+          "embed_batch_size": 32,
+          "embed_device": "cpu",
+          "hashing_dim": 0,
+          "openai_embedding_model": "",
+          "doc2query": false,
+          "document_prefix": "",
+          "runtime_token_limit": 128
+        },
+        "manifest_file_sha256": "9843277a2c8e7d2665152ba332e1b65e1743ed559f915908ad600c5450cb731c",
+        "index_manifest_hash": "e92db880601a73ec1903b385c0725676b98f54a8c82896e03b638a4c585f1a4b",
+        "label": "B2"
+      },
+      "rows": [
+        {
+          "set": "questions",
+          "index": "baseline",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.9733,
+          "hit1": 0.96,
+          "citation_f1": 0.9333,
+          "joint_strict": 0.88,
+          "behavior": "answer 24/25; refuse 5/5",
+          "behavior_correct": 29,
+          "behavior_n": 30,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 162.6,
+          "p95": 193.27
+        },
+        {
+          "set": "questions",
+          "index": "candidate",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.9413,
+          "hit1": 0.92,
+          "citation_f1": 0.8533,
+          "joint_strict": 0.8,
+          "behavior": "answer 23/25; refuse 5/5",
+          "behavior_correct": 28,
+          "behavior_n": 30,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 147.66,
+          "p95": 178.62
+        },
+        {
+          "set": "ood_hard",
+          "index": "baseline",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 6/27",
+          "behavior_correct": 6,
+          "behavior_n": 27,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 156.27,
+          "p95": 193.4
+        },
+        {
+          "set": "ood_hard",
+          "index": "candidate",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 6/27",
+          "behavior_correct": 6,
+          "behavior_n": 27,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 146.43,
+          "p95": 198.94
+        },
+        {
+          "set": "robustness",
+          "index": "baseline",
+          "n": 18,
+          "recall": 0.9444,
+          "mrr": 0.8796,
+          "hit1": 0.8333,
+          "citation_f1": 0.6296,
+          "joint_strict": 0.3889,
+          "behavior": "answer 8/18",
+          "behavior_correct": 8,
+          "behavior_n": 18,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 157.02,
+          "p95": 188.77
+        },
+        {
+          "set": "robustness",
+          "index": "candidate",
+          "n": 18,
+          "recall": 1.0,
+          "mrr": 0.8565,
+          "hit1": 0.7778,
+          "citation_f1": 0.4815,
+          "joint_strict": 0.2778,
+          "behavior": "answer 6/18",
+          "behavior_correct": 6,
+          "behavior_n": 18,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 147.15,
+          "p95": 180.95
+        },
+        {
+          "set": "ambiguous",
+          "index": "baseline",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 1/10",
+          "behavior_correct": 1,
+          "behavior_n": 10,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 140.97,
+          "p95": 186.22
+        },
+        {
+          "set": "ambiguous",
+          "index": "candidate",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 1/10",
+          "behavior_correct": 1,
+          "behavior_n": 10,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 137.07,
+          "p95": 183.97
+        },
+        {
+          "set": "demo_questions",
+          "index": "baseline",
+          "n": 14,
+          "recall": 1.0,
+          "mrr": 0.8084,
+          "hit1": 0.7273,
+          "citation_f1": 0.7576,
+          "joint_strict": 0.8182,
+          "behavior": "answer 9/11; refuse 1/2; clarify 0/1",
+          "behavior_correct": 10,
+          "behavior_n": 14,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 172.25,
+          "p95": 196.08
+        },
+        {
+          "set": "demo_questions",
+          "index": "candidate",
+          "n": 14,
+          "recall": 1.0,
+          "mrr": 0.8939,
+          "hit1": 0.8182,
+          "citation_f1": 0.697,
+          "joint_strict": 0.6364,
+          "behavior": "answer 7/11; refuse 1/2; clarify 0/1",
+          "behavior_correct": 8,
+          "behavior_n": 14,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 151.36,
+          "p95": 182.02
+        }
+      ],
+      "verification": {
+        "reference": {
+          "corpus_sha256": "fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059",
+          "doc": "docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)"
+        },
+        "corpus_status": "không khớp",
+        "verified_identical": false,
+        "results_index_manifest_hash": [
+          "e92db880601a73ec1903b385c0725676b98f54a8c82896e03b638a4c585f1a4b"
+        ],
+        "manifest_identity_consistent": true
+      }
+    },
+    "llm": {
+      "llm": "ollama / qwen2.5:14b",
+      "rows": [
+        {
+          "set": "questions",
+          "mode": "extractive",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.9733,
+          "hit1": 0.96,
+          "citation_f1": 0.9333,
+          "joint_strict": 0.88,
+          "behavior": "answer 24/25; refuse 5/5",
+          "behavior_correct": 29,
+          "behavior_n": 30,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 162.6,
+          "p95": 193.27
+        },
+        {
+          "set": "questions",
+          "mode": "llm",
+          "n": 30,
+          "recall": 1.0,
+          "mrr": 0.9733,
+          "hit1": 0.96,
+          "citation_f1": 0.9067,
+          "joint_strict": 0.84,
+          "behavior": "answer 23/25; refuse 5/5",
+          "behavior_correct": 28,
+          "behavior_n": 30,
+          "claim_support": 0.6667,
+          "llm_used": 25,
+          "llm_fallback": 5,
+          "p50": 6086.74,
+          "p95": 36697.62
+        },
+        {
+          "set": "ood_hard",
+          "mode": "extractive",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 6/27",
+          "behavior_correct": 6,
+          "behavior_n": 27,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 156.27,
+          "p95": 193.4
+        },
+        {
+          "set": "ood_hard",
+          "mode": "llm",
+          "n": 27,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "refuse 21/27",
+          "behavior_correct": 21,
+          "behavior_n": 27,
+          "claim_support": 0.1905,
+          "llm_used": 21,
+          "llm_fallback": 0,
+          "p50": 5425.59,
+          "p95": 8499.37
+        },
+        {
+          "set": "robustness",
+          "mode": "extractive",
+          "n": 18,
+          "recall": 0.9444,
+          "mrr": 0.8796,
+          "hit1": 0.8333,
+          "citation_f1": 0.6296,
+          "joint_strict": 0.3889,
+          "behavior": "answer 8/18",
+          "behavior_correct": 8,
+          "behavior_n": 18,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 157.02,
+          "p95": 188.77
+        },
+        {
+          "set": "robustness",
+          "mode": "llm",
+          "n": 18,
+          "recall": 0.9444,
+          "mrr": 0.8796,
+          "hit1": 0.8333,
+          "citation_f1": 0.7315,
+          "joint_strict": 0.5,
+          "behavior": "answer 11/18",
+          "behavior_correct": 11,
+          "behavior_n": 18,
+          "claim_support": 0.8426,
+          "llm_used": 17,
+          "llm_fallback": 1,
+          "p50": 7421.81,
+          "p95": 14386.9
+        },
+        {
+          "set": "ambiguous",
+          "mode": "extractive",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 1/10",
+          "behavior_correct": 1,
+          "behavior_n": 10,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 140.97,
+          "p95": 186.22
+        },
+        {
+          "set": "ambiguous",
+          "mode": "llm",
+          "n": 10,
+          "recall": null,
+          "mrr": null,
+          "hit1": null,
+          "citation_f1": null,
+          "joint_strict": null,
+          "behavior": "clarify 2/10",
+          "behavior_correct": 2,
+          "behavior_n": 10,
+          "claim_support": 0.65,
+          "llm_used": 8,
+          "llm_fallback": 2,
+          "p50": 13297.06,
+          "p95": 41862.38
+        },
+        {
+          "set": "demo_questions",
+          "mode": "extractive",
+          "n": 14,
+          "recall": 1.0,
+          "mrr": 0.8084,
+          "hit1": 0.7273,
+          "citation_f1": 0.7576,
+          "joint_strict": 0.8182,
+          "behavior": "answer 9/11; refuse 1/2; clarify 0/1",
+          "behavior_correct": 10,
+          "behavior_n": 14,
+          "claim_support": null,
+          "llm_used": 0,
+          "llm_fallback": 0,
+          "p50": 172.25,
+          "p95": 196.08
+        },
+        {
+          "set": "demo_questions",
+          "mode": "llm",
+          "n": 14,
+          "recall": 1.0,
+          "mrr": 0.8084,
+          "hit1": 0.7273,
+          "citation_f1": 0.7879,
+          "joint_strict": 0.7273,
+          "behavior": "answer 8/11; refuse 2/2; clarify 0/1",
+          "behavior_correct": 10,
+          "behavior_n": 14,
+          "claim_support": 0.5,
+          "llm_used": 10,
+          "llm_fallback": 4,
+          "p50": 8171.62,
+          "p95": 11572.14
+        }
+      ],
+      "same_retrieval": {
+        "questions": [
+          30,
+          30
+        ],
+        "ood_hard": [
+          27,
+          27
+        ],
+        "robustness": [
+          18,
+          18
+        ],
+        "ambiguous": [
+          10,
+          10
+        ],
+        "demo_questions": [
+          14,
+          14
+        ]
+      }
+    }
+  },
+  "cost": {
+    "n_questions": 99,
+    "n_llm_calls": 93,
+    "n_llm_calls_without_usage": 0,
+    "prompt_tokens_total": 110162,
+    "completion_tokens_total": 11465,
+    "prompt_tokens_per_call": 1184.5,
+    "completion_tokens_per_call": 123.3,
+    "llm_seconds_per_question": 9.466,
+    "extractive_ms_per_question": 153.89,
+    "params": {
+      "price_in": 0.0,
+      "price_out": 0.0,
+      "price_label": "",
+      "gpu_usd_per_hour": 0.35,
+      "gpu_label": "Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; cloud.google.com/compute/gpus-pricing, tra 06/12/2026"
+    },
+    "api_usd_per_1000": null,
+    "gpu_usd_per_1000": 0.9203
+  },
+  "rescored": {
+    "at": "2026-12-06T15:03:44+00:00",
+    "git_commit": "71c4c060b3375c6345a1deb5b7e76e9bc01d9830",
+    "git_state": "clean",
+    "command": "python scripts/run_final_eval.py --rescore --candidate-label B2 --candidate-ref-corpus-sha256 fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059 --candidate-ref-doc \"docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)\"",
+    "source_git_commit": "29224ae",
+    "source_generated_at": "2026-12-06T13:20:17+00:00",
+    "reason": "Chấm lại hành vi answer/refuse/clarify theo câu trả lời thực tế thay vì evidence_sufficient (review #38 R-01); không chạy lại truy hồi/sinh",
+    "changed": {
+      "results.json": [],
+      "final/ood_hard/results.json": [],
+      "final/robustness/results.json": [],
+      "final/ambiguous/results.json": [],
+      "final/demo_questions/results.json": [],
+      "final/compare/bm25/questions/results.json": [],
+      "final/compare/bm25/ood_hard/results.json": [],
+      "final/compare/bm25/robustness/results.json": [],
+      "final/compare/bm25/ambiguous/results.json": [],
+      "final/compare/bm25/demo_questions/results.json": [],
+      "final/compare/dense/questions/results.json": [],
+      "final/compare/dense/ood_hard/results.json": [],
+      "final/compare/dense/robustness/results.json": [],
+      "final/compare/dense/ambiguous/results.json": [],
+      "final/compare/dense/demo_questions/results.json": [],
+      "final/compare/hybrid_no_article/questions/results.json": [],
+      "final/compare/hybrid_no_article/ood_hard/results.json": [],
+      "final/compare/hybrid_no_article/robustness/results.json": [],
+      "final/compare/hybrid_no_article/ambiguous/results.json": [],
+      "final/compare/hybrid_no_article/demo_questions/results.json": [],
+      "final/candidate/questions/results.json": [],
+      "final/candidate/ood_hard/results.json": [],
+      "final/candidate/robustness/results.json": [],
+      "final/candidate/ambiguous/results.json": [],
+      "final/candidate/demo_questions/results.json": [],
+      "final/llm/questions/results.json": [],
+      "final/llm/ood_hard/results.json": [],
+      "final/llm/robustness/results.json": [],
+      "final/llm/ambiguous/results.json": [
+        "a07"
+      ],
+      "final/llm/demo_questions/results.json": []
+    }
+  }
+}

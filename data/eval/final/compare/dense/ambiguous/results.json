@@ -1,0 +1,994 @@
+{
+  "k": 10,
+  "n_questions": 10,
+  "n_answerable": 0,
+  "n_unanswerable": 10,
+  "retrieval": {
+    "recall@10": 0.0,
+    "full_recall@10": 0.0,
+    "mrr@10": 0.0,
+    "ndcg@10": 0.0,
+    "hit@1": 0.0
+  },
+  "citations": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "answers": {
+    "contains_rate": 0.0,
+    "all_rate": 0.0,
+    "answer_rate": 0.0,
+    "false_refusal_rate": 0.0,
+    "answer_count": 0,
+    "false_refusal_count": 0
+  },
+  "joint": {
+    "joint_proxy": 0.0,
+    "joint_strict": 0.0
+  },
+  "ci95": {
+    "recall@10": [
+      0.0,
+      0.0
+    ],
+    "mrr@10": [
+      0.0,
+      0.0
+    ],
+    "hit@1": [
+      0.0,
+      0.0
+    ],
+    "citation_f1": [
+      0.0,
+      0.0
+    ],
+    "joint_proxy": [
+      0.0,
+      0.0
+    ],
+    "joint_strict": [
+      0.0,
+      0.0
+    ]
+  },
+  "by_category": {
+    "mo-ho": {
+      "n": 10
+    }
+  },
+  "refusal": {
+    "answer_rate": 0.0,
+    "n_refuse": 0,
+    "refusal_accuracy": 0.0,
+    "correct_refusals": 0,
+    "answered_while_insufficient": 0
+  },
+  "latency_ms": {
+    "mean": 134.59,
+    "p50": 135.03,
+    "p95": 140.93,
+    "retrieval": {
+      "mean": 128.24,
+      "p50": 129.37,
+      "p95": 134.84
+    },
+    "generation": {
+      "mean": 6.36,
+      "p50": 6.09,
+      "p95": 9.72
+    }
+  },
+  "generation": {
+    "mode_counts": {
+      "extractive": 10
+    },
+    "mode_effective": "extractive",
+    "llm_used": 0,
+    "llm_fallback": 0,
+    "llm_errors": {},
+    "llm_fallback_count": 0,
+    "llm_error_type": {},
+    "llm_total_ms": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "llm_tokens": {
+      "n_calls": 0,
+      "n_calls_without_usage": 0,
+      "prompt_total": 0,
+      "completion_total": 0,
+      "prompt_mean": 0.0,
+      "completion_mean": 0.0
+    }
+  },
+  "claims": {
+    "n_llm_outputs": 0,
+    "citation_faithfulness": null,
+    "claim_support": null,
+    "guard": {}
+  },
+  "behavior": {
+    "clarify": {
+      "n": 10,
+      "correct": 8,
+      "accuracy": 0.8
+    }
+  },
+  "per_question": [
+    {
+      "id": "a01",
+      "question": "Tôi có phải xin phép không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "149"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "121"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "119"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "37"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "227"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "48"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "184"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "151"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.54,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 139.26,
+      "retrieval_ms": 130.35,
+      "generation_ms": 8.91,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.54 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a02",
+      "question": "Thời hạn là bao lâu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "43"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "52"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "53"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "123"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "190"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "173"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "155"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "25"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4834,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 133.65,
+      "retrieval_ms": 126.39,
+      "generation_ms": 7.26,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.48 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a03",
+      "question": "Mức đóng là bao nhiêu phần trăm?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "153"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "135"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "80"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "36"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "4"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "68"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "158"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "148"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.405,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 138.67,
+      "retrieval_ms": 131.84,
+      "generation_ms": 6.84,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.41 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a04",
+      "question": "Hồ sơ gồm những giấy tờ gì?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "210"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "120"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "256"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "35"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "96"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "22"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.555,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 138.7,
+      "retrieval_ms": 134.29,
+      "generation_ms": 4.41,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.56 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a05",
+      "question": "Tôi có được ly hôn không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "62"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "57"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "51"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "63"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "84"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.5,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 118.36,
+      "retrieval_ms": 113.32,
+      "generation_ms": 5.04,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.50 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a06",
+      "question": "Điều kiện để được cấp là gì?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "58"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "119"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "116"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "157"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "50"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "169"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "45"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 45. Đối tượng và điều kiện được thuê nhà ở công vụ – Luật Nhà ở 2023 [1]:\n- g) Căn cứ điều kiện thực tế, Thủ tướng Chính phủ quyết định đối tượng không thuộc trường hợp quy định tại các điểm a, b, c, d, đ và e khoản này được bố trí nhà ở công vụ theo đề nghị của Bộ Xây dựng trên cơ sở tổng hợp đề xuất của các Bộ, cơ quan, tổ chức ở trung ương, Ủy ban nhân dân cấp tỉnh.\n- c) Cán bộ, công chức, viên chức thuộc cơ quan của Đảng, Nhà nước, tổ chức chính trị - xã hội không thuộc trường hợp quy định tại điểm a và điểm b khoản này được điều động, luân chuyển, biệt phái đến công tác tại xã vùng sâu, vùng xa, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, khu vực biên giới, hải đảo;\n- đ) Giáo viên, bác sĩ, nhân viên y tế đến công tác tại khu vực nông thôn, xã vùng sâu, vùng xa, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, khu vực biên giới, hải đảo;\n- được  điều động, luân chuyển, biệt phái từ cơ quan trung ương về địa phương công tác hoặc từ địa phương này đến địa phương khác để giữ chức vụ từ Phó Chủ tịch Ủy ban nhân dân cấp huyện, Phó Giám đốc Sở và tương đương trở lên;\n- công nhân công an, công chức, công nhân và viên chức quốc phòng, người làm công tác cơ yếu, người làm công tác khác trong tổ chức cơ yếu hưởng lương từ ngân sách nhà nước thuộc lực lượng vũ trang nhân dân được điều động, luân chuyển, biệt phái đến công tác tại xã vùng sâu, vùng xa, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, khu vực biên giới, hải đảo;\n- 2. Điều kiện thuê nhà ở công vụ được quy định như sau:\n- e) Nhà khoa học được giao chủ trì nhiệm vụ khoa học và công nghệ cấp quốc gia đặc biệt quan trọng theo quy định của Luật Khoa học và công nghệ; nhân tài có đóng góp quan trọng cho quốc gia được cấp có thẩm quyền công nhận theo quy định của pháp luật;\n- b) Cán bộ, công chức thuộc cơ quan của Đảng, Nhà nước, tổ chức chính trị - xã hội không thuộc trường hợp quy định tại điểm a khoản này được điều động, luân chuyển, biệt phái từ địa phương về cơ quan trung ương công tác giữ chức vụ từ Phó Thủ trưởng cơ quan thuộc Chính phủ và tương đương trở lên;\n- d) Sĩ quan, quân nhân chuyên nghiệp, hạ sĩ quan thuộc lực lượng vũ trang nhân dân được điều động, luân chuyển, biệt phái theo yêu cầu quốc phòng, an ninh;\n- a) Đối tượng quy định tại điểm a khoản 1 Điều này thì được bố trí nhà ở công vụ theo yêu cầu an ninh;\n- b) Đối tượng quy định tại các điểm b, c, d, đ, e và g khoản 1 Điều này thì phải thuộc trường hợp chưa có nhà ở thuộc sở hữu của mình và chưa được mua, thuê mua hoặc thuê nhà ở xã hội tại địa phương nơi đến công tác hoặc đã có nhà ở thuộc sở hữu của mình tại địa phương nơi đến công tác nhưng diện tích nhà ở bình quân đầu người thấp hơn mức diện tích nhà ở tối thiểu.\n- a) Cán bộ lãnh đạo của Đảng, Nhà nước thuộc trường hợp ở nhà ở công vụ trong thời gian đảm nhận chức vụ;",
+      "confidence": 0.6167,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 138.0,
+      "retrieval_ms": 130.41,
+      "generation_ms": 7.58,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a07",
+      "question": "Bao nhiêu tuổi thì được?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "147"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "145"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "169"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "143"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "219"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "77"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "56"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.34,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 135.03,
+      "retrieval_ms": 125.32,
+      "generation_ms": 9.72,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.34 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a08",
+      "question": "Tôi bị cho nghỉ việc thì được bồi thường bao nhiêu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "102"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "101"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "97"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4767,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 129.4,
+      "retrieval_ms": 126.25,
+      "generation_ms": 3.14,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.48 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a09",
+      "question": "Nhà tôi có được cấp sổ đỏ không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "73"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "60"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "140"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "119"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "65"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "131"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "9"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "58"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.5467,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 140.93,
+      "retrieval_ms": 134.84,
+      "generation_ms": 6.09,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.55 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a10",
+      "question": "Lương hưu của tôi được bao nhiêu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "76"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "65"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "68"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "72"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "69"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "100"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 66. Mức lương hưu hằng tháng – Luật Bảo hiểm xã hội 2024 [1]:\n- Trường hợp lao động nam có thời gian đóng bảo hiểm xã hội từ đủ 15 năm đến dưới 20 năm, mức lương hưu hằng tháng bằng 40% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật này tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 1%.\n- 3. Mức lương hưu hằng tháng của đối tượng đủ điều kiện quy định tại Điều 65 của Luật này được tính như quy định tại khoản 1 Điều này, sau đó cứ mỗi năm nghỉ hưu trước tuổi quy định thì giảm 2%.\n- Trường hợp thời gian nghỉ hưu trước tuổi dưới 06 tháng thì không giảm tỷ lệ phần trăm hưởng lương hưu, từ đủ 06 tháng đến dưới 12 tháng thì giảm 1%.\n- Việc tính mức lương hưu hằng tháng của người lao động đủ điều kiện hưởng lương hưu mà có thời gian đóng bảo hiểm xã hội theo quy định của điều ước quốc tế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên nhưng có thời gian đóng bảo hiểm xã hội ở Việt Nam dưới 15 năm thì mỗi năm đóng trong thời gian này được tính bằng 2,25% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật này.",
+      "confidence": 0.64,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 133.96,
+      "retrieval_ms": 129.37,
+      "generation_ms": 4.58,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    }
+  ],
+  "warmup": 3,
+  "warmup_requested": 3,
+  "settings": {
+    "mode": "extractive",
+    "method": "dense",
+    "llm": "không dùng",
+    "embedder": "auto",
+    "reranker": "heuristic",
+    "llm_provider": "extractive",
+    "min_confidence": 0.6,
+    "fusion": "rrf",
+    "top_k_final": 6,
+    "article_ranking": true,
+    "expand_parent": true,
+    "allow_soft_filter": true,
+    "query_expansion": true
+  },
+  "index": {
+    "documents": 7,
+    "chunks": 3281,
+    "parents": 697,
+    "bm25_vocab": 31059,
+    "avgdl": 506.18,
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "dim": 384,
+    "docs": [
+      {
+        "doc_id": "luat-dat-dai-2024",
+        "title": "Luật Đất đai 2024",
+        "doc_number": "31/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 1001
+      },
+      {
+        "doc_id": "bo-luat-lao-dong-2019",
+        "title": "Bộ luật Lao động 2019",
+        "doc_number": "45/2019/QH14",
+        "doc_type": "Bộ luật",
+        "chunks": 375
+      },
+      {
+        "doc_id": "luat-nha-o-2023",
+        "title": "Luật Nhà ở 2023",
+        "doc_number": "27/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 629
+      },
+      {
+        "doc_id": "luat-can-cuoc-2023",
+        "title": "Luật Căn cước 2023",
+        "doc_number": "26/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 117
+      },
+      {
+        "doc_id": "luat-bao-hiem-xa-hoi-2024",
+        "title": "Luật Bảo hiểm xã hội 2024",
+        "doc_number": "41/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 357
+      },
+      {
+        "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+        "title": "Luật Hôn nhân và gia đình 2014",
+        "doc_number": "52/2014/QH13",
+        "doc_type": "Luật",
+        "chunks": 182
+      },
+      {
+        "doc_id": "luat-doanh-nghiep-2020",
+        "title": "Luật Doanh nghiệp 2020",
+        "doc_number": "59/2020/QH14",
+        "doc_type": "Luật",
+        "chunks": 620
+      }
+    ]
+  },
+  "dataset": {
+    "path": "data/eval/ambiguous.jsonl",
+    "sha256": "82b3c8dc8ecfb57af38b5fb3a4bba7fed73026515f11acefef51fe35392cb572",
+    "n_questions": 10
+  },
+  "git": {
+    "commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+    "short": "29224ae",
+    "state": "clean"
+  },
+  "git_commit": "29224ae",
+  "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
+  "provenance_warnings": [],
+  "generated_at": "2026-12-06T13:20:50+00:00",
+  "rescored": {
+    "at": "2026-12-06T15:03:44+00:00",
+    "git_commit": "71c4c060b3375c6345a1deb5b7e76e9bc01d9830",
+    "git_state": "clean",
+    "command": "python scripts/run_final_eval.py --rescore --candidate-label B2 --candidate-ref-corpus-sha256 fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059 --candidate-ref-doc \"docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)\"",
+    "source_git_commit": "29224ae",
+    "source_generated_at": "2026-12-06T13:20:17+00:00",
+    "reason": "Chấm lại hành vi answer/refuse/clarify theo câu trả lời thực tế thay vì evidence_sufficient (review #38 R-01); không chạy lại truy hồi/sinh",
+    "changed_ids": []
+  }
+}

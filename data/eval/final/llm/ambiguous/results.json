@@ -1,0 +1,1069 @@
+{
+  "k": 10,
+  "n_questions": 10,
+  "n_answerable": 0,
+  "n_unanswerable": 10,
+  "retrieval": {
+    "recall@10": 0.0,
+    "full_recall@10": 0.0,
+    "mrr@10": 0.0,
+    "ndcg@10": 0.0,
+    "hit@1": 0.0
+  },
+  "citations": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "answers": {
+    "contains_rate": 0.0,
+    "all_rate": 0.0,
+    "answer_rate": 0.0,
+    "false_refusal_rate": 0.0,
+    "answer_count": 0,
+    "false_refusal_count": 0
+  },
+  "joint": {
+    "joint_proxy": 0.0,
+    "joint_strict": 0.0
+  },
+  "ci95": {
+    "recall@10": [
+      0.0,
+      0.0
+    ],
+    "mrr@10": [
+      0.0,
+      0.0
+    ],
+    "hit@1": [
+      0.0,
+      0.0
+    ],
+    "citation_f1": [
+      0.0,
+      0.0
+    ],
+    "joint_proxy": [
+      0.0,
+      0.0
+    ],
+    "joint_strict": [
+      0.0,
+      0.0
+    ]
+  },
+  "by_category": {
+    "mo-ho": {
+      "n": 10
+    }
+  },
+  "refusal": {
+    "answer_rate": 0.0,
+    "n_refuse": 0,
+    "refusal_accuracy": 0.0,
+    "correct_refusals": 0,
+    "answered_while_insufficient": 1
+  },
+  "latency_ms": {
+    "mean": 19868.63,
+    "p50": 13297.06,
+    "p95": 41862.38,
+    "retrieval": {
+      "mean": 117.7,
+      "p50": 111.22,
+      "p95": 161.33
+    },
+    "generation": {
+      "mean": 19750.94,
+      "p50": 13187.84,
+      "p95": 41701.05
+    }
+  },
+  "generation": {
+    "mode_counts": {
+      "extractive": 2,
+      "llm:qwen2.5:14b": 8
+    },
+    "mode_effective": "mixed",
+    "llm_used": 8,
+    "llm_fallback": 2,
+    "llm_errors": {
+      "ClaimGuardRejected": 2
+    },
+    "llm_fallback_count": 2,
+    "llm_error_type": {
+      "claim_guard": 2
+    },
+    "llm_total_ms": {
+      "mean": 19748.65,
+      "p50": 13184.15,
+      "p95": 41699.26
+    },
+    "llm_tokens": {
+      "n_calls": 10,
+      "n_calls_without_usage": 0,
+      "prompt_total": 13396,
+      "completion_total": 2619,
+      "prompt_mean": 1339.6,
+      "completion_mean": 261.9
+    }
+  },
+  "claims": {
+    "n_llm_outputs": 10,
+    "citation_faithfulness": 0.8,
+    "claim_support": 0.65,
+    "guard": {
+      "fallback": 2,
+      "filtered": 1,
+      "passed": 5,
+      "refusal": 2
+    }
+  },
+  "behavior": {
+    "clarify": {
+      "n": 10,
+      "correct": 2,
+      "accuracy": 0.2
+    }
+  },
+  "per_question": [
+    {
+      "id": "a01",
+      "question": "Tôi có phải xin phép không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "149"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "121"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "202"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "67"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "227"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "184"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "37"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "180"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "149"
+        }
+      ],
+      "answer": "- **Phải xin giấy phép xây dựng:** Theo khoản 1 Điều 148 Luật Đất đai 2024 [1], nếu phải xin giấy phép xây dựng theo quy định của pháp luật về xây dựng thì phải có Giấy phép xây dựng nhà ở hoặc giấy phép xây dựng nhà ở có thời hạn. - **Phải xin giấy phép xây dựng:** Theo khoản 1 Điều 149 Luật Đất đai 2024 [2], nếu phải xin cấp giấy phép xây dựng theo quy định của pháp luật về xây dựng thì phải có Giấy phép xây dựng công trình hoặc giấy phép xây dựng công trình có thời hạn.",
+      "confidence": 0.7895,
+      "evidence_sufficient": true,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 35103.56,
+      "retrieval_ms": 125.19,
+      "generation_ms": 34978.37,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 34975.41,
+      "llm_usage": {
+        "prompt_tokens": 2619,
+        "completion_tokens": 476
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 0.5,
+      "claim_guard": "filtered",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "LLM claim không được nguồn hỗ trợ; đã fallback/loại bỏ. Đã bỏ 8 câu không được nguồn hỗ trợ (khoản 3 không khớp nguồn được dẫn)."
+      ]
+    },
+    {
+      "id": "a02",
+      "question": "Thời hạn là bao lâu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "173"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "190"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "123"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "174"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "258"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "43"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "194"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "58"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 172. Đất sử dụng có thời hạn – Luật Đất đai 2024 [1]:\n- a) Thời hạn giao đất, công nhận quyền sử dụng đất nông nghiệp đối với cá nhân trực tiếp sản xuất nông nghiệp sử dụng đất trồng cây hằng năm, đất nuôi trồng thủy sản, đất làm muối, đất trồng cây lâu năm, đất rừng sản xuất là rừng trồng trong hạn mức quy định tại Điều 176 của Luật này là 50 năm.\n- b) Thời hạn cho thuê đất nông nghiệp đối với cá nhân không quá 50 năm.\n- Khi hết thời hạn thuê đất, cá nhân nếu có nhu cầu thì được Nhà nước xem xét tiếp tục cho thuê đất nhưng không quá 50 năm;\n- c) Thời hạn giao đất, cho thuê đất để thực hiện các dự án đầu tư có sử dụng đất được xem xét, quyết định theo thời hạn hoạt động của dự án đầu tư hoặc đơn xin giao đất, thuê đất nhưng không quá 50 năm.",
+      "confidence": 0.8409,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 20048.95,
+      "retrieval_ms": 109.38,
+      "generation_ms": 19939.57,
+      "llm_used": false,
+      "llm_fallback": true,
+      "llm_error": "ClaimGuardRejected: claim_guard",
+      "llm_error_type": "claim_guard",
+      "llm_total_ms": 19934.44,
+      "llm_usage": {
+        "prompt_tokens": 1359,
+        "completion_tokens": 272
+      },
+      "citation_faithfulness": 0.0,
+      "claim_support": 0.0,
+      "claim_guard": "fallback",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "LLM claim không được nguồn hỗ trợ; đã fallback/loại bỏ. Đã dùng trích xuất offline (claim_support=0.00; ).",
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a03",
+      "question": "Mức đóng là bao nhiêu phần trăm?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "120"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "90"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "2"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "153"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "117"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "31"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "135"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        }
+      ],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi về mức đóng là bao nhiêu phần trăm. Văn bản chỉ quy định về mức lương hưu hằng tháng, không đề cập đến mức đóng bảo hiểm xã hội [1]. Đề nghị người dùng cung cấp thêm thông tin hoặc Điều/Khoản cụ thể hơn.",
+      "confidence": 0.48,
+      "evidence_sufficient": false,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 5770.63,
+      "retrieval_ms": 122.87,
+      "generation_ms": 5647.76,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 5646.71,
+      "llm_usage": {
+        "prompt_tokens": 1024,
+        "completion_tokens": 76
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 1.0,
+      "claim_guard": "refusal",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": []
+    },
+    {
+      "id": "a04",
+      "question": "Hồ sơ gồm những giấy tờ gì?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "210"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "61"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "96"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "119"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "120"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "256"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "129"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 129. Hồ sơ địa chính – Luật Đất đai 2024 [1]:\n- 1. Hồ sơ địa chính bao gồm các tài liệu thể hiện thông tin chi tiết về từng thửa đất, người được giao quản lý đất, người sử dụng đất, chủ sở hữu tài sản gắn liền với đất, tình trạng pháp lý của thửa đất và tài sản gắn liền với đất, phản ánh đầy đủ tình hình quản lý, sử dụng đất trên địa bàn.\n- 2. Hồ sơ địa chính được lập dưới dạng số, bao gồm các tài liệu sau đây:\n- 3. Hồ sơ địa chính được sử dụng vào các mục đích sau đây:\n- a) Làm công cụ quản lý đất đai;\n- c) Xác định các khoản thu tài chính từ đất đai;\n- d) Giám sát biến động thị trường quyền sử dụng đất;\n- g) Cung cấp thông tin cho các cơ quan có thẩm quyền trong việc giải quyết tranh chấp liên quan đến quyền sử dụng đất và tài sản gắn liền với đất;\n- b) Bảo vệ quyền và xác định nghĩa vụ của người sử dụng đất, người được giao quản lý đất, chủ sở hữu tài sản gắn liền với đất, tổ chức, cá nhân có liên quan theo quy định của pháp luật về đất đai;\n- d) Bản sao các loại giấy chứng nhận bao gồm:\n- e) Hỗ trợ các ngành, các cấp chỉ đạo, điều hành, xây dựng, triển khai và giám sát việc thực hiện quy hoạch, phát triển cơ sở hạ tầng;\n- Giấy chứng nhận quyền sử dụng đất, Giấy chứng nhận quyền sở hữu nhà ở và quyền sử dụng đất ở, Giấy chứng nhận quyền sở hữu nhà ở, Giấy chứng nhận quyền sở hữu công trình xây dựng, Giấy chứng nhận quyền sử dụng đất, quyền sở hữu nhà ở và tài sản khác gắn liền với đất, Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất.\n- h) Cung cấp thông tin cho tổ chức, cá nhân có nhu cầu tiếp cận đất đai.",
+      "confidence": 0.784,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 13297.06,
+      "retrieval_ms": 109.22,
+      "generation_ms": 13187.84,
+      "llm_used": false,
+      "llm_fallback": true,
+      "llm_error": "ClaimGuardRejected: claim_guard",
+      "llm_error_type": "claim_guard",
+      "llm_total_ms": 13184.15,
+      "llm_usage": {
+        "prompt_tokens": 907,
+        "completion_tokens": 167
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 0.0,
+      "claim_guard": "fallback",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "LLM claim không được nguồn hỗ trợ; đã fallback/loại bỏ. Đã dùng trích xuất offline (claim_support=0.00; khoản 2 không khớp nguồn được dẫn).",
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a05",
+      "question": "Tôi có được ly hôn không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "62"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "57"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "84"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "63"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "12"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        }
+      ],
+      "answer": "Theo quy định của Điều 55 Luật Hôn nhân và gia đình 2014 [1], bạn có thể ly hôn nếu đáp ứng các điều kiện sau:\n\n- Vợ chồng cùng yêu cầu ly hôn.\n- Hai bên thật sự tự nguyện ly hôn.\n- Đã thỏa thuận về việc chia tài sản, việc trông nom, nuôi dưỡng, chăm sóc, giáo dục con trên cơ sở bảo đảm quyền lợi chính đáng của vợ và con.\n\nNếu không thỏa thuận được hoặc có thỏa thuận nhưng không bảo đảm quyền lợi chính đáng của vợ và con thì Tòa án sẽ giải quyết việc ly hôn.",
+      "confidence": 0.8226,
+      "evidence_sufficient": true,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 10948.39,
+      "retrieval_ms": 98.95,
+      "generation_ms": 10849.43,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 10848.42,
+      "llm_usage": {
+        "prompt_tokens": 1026,
+        "completion_tokens": 131
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 1.0,
+      "claim_guard": "passed",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": []
+    },
+    {
+      "id": "a06",
+      "question": "Điều kiện để được cấp là gì?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "78"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "58"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "126"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "138"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "95"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "94"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "88"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "45"
+        }
+      ],
+      "answer": "Để được cấp nhà ở công vụ, các điều kiện cụ thể như sau:\n\n- Đối với cán bộ lãnh đạo của Đảng, Nhà nước thuộc trường hợp ở nhà ở công vụ trong thời gian đảm nhận chức vụ thì được bố trí nhà ở công vụ theo yêu cầu an ninh [1].\n\n- Đối với các đối tượng khác quy định tại các điểm b, c, d, đ, e và g khoản 1 Điều 45 Luật Nhà ở 2023, phải thuộc một trong các trường hợp sau:\n + Chưa có nhà ở thuộc sở hữu của mình và chưa được mua, thuê mua hoặc thuê nhà ở xã hội tại địa phương nơi đến công tác [1].\n + Đã có nhà ở thuộc sở hữu của mình tại địa phương nơi đến công tác nhưng diện tích nhà ở bình quân đầu người thấp hơn mức diện tích nhà ở tối thiểu [1].\n\nChính phủ sẽ quy định chi tiết về điều kiện này [1].",
+      "confidence": 0.8496,
+      "evidence_sufficient": true,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 16964.05,
+      "retrieval_ms": 117.02,
+      "generation_ms": 16847.03,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 16845.12,
+      "llm_usage": {
+        "prompt_tokens": 1268,
+        "completion_tokens": 208
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 1.0,
+      "claim_guard": "passed",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": []
+    },
+    {
+      "id": "a07",
+      "question": "Bao nhiêu tuổi thì được?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "169"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "147"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "145"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "143"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "219"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "141"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        }
+      ],
+      "answer": "Theo Điều 23 Luật Căn cước 2023 [1]:\n\n- Người từ đủ 14 tuổi trở lên được cấp thẻ căn cước theo trình tự, thủ tục quy định tại khoản 1 Điều này [1].\n\n- Người dưới 14 tuổi hoặc người đại diện hợp pháp của người dưới 14 tuổi có thể đề nghị cơ quan quản lý căn cước cấp thẻ căn cước [1].",
+      "confidence": 0.5378,
+      "evidence_sufficient": false,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 7410.58,
+      "retrieval_ms": 111.22,
+      "generation_ms": 7299.36,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 7297.95,
+      "llm_usage": {
+        "prompt_tokens": 1162,
+        "completion_tokens": 97
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 1.0,
+      "claim_guard": "passed",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": []
+    },
+    {
+      "id": "a08",
+      "question": "Tôi bị cho nghỉ việc thì được bồi thường bao nhiêu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "130"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "103"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "109"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "91"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "96"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "100"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "94"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "95"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Điều 129 của Bộ luật Lao động 2019 quy định về bồi thường thiệt hại do người lao động gây ra, không đề cập đến việc bồi thường khi người lao động bị cho nghỉ việc. Đề nghị bạn cung cấp thêm thông tin hoặc Điều/Khoản cụ thể liên quan đến vấn đề này.",
+      "confidence": 0.48,
+      "evidence_sufficient": false,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 7832.19,
+      "retrieval_ms": 109.44,
+      "generation_ms": 7722.75,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 7721.95,
+      "llm_usage": {
+        "prompt_tokens": 774,
+        "completion_tokens": 95
+      },
+      "citation_faithfulness": 0.0,
+      "claim_support": 0.0,
+      "claim_guard": "refusal",
+      "expected_behavior": "clarify",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Câu trả lời không chứa trích dẫn nguồn hợp lệ."
+      ]
+    },
+    {
+      "id": "a09",
+      "question": "Nhà tôi có được cấp sổ đỏ không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "135"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "142"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "152"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "138"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "256"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "146"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "119"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "65"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        }
+      ],
+      "answer": "Theo Điều 148 Luật Đất đai 2024 [1], hộ gia đình, cá nhân sở hữu nhà ở được cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất khi có một trong các loại giấy tờ sau đây:\n\n- Giấy phép xây dựng nhà ở hoặc giấy phép xây dựng nhà ở có thời hạn [Điểm a khoản 1 Điều 148].\n- Hợp đồng mua bán nhà ở thuộc sở hữu nhà nước hoặc giấy tờ về thanh lý, hóa giá nhà ở thuộc sở hữu nhà nước từ trước ngày 05 tháng 7 năm 1994 [Điểm b khoản 1 Điều 148].\n- Giấy tờ về giao hoặc tặng nhà tình nghĩa, nhà tình thương, nhà đại đoàn kết [Điểm c khoản 1 Điều 148].\n- Giấy tờ về sở hữu nhà ở do cơ quan có thẩm quyền cấp qua các thời kỳ mà nhà đất đó không thuộc diện Nhà nước xác lập sở hữu toàn dân [Điểm d khoản 1 Điều 148].\n- Giấy tờ về mua bán hoặc nhận tặng cho hoặc đổi hoặc nhận thừa kế nhà ở đã có chứng nhận của công chứng hoặc chứng thực của Ủy ban nhân dân cấp có thẩm quyền [Điểm đ khoản 1 Điều 148].\n- Bản án hoặc quyết định của Tòa án hoặc giấy tờ của cơ quan nhà nước có thẩm quyền đã có hiệu lực pháp luật mà có xác định quyền sở hữu nhà ở [Điểm e khoản 1 Điều 148].\n\nNgoài ra, nếu nhà ở của bạn không có giấy tờ quy định tại khoản 1 Điều này nhưng không có tranh chấp và có trước ngày 01 tháng 7 năm 2006 thì vẫn được cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất [Khoản 2 Điều 148].\n\nĐối với trường hợp không thuộc các trường hợp trên nhưng thuộc trường hợp không phải xin giấy phép xây dựng thì được cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; đối với trường hợp phải xin phép xây dựng thì phải có giấy xác nhận của cơ quan có chức năng quản lý về xây dựng cấp huyện đủ điều kiện tồn tại nhà ở đó theo quy định của pháp luật về xây dựng [Khoản 3 Điều 148].\n\nNhư vậy, để xác định nhà của bạn có được cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất hay không, cần xem xét các điều kiện cụ thể nêu trên.",
+      "confidence": 0.9235,
+      "evidence_sufficient": true,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 41862.38,
+      "retrieval_ms": 161.33,
+      "generation_ms": 41701.05,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 41699.26,
+      "llm_usage": {
+        "prompt_tokens": 1741,
+        "completion_tokens": 567
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 1.0,
+      "claim_guard": "passed",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": []
+    },
+    {
+      "id": "a10",
+      "question": "Lương hưu của tôi được bao nhiêu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "76"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "75"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "65"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "101"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "69"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        }
+      ],
+      "answer": "Để xác định mức lương hưu hằng tháng của bạn, cần biết thêm một số thông tin như giới tính, thời gian đóng bảo hiểm xã hội và mức bình quân tiền lương/thu nhập làm căn cứ đóng bảo hiểm xã hội. Dưới đây là các quy định về mức lương hưu hằng tháng theo Luật Bảo hiểm xã hội 2024:\n\n1. **Đối với lao động nữ**:\n - Nếu có từ 15 năm đóng bảo hiểm xã hội: 45% mức bình quân tiền lương/thu nhập làm căn cứ đóng bảo hiểm xã hội tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 2%, mức tối đa bằng 75% [1, 2].\n\n2. **Đối với lao động nam**:\n - Nếu có từ 20 năm đóng bảo hiểm xã hội: 45% mức bình quân tiền lương/thu nhập làm căn cứ đóng bảo hiểm xã hội tương ứng 20 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 2%, mức tối đa bằng 75% [1, 2].\n - Nếu có từ 15 năm đến dưới 20 năm đóng bảo hiểm xã hội: 40% mức bình quân tiền lương/thu nhập làm căn cứ đóng bảo hiểm xã hội tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 1% [1, 2].\n\n3. **Nếu nghỉ hưu trước tuổi**:\n - Mỗi năm nghỉ hưu trước tuổi quy định thì giảm 2% [1].\n - Thời gian nghỉ hưu trước tuổi dưới 6 tháng thì không giảm tỷ lệ phần trăm hưởng lương hưu, từ đủ 6 tháng đến dưới 12 tháng thì giảm 1% [1].\n\n4. **Đối với người lao động có thời gian đóng bảo hiểm xã hội theo quy định của điều ước quốc tế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên nhưng có thời gian đóng bảo hiểm xã hội ở Việt Nam dưới 15 năm**:\n - Mỗi năm đóng trong thời gian này được tính bằng 2,25% mức bình quân tiền lương/thu nhập làm căn cứ đóng bảo hiểm xã hội [1, 2].\n\nVui lòng cung cấp thêm thông tin để xác định cụ thể mức lương hưu của bạn.",
+      "confidence": 0.8189,
+      "evidence_sufficient": true,
+      "answer_mode": "llm:qwen2.5:14b",
+      "latency_ms": 39448.54,
+      "retrieval_ms": 112.36,
+      "generation_ms": 39336.19,
+      "llm_used": true,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 39333.14,
+      "llm_usage": {
+        "prompt_tokens": 1516,
+        "completion_tokens": 530
+      },
+      "citation_faithfulness": 1.0,
+      "claim_support": 1.0,
+      "claim_guard": "passed",
+      "expected_behavior": "clarify",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": []
+    }
+  ],
+  "warmup": 3,
+  "warmup_requested": 3,
+  "settings": {
+    "mode": "llm:qwen2.5:14b",
+    "method": "hybrid",
+    "llm": "ollama / qwen2.5:14b",
+    "embedder": "auto",
+    "reranker": "heuristic",
+    "llm_provider": "ollama",
+    "min_confidence": 0.6,
+    "fusion": "rrf",
+    "top_k_final": 6,
+    "article_ranking": true,
+    "expand_parent": true,
+    "allow_soft_filter": true,
+    "query_expansion": true
+  },
+  "index": {
+    "documents": 7,
+    "chunks": 3281,
+    "parents": 697,
+    "bm25_vocab": 31059,
+    "avgdl": 506.18,
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "dim": 384,
+    "docs": [
+      {
+        "doc_id": "luat-dat-dai-2024",
+        "title": "Luật Đất đai 2024",
+        "doc_number": "31/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 1001
+      },
+      {
+        "doc_id": "bo-luat-lao-dong-2019",
+        "title": "Bộ luật Lao động 2019",
+        "doc_number": "45/2019/QH14",
+        "doc_type": "Bộ luật",
+        "chunks": 375
+      },
+      {
+        "doc_id": "luat-nha-o-2023",
+        "title": "Luật Nhà ở 2023",
+        "doc_number": "27/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 629
+      },
+      {
+        "doc_id": "luat-can-cuoc-2023",
+        "title": "Luật Căn cước 2023",
+        "doc_number": "26/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 117
+      },
+      {
+        "doc_id": "luat-bao-hiem-xa-hoi-2024",
+        "title": "Luật Bảo hiểm xã hội 2024",
+        "doc_number": "41/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 357
+      },
+      {
+        "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+        "title": "Luật Hôn nhân và gia đình 2014",
+        "doc_number": "52/2014/QH13",
+        "doc_type": "Luật",
+        "chunks": 182
+      },
+      {
+        "doc_id": "luat-doanh-nghiep-2020",
+        "title": "Luật Doanh nghiệp 2020",
+        "doc_number": "59/2020/QH14",
+        "doc_type": "Luật",
+        "chunks": 620
+      }
+    ]
+  },
+  "dataset": {
+    "path": "data/eval/ambiguous.jsonl",
+    "sha256": "82b3c8dc8ecfb57af38b5fb3a4bba7fed73026515f11acefef51fe35392cb572",
+    "n_questions": 10
+  },
+  "git": {
+    "commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+    "short": "29224ae",
+    "state": "clean"
+  },
+  "git_commit": "29224ae",
+  "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
+  "provenance_warnings": [],
+  "generated_at": "2026-12-06T13:37:08+00:00",
+  "rescored": {
+    "at": "2026-12-06T15:03:44+00:00",
+    "git_commit": "71c4c060b3375c6345a1deb5b7e76e9bc01d9830",
+    "git_state": "clean",
+    "command": "python scripts/run_final_eval.py --rescore --candidate-label B2 --candidate-ref-corpus-sha256 fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059 --candidate-ref-doc \"docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)\"",
+    "source_git_commit": "29224ae",
+    "source_generated_at": "2026-12-06T13:20:17+00:00",
+    "reason": "Chấm lại hành vi answer/refuse/clarify theo câu trả lời thực tế thay vì evidence_sufficient (review #38 R-01); không chạy lại truy hồi/sinh",
+    "changed_ids": [
+      "a07"
+    ]
+  }
+}

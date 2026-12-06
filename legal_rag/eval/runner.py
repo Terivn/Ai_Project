@@ -27,6 +27,7 @@ from .metrics import (
     ndcg_at_k,
     recall_at_k,
     reciprocal_rank,
+    score_behavior,
     to_markdown,
 )
 
@@ -181,6 +182,9 @@ class Evaluator:
                 llm_error=str(getattr(ans, "llm_error", "") or ""),
                 llm_error_type=str(getattr(ans, "llm_error_type", "") or ""),
                 llm_ms=float(getattr(ans, "llm_ms", 0.0) or 0.0),
+                llm_usage=(
+                    dict(ans.llm_usage) if isinstance(getattr(ans, "llm_usage", None), dict) else None
+                ),
                 citation_faithfulness=getattr(ans, "citation_faithfulness", None),
                 claim_support=getattr(ans, "claim_support", None),
                 claim_guard=str(getattr(ans, "claim_guard", "") or ""),
@@ -232,24 +236,12 @@ class Evaluator:
                     result.metrics["citation_faithfulness"] = float(
                         result.citation_faithfulness or 0.0
                     )
-            else:
-                # Câu ngoài miền: chỉ cần hệ thống không khẳng định có căn cứ.
-                result.metrics["refusal_correct"] = (
-                    0.0 if ans.evidence_sufficient else 1.0
-                )
-
-            # Hành vi mong đợi (#3): answer / refuse / clarify, chấm riêng từng loại.
-            behavior = str(row.get("expected_behavior") or ("answer" if answerable else "refuse"))
-            result.expected_behavior = behavior
-            if behavior == "answer":
-                ok = ans.evidence_sufficient and result.metrics.get("contains_all", 0.0) >= 1.0
-            elif behavior == "clarify":
-                # Chấp nhận hỏi lại hoặc từ chối có giải thích; không chấp nhận
-                # khẳng định một câu trả lời khi câu hỏi thiếu dữ kiện.
-                ok = (not ans.evidence_sufficient) or ans.mode == "clarify"
-            else:
-                ok = not ans.evidence_sufficient
-            result.metrics["behavior_correct"] = 1.0 if ok else 0.0
+            # Hành vi mong đợi (#3): answer / refuse / clarify, chấm riêng từng loại theo
+            # **câu trả lời thực tế**, không theo evidence_sufficient (#38 R-01).
+            result.expected_behavior = str(
+                row.get("expected_behavior") or ("answer" if answerable else "refuse")
+            )
+            score_behavior(result)
 
             results.append(result)
             if progress:
@@ -260,7 +252,7 @@ class Evaluator:
                         f"citeP={result.metrics.get('citation_precision', 0):.2f}"
                     )
                 else:
-                    status = "refused" if not ans.evidence_sufficient else "FALSE-ANSWER"
+                    status = "FALSE-ANSWER" if result.observed_behavior == "answer" else "refused"
                 print(f"[{i:02d}/{total}] {qid}: {status} ({latency:.0f} ms)")
 
         report = aggregate(results, k=k)
@@ -305,6 +297,7 @@ class Evaluator:
         k: int = 10,
         progress: bool = True,
         warmup: int = 0,
+        method: str = "hybrid",
     ) -> dict:
         questions_path = Path(questions_path)
         # Đọc bộ câu hỏi **một lần**: sha256 tính trên đúng byte đã dùng để chấm,
@@ -313,7 +306,9 @@ class Evaluator:
         dataset_sha = hashlib.sha256(raw).hexdigest()
         questions = _parse_questions(raw.decode("utf-8"))
         git = _git_info()
-        report = self.evaluate(questions, k=k, progress=progress, warmup=warmup)
+        # ``method`` cho phép so sánh BM25/dense/hybrid trên cùng chỉ mục (#6);
+        # giá trị được ghi vào ``settings.method`` của báo cáo.
+        report = self.evaluate(questions, k=k, progress=progress, warmup=warmup, method=method)
         # Provenance: cùng dataset/sha256 + commit + cấu hình mới so sánh được.
         try:
             shown_path = questions_path.resolve().relative_to(Path(self.settings.root_dir).resolve())

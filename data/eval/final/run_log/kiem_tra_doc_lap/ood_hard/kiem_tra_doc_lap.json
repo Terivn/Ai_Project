@@ -1,0 +1,156 @@
+{
+  "checks": [
+    {
+      "ten": "Chế độ cấu hình là LLM",
+      "dat": true,
+      "gia_tri": "llm:qwen2.5:14b"
+    },
+    {
+      "ten": "Commit trong báo cáo đúng commit đã chọn",
+      "dat": true,
+      "gia_tri": "29224ae8536c7a6df95521e3dc67e47279da2fa0"
+    },
+    {
+      "ten": "Git sạch khi chạy",
+      "dat": true,
+      "gia_tri": "clean"
+    },
+    {
+      "ten": "sha256 bộ câu hỏi khớp file trong git",
+      "dat": true,
+      "gia_tri": "2332396ed28d / 2332396ed28d"
+    },
+    {
+      "ten": "Có câu trả lời thật sự do LLM sinh",
+      "dat": true,
+      "gia_tri": "21/27"
+    },
+    {
+      "ten": "Không có marker trỏ citation không tồn tại",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không có số liệu lệch nguồn (câu có trích dẫn)",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không có số liệu lạ ở câu không trích dẫn",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không nhắc Điều ngoài nguồn",
+      "dat": true,
+      "gia_tri": 0
+    }
+  ],
+  "per_question": [
+    {
+      "id": "o01",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o02",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o03",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o04",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o05",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o06",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o07",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o08",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o09",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o10",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o11",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o12",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o13",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o14",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o15",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o16",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o17",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o18",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o19",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o20",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "o21",
+      "tu_choi": true,
+      "vi_pham": []
+    }
+  ]
+}

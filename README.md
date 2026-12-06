@@ -37,12 +37,22 @@ Thiết kế dựa trên ba tài liệu tham khảo:
 
 README không ghi cứng số liệu. Số chính thức nằm trong
 [`data/eval/results.md`](data/eval/results.md) và `data/eval/results.json`, sinh
-bằng lệnh dưới đây trên máy có PyTorch + MiniLM. **Trạng thái:** đã sinh ngày
-06/12/2026 bằng lệnh chuẩn trên commit `7a33a40` (git clean, chỉ mục MiniLM,
-dense bật, extractive) trên máy Windows 11 chỉ CPU; commit, sha256 bộ câu hỏi,
-sha256 manifest chỉ mục và cấu hình ghi ngay trong báo cáo. Báo cáo được ghi ra
-ngoài bản clone bằng `--out` rồi chép vào `data/eval/` (chỉ đổi xuống dòng CRLF
-thành LF). Snapshot cũ sau #12 vẫn ở
+bằng lệnh dưới đây trên máy có PyTorch + MiniLM. Báo cáo cuối mọi bộ (dev, OOD
+khó, robustness, mơ hồ, demo) nằm trong
+[`data/eval/final_report.md`](data/eval/final_report.md), kèm so sánh truy hồi,
+chỉ mục candidate, extractive vs LLM, chi phí ước tính, và bảng 1 trang cho slide
+[`data/eval/slide_table.md`](data/eval/slide_table.md), sinh bằng
+`python scripts/run_final_eval.py` với đủ phạm vi (`--candidate-index`,
+`--with-llm`; xem `docs/EVALUATION.md`).
+**Trạng thái:** tất cả sinh ngày 06/12/2026 trong cùng một lần chạy
+`run_final_eval.py` trên commit `29224ae` (git clean, chỉ mục MiniLM, dense bật,
+lần chạy chính extractive) trên Kaggle GPU T4; commit, sha256 bộ câu hỏi, định
+danh manifest chỉ mục, sha256 corpus, cấu hình và môi trường ghi ngay trong báo cáo.
+Hành vi answer/refuse/clarify được chấm lại cùng ngày từ câu trả lời đã lưu theo
+review #38 R-01 (commit `71c4c06`, không chạy lại); chỉ câu `a07` của chế độ LLM
+đổi kết quả.
+Báo cáo được ghi ra ngoài bản clone bằng `--out` rồi chép vào `data/eval/`; bằng
+chứng lần chạy ở `data/eval/final/run_log/`. Snapshot cũ sau #12 vẫn ở
 [`docs/eval/w1-a1-results.md`](docs/eval/w1-a1-results.md) (commit `ad3b66b`).
 
 ```powershell
@@ -50,7 +60,7 @@ python -m legal_rag eval --warmup 3
 ```
 
 Mỗi báo cáo ghi kèm thời điểm chạy, git commit và trạng thái clean/dirty,
-sha256 bộ câu hỏi, sha256 manifest chỉ mục, chế độ trả lời (cấu hình và thực
+sha256 bộ câu hỏi, định danh manifest chỉ mục (`index_manifest_hash`), chế độ trả lời (cấu hình và thực
 tế), embedder, số câu warmup và độ trễ tách riêng truy hồi / sinh câu trả lời.
 Eval **mặc định chạy extractive** kể cả khi `.env` đặt
 `LEGAL_RAG_LLM_PROVIDER=openai`; muốn đo chế độ LLM phải thêm `--llm` **và**

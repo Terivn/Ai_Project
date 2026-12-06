@@ -69,10 +69,18 @@ câu nào trùng hoặc giống ≥ 0,6 (3-gram ký tự, bỏ dấu) với `que
 `check_absent` chỉ so cụm từ, và 3-gram không bắt được biến thể Telex trùng nội
 dung (review #37 tìm ra `o16` và `r15` như vậy).
 
-Báo cáo eval có khối `behavior` chấm **riêng** từng hành vi mong đợi:
-`answer` = có căn cứ và chứa đủ thông tin vàng; `refuse` = không khẳng định
-có căn cứ; `clarify` = hỏi lại hoặc từ chối (hệ thống hiện chưa có chế độ hỏi
-lại, nên chỉ từ chối mới được tính đúng). Không gộp ba tỷ lệ thành một số.
+Báo cáo eval có khối `behavior` chấm **riêng** từng hành vi mong đợi, theo
+**câu trả lời thực tế** hệ thống trả cho người dùng, không theo cờ
+`evidence_sufficient` (#38 R-01). Mỗi câu có `observed_behavior`: câu trả lời rỗng
+hoặc là thông báo từ chối (`is_refusal`) là `refuse`; `answer_mode = clarify` là
+`clarify`; còn lại là `answer`. `answer` đúng = hệ thống trả lời **và** chứa đủ
+thông tin vàng; `refuse` đúng = không khẳng định câu trả lời; `clarify` đúng = hỏi
+lại hoặc từ chối (hệ thống hiện chưa có chế độ hỏi lại, nên thực tế chỉ từ chối
+mới được tính đúng). Ở chế độ LLM, câu có độ tin cậy dưới ngưỡng vẫn có thể là một
+câu trả lời khẳng định (ví dụ `a07` trong `final/llm/ambiguous`): trước #38 câu đó
+bị tính nhầm là hỏi lại đúng, nay tính là trả lời; báo cáo đếm riêng các câu như
+vậy ở `refusal.answered_while_insufficient`. Runner, tổng hợp và phân loại lỗi
+dùng chung một hàm (`score_behavior`). Không gộp ba tỷ lệ thành một số.
 `refusal.refusal_accuracy` / `correct_refusals` chỉ tính câu
 `expected_behavior = refuse` (`refusal.n_refuse`); câu `clarify` không bị gộp
 vào. Bộ cũ chưa có `expected_behavior` (dev, demo cũ) vẫn tính mọi câu
@@ -83,8 +91,10 @@ Review chéo: B (theanh-28) review 55 câu ngày 06/12/2026, yêu cầu sửa 4 
 tại Điều 38 khoản 2 Luật Căn cước) bằng câu lệ phí đăng ký kết hôn; nêu điều
 kiện trong `r02`, `r09`, `r11`, `r13`, `r16` để Điều vàng chỉ còn một đáp án;
 thay `r15` (trùng nội dung câu dev `q05`) bằng câu Telex về số thành viên công
-ty TNHH hai thành viên trở lên; refusal accuracy không gộp câu mơ hồ. **Chưa
-nghiệm thu** — khi B chấp nhận, ghi ngày nghiệm thu vào đây. Nhóm `o08`–`o14`
+ty TNHH hai thành viên trở lên; refusal accuracy không gộp câu mơ hồ. **Đã
+nghiệm thu:** B xác nhận review chéo ngày 06/12/2026 (re-review cuối của #37):
+toàn bộ 55 câu đạt, R-01–R-04 RESOLVED; #37 gộp vào `main` (`ef08b31`) cùng ngày.
+Nhóm `o08`–`o14`
 (văn bản hết hiệu lực) giữ `refuse` theo protocol #3; chấp nhận trả lời bằng
 luật hiện hành kèm cảnh báo là một quyết định riêng (D2), không đổi sau khi đã
 thấy kết quả.
@@ -124,7 +134,7 @@ bản):
 | Artifact | Citation recall | joint |
 |---|---|---|
 | Baseline trước #12 và snapshot sau #12 ở mục 4 (`docs/eval/w1-a1-results.json`) | evaluator cũ: 1 nếu có ≥ 1 citation đúng | chưa có |
-| Ablation A2 (#28, chưa gộp, `scripts/run_ablation.py` riêng) | theo tập Điều vàng, khử trùng theo `(doc_id, article_no)` | `joint_proxy` / `joint_strict` tự tính trong script |
+| Ablation A2 (#28, đã gộp vào `main` 05/12/2026; `scripts/run_ablation.py` riêng) | theo tập Điều vàng, khử trùng theo `(doc_id, article_no)` | `joint_proxy` / `joint_strict` tự tính trong script |
 | Từ #2 (`legal_rag.eval.metrics`, dùng chung) | theo tập Điều vàng; trích dẫn thiếu số Điều tính là sai | `joint_proxy` / `joint_strict` như dưới đây |
 
 Ví dụ trên `docs/eval/w1-a1-results.json`: q21 (vàng Điều 66, 99) và q22 (vàng
@@ -156,7 +166,8 @@ nghĩa #2 là 0,5 (F1 = 2/3) và `joint_strict` = 0.
   `results.md` ghi rõ khi `n_answerable = 0`.
 
 Các hàm trên nằm trong `legal_rag.eval.metrics` để mọi báo cáo dùng chung một
-định nghĩa; script ablation của A2 (#28, chưa gộp) nên gọi lại chúng khi gộp.
+định nghĩa. Script ablation của A2 (#28) vẫn tự tính joint theo cùng định nghĩa
+(đối chiếu khi gộp #34); báo cáo cuối (#6) dùng trực tiếp `legal_rag.eval.metrics`.
 
 ### Kiểm chứng claim của LLM (#5)
 
@@ -177,8 +188,12 @@ Chỉ tính trên câu có đầu ra LLM (kể cả câu bị guard loại, ch�
 
 ### Từ chối và độ trễ
 
-- **answer_rate** — tỷ lệ câu có đáp án được trả lời (`evidence_sufficient`).
-- **refusal_accuracy** — tỷ lệ câu ngoài miền bị từ chối đúng.
+- **answer_rate** — tỷ lệ câu có đáp án mà hệ thống **trả lời** (hành vi thực tế
+  `answer`, #38 R-01); `false_refusal_rate` là phần còn lại.
+- **refusal_accuracy** — tỷ lệ câu phải từ chối (`expected_behavior = refuse`, hoặc
+  `answerable = false` ở bộ cũ) mà hệ thống không khẳng định câu trả lời.
+- **answered_while_insufficient** — số câu hệ thống vẫn trả lời dù
+  `evidence_sufficient = false`; chỉ để minh bạch, các câu này được tính là trả lời.
 - **latency** — thời gian xử lý mỗi câu (ms), báo mean/p50/p95.
 
 ## 3. Cấu hình đánh giá
@@ -267,9 +282,192 @@ hoặc:
 Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 `data/eval/results.md` (bảng tóm tắt).
 
-## 4. Kết quả hiện tại
+## Báo cáo cuối: một lệnh (#6, W1-C6)
 
-`k = 10`, 30 câu, đo trên máy CPU (Windows 11, Python 3.14):
+```powershell
+# Báo cáo chính thức (ghi data/eval/): phải đủ phạm vi của #6
+python scripts/run_final_eval.py --candidate-index <chỉ mục candidate> `
+    --candidate-label B2 --candidate-ref-corpus-sha256 <sha256 corpus của artifact gốc> `
+    --candidate-ref-doc "<tài liệu kết quả của artifact gốc>" `
+    --with-llm --gpu-usd-per-hour <USD/giờ> --gpu-label "<nguồn, ngày tra>"
+# Chạy thử hoặc thiếu phạm vi: bắt buộc --out
+python scripts/run_final_eval.py --out <thư mục> --no-compare-retrieval
+python scripts/run_final_eval.py --llm --out data/eval/llm   # chạy chính bằng LLM (khác chuẩn)
+# Chấm lại hành vi từ câu trả lời đã lưu, không chạy lại truy hồi/LLM (#38 R-01)
+python scripts/run_final_eval.py --rescore --candidate-label B2 `
+    --candidate-ref-corpus-sha256 <…> --candidate-ref-doc "<…>"
+```
+
+**Bảo vệ báo cáo chính thức (#38 R-03).** Giống `python -m legal_rag eval`, chỉ lần
+chạy chuẩn (extractive, `k=10`, không biến `LEGAL_RAG_*` nào khác chuẩn) **và đủ
+phạm vi** (so sánh truy hồi, `--candidate-index`, `--with-llm`) mới được ghi vào
+`data/eval/` khi không có `--out`. Thiếu một điều kiện thì lệnh dừng trước khi
+chạy (mã thoát 2). Các bước kiểm tra khác:
+
+- Lệnh dừng trước khi chạy nếu thư mục đích còn `final/compare`, `final/candidate`
+  hoặc `final/llm` của lần trước mà lần này không chạy lại, để báo cáo mới không đi
+  kèm artifact cũ.
+- `--with-llm` (và `--llm`) dựng client LLM rồi gọi `GET <base_url>/models` (không
+  sinh token) **trước** khi chạy. Lệnh dừng nếu thiếu cấu hình, thiếu key, không
+  kết nối được, gặp lỗi HTTP, hoặc model không có trong danh sách. Riêng 404 chỉ
+  cảnh báo, vì một số máy chủ không có endpoint này.
+- Mọi file được ghi vào thư mục tạm cạnh thư mục đích và chỉ được chuyển vào khi
+  chạy xong. Lỗi giữa chừng thì thư mục đích không đổi. Các file khác trong
+  `data/eval/` (bộ câu hỏi, ablation, `final/run_log/`) không bị đụng tới.
+- `--rescore` chấm lại hành vi của mọi `results.json` đã lưu bằng cùng hàm với
+  runner, và chỉ đổi các khối hành vi. Lệnh ghi khối `rescored` (lý do, commit,
+  thời điểm, câu đổi kết quả) vào từng `results.json` và `final_report.json`;
+  snapshot vẫn là của lần chạy gốc.
+
+Lệnh chạy cùng một chỉ mục và cấu hình trên `questions.jsonl` (ghi
+`results.json|md`, nguồn số chính), `ood_hard`, `robustness`, `ambiguous`,
+`demo_questions` (ghi `final/<bộ>/`), rồi sinh `final_report.md|json`: snapshot
+(commit, trạng thái git, định danh manifest chỉ mục (`index_manifest_hash`), sha256 corpus `chunks.jsonl`,
+embedder, cấu hình hiệu lực, môi trường Python/torch/GPU), bảng truy hồi/trích
+dẫn/joint, CI 95%, answer/refuse/clarify tách riêng từng bộ, độ trễ tách truy
+hồi/sinh, số câu fallback, phân loại lỗi theo taxonomy của #6
+(`legal_rag/eval/analysis.py`) với top 10 lỗi, ví dụ định tính, các so sánh, chi
+phí ước tính và hạn chế; kèm `slide_table.md` là bảng 1 trang cho slide đọc từ
+cùng `final_report.json`.
+
+So sánh (#6) dùng cùng bộ câu hỏi, mỗi dòng đổi đúng một yếu tố so với cấu hình
+mặc định (hybrid + heuristic + article-level + expand_parent):
+
+- **BM25 / dense / hybrid và article-level tắt/bật** (mặc định chạy,
+  `--no-compare-retrieval` để bỏ) → `final/compare/<cấu hình>/<bộ>/`. Cùng chỉ
+  mục, cùng tiến trình; tính theo thước đo C2/C5 hiện tại, thay cho bảng ablation
+  lịch sử của A2 (tính trước C2, mục 4).
+- **Chỉ mục baseline vs candidate** (`--candidate-index`, ví dụ B2 dựng lại theo
+  README mục "Tạo candidate mới") → `final/candidate/<bộ>/`. Chỉ mục candidate
+  không commit. Báo cáo ghi riêng hai loại hash, không lẫn (#38 R-02):
+  - **định danh manifest** `index_manifest_hash`: băm JSON chuẩn hoá, cùng cách
+    với `/health` và `results.json`;
+  - **sha256 file** `manifest.json`: băm theo byte.
+
+  Kèm theo là sha256 corpus và commit build, đọc từ manifest.
+  `--candidate-ref-corpus-sha256` và `--candidate-ref-doc` đối chiếu corpus với
+  artifact tham chiếu (ví dụ B2 gốc). Nếu không khớp, hoặc không có tham chiếu,
+  báo cáo và slide ghi candidate là **chưa xác minh đồng nhất** với artifact gốc.
+- **Extractive vs LLM** (`--with-llm`, LLM theo `LEGAL_RAG_LLM_*`, cùng chỉ mục và
+  cấu hình truy hồi) → `final/llm/<bộ>/`; báo cáo ghi số câu có truy hồi giống hệt
+  giữa hai chế độ.
+
+**Chi phí ước tính:** token đo từ `usage` trong phản hồi của nhà cung cấp (trường
+`llm_usage` từng câu, `generation.llm_tokens` mỗi bộ, kể cả câu bị claim guard
+loại) và thời gian LLM đo được, nhân với đơn giá nhập ở dòng lệnh
+(`--gpu-usd-per-hour` cho tự host, `--price-in/--price-out` USD mỗi 1M token cho
+API; `--gpu-label`/`--price-label` ghi nguồn và ngày tra). Lệnh không tự tra giá;
+thiếu đơn giá thì chỉ báo token và thời gian. Lần gọi không có `usage` được đếm
+riêng và khi đó không tính tiền API.
+Bộ nào có câu có đáp án mà thiếu `doc_id` (ví dụ `demo_questions.jsonl` cũ, trước
+khi có bộ demo có gold kiểm chứng của B4, #10) thì không chấm được truy hồi/trích
+dẫn: lệnh bỏ qua cả bộ và ghi lý do ở mục "Bộ bị bỏ qua" của báo cáo.
+
+Số chính thức phải chạy trên máy có PyTorch + MiniLM với đúng chỉ mục
+`data/index` trên `main` (3.281 chunk, `index_version` `8ea5b356f433`). Việc chốt
+và kiểm tra chỉ mục thuộc B3 (#9, đã vào `main` qua #39): trước khi chạy eval cuối,
+chạy `python scripts/verify_index.py` và đối chiếu `docs/BASELINE.md`. Frozen
+baseline 3.281 được báo **LEGACY/UNVERIFIED** vì metadata build lịch sử thiếu
+(`--strict` không chấp nhận) — đó là trạng thái đã ghi trong `docs/BASELINE.md`,
+không phải lỗi mới. Báo cáo ghi commit và `index_manifest_hash` (12 ký tự đầu =
+`index_version`) để đối chiếu. Số chạy bằng embedder hashing chỉ để kiểm tra pipeline.
+Lệnh này dùng cùng quy ước "lệnh chuẩn" với `python -m legal_rag eval`, kể cả kiểm
+tra biến môi trường `LEGAL_RAG_*` (#33 R-04a).
+
+**Lần chạy chính thức (bản cuối):** 06/12/2026, một lệnh trên commit `29224ae` (git
+clean), trong notebook Kaggle: GPU Tesla T4, 4 vCPU, Python 3.13.16, torch
+2.11.0+cu130, sentence-transformers 5.7.0, MiniLM revision `e8f8c211…`:
+
+```text
+python scripts/run_final_eval.py --warmup 3 --out <ngoài repo> \
+    --candidate-index <b2/index> --with-llm \
+    --gpu-usd-per-hour 0.35 --gpu-label "Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; …, tra 06/12/2026"
+```
+
+- `verify_index.py` trên `data/index`: PASS cấu trúc, provenance LEGACY/UNVERIFIED
+  như `docs/BASELINE.md`. Mọi bộ câu hỏi đúng byte trong git.
+- Kết quả: [`data/eval/final_report.md`](../data/eval/final_report.md),
+  [`data/eval/slide_table.md`](../data/eval/slide_table.md) (bảng 1 trang),
+  `data/eval/results.*` (dev), `data/eval/final/<bộ>/`, `final/compare/`,
+  `final/candidate/`, `final/llm/`. Không bộ nào bị bỏ qua.
+- Bằng chứng lần chạy trong `data/eval/final/run_log/`: cấu hình, môi trường, log
+  lệnh, log dựng và kiểm tra chỉ mục candidate, kết quả kiểm tra độc lập câu LLM
+  của từng bộ. Log Ollama (776 KB) giữ ngoài repo; cả 110 request đều có
+  `truncated = 0`, prompt dài nhất dưới ngữ cảnh 16.384 token.
+- **Tái lập giữa hai môi trường:** chế độ extractive trên Kaggle cho kết quả
+  **giống hệt 99/99 câu** với lần chạy trước trên Windows 11 chỉ CPU (commit
+  `40a42c1`, commit artifact `471ae95`): cùng danh sách truy hồi, trích dẫn, câu trả
+  lời và mọi metric. Chỉ độ trễ khác (p50 khoảng 140–170 ms trên Kaggle so với
+  75–114 ms trên i9-13900H).
+- **Chấm lại hành vi (#38 R-01).** Sau review #38, hành vi answer/refuse/clarify
+  của mọi `results.json` được chấm lại từ câu trả lời đã lưu, bằng
+  `python scripts/run_final_eval.py --rescore …` trên commit `71c4c06` (git clean).
+  Lần chấm lại không chạy truy hồi hay LLM. Chỉ một câu đổi kết quả: `a07` của
+  `final/llm/ambiguous` (clarify 3/10 → 2/10). Các số khác giữ nguyên.
+  `final_report.*` và từng `results.json` ghi khối `rescored`.
+
+### Kết luận từ báo cáo cuối
+
+Số dưới đây đọc từ `final_report.json` của lần chạy trên; mỗi so sánh chỉ đổi một
+yếu tố, chạy một lần.
+
+- **Truy hồi:** cấu hình mặc định (hybrid + article-level) tốt nhất hoặc bằng trên
+  mọi bộ có đáp án. Bộ dev, joint_strict · Hit@1: mặc định 0,880 · 0,960; BM25
+  0,720 · 0,880; dense 0,440 · 0,800; tắt article-level 0,840 · 0,920. Dense
+  đơn lẻ có tỷ lệ từ chối/hỏi lại cao (ood 19/27, ambiguous 8/10) chỉ vì nó từ
+  chối cả câu có đáp án (dev 11/25), không phải ưu điểm.
+- **Chỉ mục B2 dựng lại** (6.981 chunk, 1.216 parent, trung bình 93,98 token,
+  tối đa 120; `verify_index.py --strict` PASS) **thấp hơn baseline** dưới cùng
+  cấu hình tích hợp và protocol C6: dev joint_strict 0,800 so với 0,880,
+  robustness 0,278 so với 0,389, demo 0,636 so với 0,818; ood/ambiguous như nhau.
+  Kết luận giống báo cáo B2 (2026-12-03): giữ `data/index` làm chỉ mục mặc định.
+  **Đây là chỉ mục dựng lại theo cấu hình B2, chưa xác minh đồng nhất với
+  artifact B2 gốc.** sha256 corpus dựng lại (`97b96ddc…`) khác số B2 gốc ghi trong
+  `docs/BASELINE.md` (`fd9fcdcf…`), dù số chunk/parent/token trùng. Chưa xác định
+  được nguyên nhân, vì không có file corpus của B để so. Kết quả của artifact B2
+  gốc (bộ dev, thước đo trước C2) xem
+  [báo cáo B2](experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md); không
+  so trực tiếp với các số trên. Hai hash của candidate:
+  - định danh manifest `e92db880…`: chuẩn hoá, khớp `results.json`;
+  - sha256 file `manifest.json` `9843277a…`.
+
+  Trước #38, báo cáo cuối ghi số sau dưới nhãn "manifest", nên dễ lẫn với số
+  trước (R-02).
+- **Extractive vs LLM** (`qwen2.5:14b` qua Ollama, cùng truy hồi ở 99/99 câu): LLM
+  từ chối đúng nhiều hơn hẳn ở `ood_hard` (21/27 so với 6/27) và tốt hơn ở
+  robustness (trả lời đúng 11/18 so với 8/18, joint_strict 0,500 so với 0,389),
+  xử lý đúng câu mơ hồ (hỏi lại hoặc từ chối) 2/10 so với 1/10 (trước khi chấm
+  lại theo #38 R-01 ghi 3/10: `a07` được LLM trả lời thẳng dù dưới ngưỡng tin cậy,
+  nhưng bị tính là đúng); nhưng bộ dev joint_strict 0,840 so với
+  0,880 và demo 0,727 so với 0,818. Độ trễ p50 5,4–13,3 s so với khoảng 0,15 s.
+  Kiểm tra độc lập (không dùng `claims.py`) trên 81 câu do LLM trả lời: 0 marker
+  sai, 0 số liệu lệch nguồn, 0 Điều ngoài nguồn. So với lần đo #36 trên dev
+  (`5a92688`): `u01`, `u03` nay thành thông báo từ chối chuẩn do bản sửa R-01
+  (vẫn đúng); joint_strict giảm 0,88 → 0,84 chỉ do `q23`, nơi LLM sinh khác đi
+  (marker dạng `[Điều 17 khoản 1]`, thiếu cụm đáp án), không liên quan claim guard.
+- **Chi phí ước tính:** 93 lần gọi LLM cho 99 câu, trung bình 1.184,5 token vào và
+  123,3 token ra mỗi lần (đo từ `usage`); 9,47 s LLM mỗi câu trên T4. Theo đơn giá
+  GPU giả định 0,35 USD/giờ (chỉ GPU, một luồng, không batch): khoảng 0,92 USD cho
+  1.000 câu. Extractive không gọi LLM.
+
+Nhóm **không có bộ test độc lập**: mọi bộ trên đều do nhóm soạn, và bộ ngoài
+YuITC/BKAI chưa xác minh được quyền sử dụng nên không dùng (B5, #19 —
+[`docs/experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md`](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md)).
+Báo cáo cuối ghi rõ giới hạn này ở mục "Hạn chế".
+
+## 4. Kết quả
+
+Số chính thức hiện tại là báo cáo cuối (#6) ở trên:
+[`data/eval/final_report.md`](../data/eval/final_report.md) và
+[`data/eval/slide_table.md`](../data/eval/slide_table.md). Bộ dev theo thước đo
+C2/C5: Recall@10 1,000; MRR@10 0,973; Hit@1 0,960; Citation F1 0,933;
+`joint_strict` 0,880.
+
+### Snapshot lịch sử sau #12
+
+Bảng dưới đây dùng thước đo **trước C2** (citation recall cũ) và giữ lại để đối
+chiếu; không so trực tiếp với báo cáo cuối. `k = 10`, 30 câu, đo trên máy CPU
+(Windows 11, Python 3.14):
 
 | Nhóm | Thước đo | Giá trị |
 |---|---|---:|
@@ -301,11 +499,17 @@ Citation F1 0,907; contains_rate 0,92 (artifact gốc **NOT_AVAILABLE** — số
 hình.
 
 **Báo cáo chính thức theo quy ước #1:** [`data/eval/results.md`](../data/eval/results.md)
-và `data/eval/results.json`, sinh ngày 06/12/2026 bằng lệnh chuẩn
-`python -m legal_rag eval --warmup 3` trên commit `7a33a40` (git clean, MiniLM,
-dense bật, extractive, Windows 11 chỉ CPU). Bộ câu hỏi được đọc đúng byte trong
-git (LF), nên sha256 trong báo cáo (`f2dbc8c6…`) khớp file trong repo. Số của
-lần chạy đó xem trong chính báo cáo; bảng trên là snapshot cũ sau #12.
+và `data/eval/results.json` cho bộ dev, cùng
+[`data/eval/final_report.md`](../data/eval/final_report.md) và
+`data/eval/final/<bộ>/results.*` cho các bộ khác, sinh ngày 06/12/2026 trong
+cùng một lần chạy `python scripts/run_final_eval.py` trên commit `29224ae` (git
+clean, MiniLM, dense bật, extractive cho lần chạy chính; Kaggle T4, xem mục báo
+cáo cuối ở trên). Bộ dev chạy đúng như lệnh chuẩn `python -m legal_rag eval
+--warmup 3`. Bộ câu hỏi được
+đọc đúng byte trong git (LF), nên sha256 trong báo cáo khớp file trong repo. Số
+của lần chạy đó xem trong chính báo cáo; bảng trên là snapshot cũ sau #12. (Ở PR
+#33, artifact của C1 sinh trên commit `7a33a40`; ở nhánh này nó được thay bằng
+lần chạy trên commit C6.)
 
 **Provenance của bảng trên:** artifact đầy đủ (per-question, `git_commit`,
 `dataset.sha256`, `index.stats()`, `settings`, `generated_at`) được lưu tại
@@ -321,7 +525,7 @@ gốc — ghi `NOT_AVAILABLE` thay vì dựng lại số.
 Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
 ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.
 
-### Theo nhóm
+### Theo nhóm (snapshot sau #12)
 
 | Nhóm | n | Hit@1 | Recall@10 | Citation P | Answer rate |
 |---|---:|---:|---:|---:|---:|
@@ -338,6 +542,11 @@ Sau #12, q20 đã được sửa cả truy hồi **và** citation (Điều 64); 
 Điều 204 trên Điều 47. Phân tích dưới đây giữ làm hồ sơ lỗi và trạng thái xử lý.
 
 ### Ablation thành phần truy hồi (A2 / #13)
+
+> So sánh BM25/dense/hybrid và article-level theo thước đo hiện tại (C2/C5), trên
+> cả 5 bộ, nằm trong báo cáo cuối (mục "Báo cáo cuối" ở trên và
+> `data/eval/final/compare/`). Phần dưới đây là ablation lịch sử của A2 trên bộ dev,
+> giữ nguyên để đối chiếu.
 
 Một lệnh tái lập (luôn ghi vào thư mục run mới):
 
@@ -365,6 +574,10 @@ nguyên và run mới ghi vào thư mục run mới. Kết quả run mới nhấ
 
 - Trên bộ dev này BM25 + heuristic **bằng hệt** Hybrid; dense yếu hơn. Chưa có
   bằng chứng dense mang lại giá trị, nên không được viết ngược lại trong báo cáo.
+  Báo cáo cuối (#6) đo thêm khi **bật** article-level. Trên dev, BM25 +
+  article-level đạt joint_strict 0,720 · Hit@1 0,880, còn hybrid + article-level
+  (mặc định) đạt 0,880 · 0,960. Như vậy với cấu hình mặc định, phần dense trong
+  hybrid có đóng góp trên bộ dev này (một lần chạy, 25 câu).
 - Article-level ranking tăng R@10 0,96 → 1,00, Hit@1 0,92 → 0,96, nDCG 0,94 →
   0,98 nhưng một mình nó **không** tăng `joint_proxy` (0,880) và chỉ tăng nhẹ
   `joint_strict` (0,800 → 0,840).
@@ -374,8 +587,9 @@ nguyên và run mới ghi vào thư mục run mới. Kết quả run mới nhấ
   ràng buộc `expand_parent or article_ranking`.
 - `joint_proxy` = `hit@1` **và** `citation_precision >= 0.5` **và**
   `contains_all`; `joint_strict` yêu cầu đủ **mọi** Điều vàng và citation recall
-  đã khử trùng. Cả hai vẫn là proxy: chưa có `claim_support` (C5) và citation
-  recall được tính lại trong script cho tới khi C2 (#16) merge.
+  đã khử trùng. Hai thước đo trong bảng do script A2 tự tính, trước khi C2 (#34)
+  và C5 (#36) gộp. Báo cáo cuối (#6) dùng định nghĩa chung trong
+  `legal_rag.eval.metrics`, gồm cả `claim_support` cho câu LLM.
 - Bộ dev chỉ có 25 câu trả lời được; chênh lệch dưới ~0,04 có thể là nhiễu. Cấu
   hình cuối được chọn theo `joint_strict → joint_proxy → nDCG → MRR` và đã set
   trong `legal_rag/config.py` + `.env.example`; không tune trên test/OOD.
@@ -388,7 +602,8 @@ nguyên và run mới ghi vào thư mục run mới. Kết quả run mới nhấ
   `data/eval/ablation.{json,md}`; script commit `aeabbf6` giữ nguyên cờ
   `joint_strict`/`joint_proxy`, thêm `Ans%`, `FalseRef%`, `UArt@10` và bảng so sánh
   ghép (paired) với Hybrid + heuristic.
-- `Ans%` = tỷ lệ câu trả lời **được** trả lời lại trong run (`evidence_sufficient`);
+- `Ans%` = tỷ lệ câu trả lời **được** trả lời lại trong run (`evidence_sufficient`;
+  script A2 chỉ chạy extractive, nơi cờ này trùng với hành vi thực tế, xem #38 R-01);
   `FalseRef%` = tỷ lệ câu **bị** trả lời/thay vì từ chối không đúng. `UArt@10` = số
   Điều khác nhau trung bình trong ngữ cảnh 10 phần tử trả lời.
 
@@ -401,7 +616,8 @@ nguyên và run mới ghi vào thư mục run mới. Kết quả run mới nhấ
 - Cấu hình được chọn: `hybrid-heuristic-article-expand` (`joint_strict = 0,880`,
   `joint_proxy = 0,960`) với trạng thái **`tentative_on_dev`** — chọn theo
   `joint_strict → joint_proxy → nDCG → MRR`. Chênh lệch 1–2 câu chưa có ý nghĩa
-  thống kê, nên cần đánh giá lại trên held-out khi pipeline chuẩn (C2, #34) ra mắt.
+  thống kê. C2 (#34) đã gộp và báo cáo cuối (#6) đo lại cấu hình này trên cả 5
+  bộ; vẫn chưa có tập held-out độc lập.
 - Khác biệt ghép (paired) vs Hybrid + heuristic: cấu hình chọn **tốt hơn 2 câu /
   không khéo 0 câu / giống 23 câu** ở cả `joint_strict` lẫn `joint_proxy` trên 25 câu
   dev. Đây là khác biệt chính xác, chưa có CI/bootstrap để khẳng định chuẩn thống kê
@@ -444,6 +660,9 @@ top-k), và bảo toàn `article_score`/`article_rank` sang bước chọn ngữ
   thành viên trở lên”), nơi có “thời hạn 10 ngày” và “góp vốn”.
 - Sau #12: article-level ranking **chưa sửa** q25; Điều 204 vẫn top-1, Điều 47
   ở vị trí 3. Citation và câu trả lời vẫn sai (citation F1 = 0).
+- Báo cáo cuối (#6) cho cùng kết quả với cấu hình mặc định. Không cấu hình nào
+  trong phần so sánh sửa được q25: BM25, dense, tắt article-level, chỉ mục B2 dựng
+  lại. Chế độ LLM cũng không sửa được: LLM từ chối trên cùng truy hồi.
 
 Nguyên nhân:
 
@@ -454,22 +673,27 @@ Nguyên nhân:
 
 Hướng cải thiện: thêm đặc trưng “động từ hành vi” (góp vốn thành lập, đăng ký
 thay đổi…), hard negative mining từ các Điều có tiêu đề gần giống, hoặc
-cross-encoder. A2 (#13) sẽ đo on/off article-level và các cấu hình liên quan.
+cross-encoder. A2 (#28) và báo cáo cuối (#6) đã đo bật/tắt article-level và
+các cấu hình liên quan; không cấu hình nào sửa được q25.
 
 ## 6. Những gì **chưa** được đánh giá
 
 Để tránh hiểu nhầm về mức độ hoàn thiện:
 
-- **Ablation mới phủ truy hồi** (BM25/dense/hybrid, rerank, article-level,
-  `expand_parent`) trên 25 câu dev; chưa ablation cho focus chunk, chọn câu,
-  query expansion hay trọng số RRF, và chưa có tập test độc lập.
-- **Chưa đánh giá chế độ LLM** (không có API key trong môi trường phát triển).
+- **Ablation mới phủ truy hồi** (BM25/dense/hybrid, article-level trên cả 5 bộ
+  trong báo cáo cuối; rerank, `expand_parent` trên 25 câu dev ở ablation A2);
+  chưa ablation cho focus chunk, chọn câu, query expansion hay trọng số RRF, và
+  chưa có tập test độc lập.
+- **Chế độ LLM mới đo một lần, một model** (`qwen2.5:14b` qua Ollama trên GPU T4
+  của Kaggle, xem báo cáo cuối); chưa so nhiều model, chưa đo độ dao động giữa các
+  lần sinh, và chưa có người chấm câu trả lời LLM (rubric của C7, #18).
 - **Chưa đo** độ chính xác thực tế của câu trả lời do con người chấm (chỉ kiểm
   tra chuỗi con).
-- **Chưa đo** trên câu hỏi đa ý, câu hỏi mơ hồ, câu hỏi cần tính toán, hoặc văn
-  bản ngoài 7 luật.
+- Câu hỏi mơ hồ (`ambiguous`, 10 câu) và câu về luật ngoài corpus hoặc văn bản hết
+  hiệu lực (`ood_hard`, 27 câu) mới được đo ở mức hành vi (hỏi lại/từ chối), trên
+  bộ nhỏ do nhóm tự soạn. **Chưa đo** câu hỏi đa ý hay câu cần tính toán.
 - Chưa đo mức tiêu thụ bộ nhớ và throughput khi nhiều người dùng đồng thời.
-- **Chưa có bộ test độc lập từ nguồn dữ liệu bên ngoài.** Bộ YuITC chưa được sử dụng do chưa xác minh đầy đủ quyền sử dụng dữ liệu upstream. Xem [báo cáo kiểm tra license W1-B5](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md). Các kết quả hiện tại dựa trên bộ dev 30 câu. Các bộ demo, hard OOD, robustness và ambiguous do nhóm tự xây dựng cần được báo cáo riêng theo mục đích đánh giá, không được trình bày như một bộ test độc lập từ nguồn bên ngoài.
+- **Chưa có bộ test độc lập từ nguồn dữ liệu bên ngoài.** Bộ YuITC chưa được sử dụng do chưa xác minh đầy đủ quyền sử dụng dữ liệu upstream. Xem [báo cáo kiểm tra license W1-B5](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md). Số truy hồi/trích dẫn chính dựa trên bộ dev 30 câu (25 có đáp án). Các bộ demo, hard OOD, robustness và ambiguous do nhóm tự xây dựng cần được báo cáo riêng theo mục đích đánh giá, không được trình bày như một bộ test độc lập từ nguồn bên ngoài.
 
 ## 7. Cách thêm câu hỏi mới
 

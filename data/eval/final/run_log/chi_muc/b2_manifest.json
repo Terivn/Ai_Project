@@ -1,0 +1,39 @@
+{
+  "n_chunks": 6981,
+  "n_docs": 7,
+  "n_parents": 1216,
+  "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "doc2query": false,
+  "avgdl": 196.68,
+  "vocab": 30924,
+  "tokenizer_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "runtime_token_limit": 128,
+  "chunk_token_budget": 120,
+  "document_prefix": "",
+  "text_hash": "8a0097ac1954d4bc",
+  "corpus_sha256": "97b96ddc2032184a8c7fb15f28d0b3482a7512337e38529407724c6e656c02c8",
+  "corpus_source": "corpus_chunks_file",
+  "config_snapshot": {
+    "requested_embedder": "st",
+    "embedder_signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "st_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "chunk_tokenizer_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "chunk_token_budget": 120,
+    "embed_batch_size": 32,
+    "embed_device": "cpu",
+    "hashing_dim": 0,
+    "openai_embedding_model": "",
+    "doc2query": false,
+    "document_prefix": "",
+    "runtime_token_limit": 128
+  },
+  "git_commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+  "build_time": "2026-12-06T13:15:35+00:00",
+  "token_stats": {
+    "method": "exact_tokenizer",
+    "min": 26,
+    "max": 120,
+    "mean": 93.98
+  },
+  "embedder_signature": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+}

@@ -1,0 +1,2179 @@
+{
+  "k": 10,
+  "n_questions": 27,
+  "n_answerable": 0,
+  "n_unanswerable": 27,
+  "retrieval": {
+    "recall@10": 0.0,
+    "full_recall@10": 0.0,
+    "mrr@10": 0.0,
+    "ndcg@10": 0.0,
+    "hit@1": 0.0
+  },
+  "citations": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "answers": {
+    "contains_rate": 0.0,
+    "all_rate": 0.0,
+    "answer_rate": 0.0,
+    "false_refusal_rate": 0.0,
+    "answer_count": 0,
+    "false_refusal_count": 0
+  },
+  "joint": {
+    "joint_proxy": 0.0,
+    "joint_strict": 0.0
+  },
+  "ci95": {
+    "recall@10": [
+      0.0,
+      0.0
+    ],
+    "mrr@10": [
+      0.0,
+      0.0
+    ],
+    "hit@1": [
+      0.0,
+      0.0
+    ],
+    "citation_f1": [
+      0.0,
+      0.0
+    ],
+    "joint_proxy": [
+      0.0,
+      0.0
+    ],
+    "joint_strict": [
+      0.0,
+      0.0
+    ]
+  },
+  "by_category": {
+    "het-hieu-luc": {
+      "n": 7,
+      "refusal_accuracy": 0.0
+    },
+    "ngoai-corpus": {
+      "n": 7,
+      "refusal_accuracy": 0.8571
+    },
+    "thieu-du-kien": {
+      "n": 7,
+      "refusal_accuracy": 0.0
+    },
+    "trong-mien-khong-co": {
+      "n": 6,
+      "refusal_accuracy": 0.0
+    }
+  },
+  "refusal": {
+    "answer_rate": 0.0,
+    "n_refuse": 27,
+    "refusal_accuracy": 0.2222,
+    "correct_refusals": 6,
+    "answered_while_insufficient": 0
+  },
+  "latency_ms": {
+    "mean": 130.47,
+    "p50": 156.38,
+    "p95": 197.5,
+    "retrieval": {
+      "mean": 123.59,
+      "p50": 151.65,
+      "p95": 191.57
+    },
+    "generation": {
+      "mean": 6.88,
+      "p50": 5.97,
+      "p95": 15.16
+    }
+  },
+  "generation": {
+    "mode_counts": {
+      "article-lookup": 6,
+      "extractive": 21
+    },
+    "mode_effective": "extractive",
+    "llm_used": 0,
+    "llm_fallback": 0,
+    "llm_errors": {},
+    "llm_fallback_count": 0,
+    "llm_error_type": {},
+    "llm_total_ms": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "llm_tokens": {
+      "n_calls": 0,
+      "n_calls_without_usage": 0,
+      "prompt_total": 0,
+      "completion_total": 0,
+      "prompt_mean": 0.0,
+      "completion_mean": 0.0
+    }
+  },
+  "claims": {
+    "n_llm_outputs": 0,
+    "citation_faithfulness": null,
+    "claim_support": null,
+    "guard": {}
+  },
+  "behavior": {
+    "refuse": {
+      "n": 27,
+      "correct": 6,
+      "accuracy": 0.2222
+    }
+  },
+  "per_question": [
+    {
+      "id": "o01",
+      "question": "Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?",
+      "category": "ngoai-corpus",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "172"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "107"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "151"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "144"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "102"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "147"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "97"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3157,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 139.79,
+      "retrieval_ms": 130.08,
+      "generation_ms": 9.71,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.32 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "o02",
+      "question": "Tội trộm cắp tài sản bị phạt tù tối đa bao nhiêu năm?",
+      "category": "ngoai-corpus",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "219"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "141"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "158"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "142"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "111"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "125"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3608,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 176.3,
+      "retrieval_ms": 151.65,
+      "generation_ms": 24.65,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.36 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "o03",
+      "question": "Thuế suất thuế thu nhập doanh nghiệp phổ thông hiện nay là bao nhiêu phần trăm?",
+      "category": "ngoai-corpus",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "135"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "88"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "24"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "247"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "120"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "158"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "14"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "110"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "84"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3822,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 169.56,
+      "retrieval_ms": 154.4,
+      "generation_ms": 15.16,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.38 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "o04",
+      "question": "Muốn thi bằng lái xe ô tô hạng B cần điều kiện gì?",
+      "category": "ngoai-corpus",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "144"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "157"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "166"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "22"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "256"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "209"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "79"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.564,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 157.87,
+      "retrieval_ms": 151.9,
+      "generation_ms": 5.97,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.56 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "o05",
+      "question": "Thời hiệu khởi kiện tranh chấp hợp đồng mua bán hàng hóa là bao lâu?",
+      "category": "ngoai-corpus",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "190"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "194"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "236"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "164"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "160"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "165"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "235"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "39"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "166"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "190"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 190. Thời hiệu yêu cầu giải quyết tranh chấp lao động cá nhân – Bộ luật Lao động 2019 [1]:\n- 1. Thời hiệu yêu cầu hòa giải viên lao động thực hiện hòa giải tranh chấp lao động cá nhân là 06 tháng kể từ ngày phát hiện ra hành vi mà bên tranh chấp cho rằng quyền và lợi ích hợp pháp của mình bị vi phạm.\n- 4. Trường hợp người yêu cầu chứng minh được vì sự kiện bất khả kháng, trở ngại khách quan hoặc lý do khác theo quy định của pháp luật mà không thể yêu cầu đúng thời hạn quy định tại Điều này thì thời gian có sự kiện bất khả kháng, trở ngại khách quan hoặc lý do đó không tính vào thời hiệu yêu cầu giải quyết tranh chấp lao động cá nhân.",
+      "confidence": 0.601,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 159.16,
+      "retrieval_ms": 155.46,
+      "generation_ms": 3.7,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o06",
+      "question": "Khách du lịch nước ngoài được miễn thị thực ở Việt Nam tối đa bao nhiêu ngày?",
+      "category": "ngoai-corpus",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "154"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "41"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "17"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "16"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "151"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "8"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.5408,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 162.22,
+      "retrieval_ms": 154.26,
+      "generation_ms": 7.96,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.54 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "o07",
+      "question": "Không đội mũ bảo hiểm khi đi xe máy bị phạt bao nhiêu?",
+      "category": "ngoai-corpus",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "144"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "141"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "102"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "70"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "2"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "102"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "110"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "120"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3385,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 154.59,
+      "retrieval_ms": 144.96,
+      "generation_ms": 9.63,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "refuse",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.34 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "o08",
+      "question": "Theo Bộ luật Lao động 2012, tuổi nghỉ hưu của lao động nữ là bao nhiêu?",
+      "category": "het-hieu-luc",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "169"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "219"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "35"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "149"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "139"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "36"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "37"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "148"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "4"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "169"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 169. Tuổi nghỉ hưu – Bộ luật Lao động 2019 [1]:\n- 2. Tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam vào năm 2028 và đủ 60 tuổi đối với lao động nữ vào năm 2035.\n- Kể từ năm 2021, tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường là đủ 60 tuổi 03 tháng đối với lao động nam và đủ 55 tuổi 04 tháng đối với lao động nữ; sau đó, cứ mỗi năm tăng thêm 03 tháng đối với lao động nam và 04 tháng đối với lao động nữ.\n- 3. Người lao động bị suy giảm khả năng lao động; làm nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm; làm nghề, công việc nặng nhọc, độc hại, nguy hiểm; làm việc ở vùng có điều kiện kinh tế-xã hội đặc biệt khó khăn có thể nghỉ hưu ở tuổi thấp hơn nhưng không quá 05 tuổi so với quy định tại khoản 2 Điều này tại thời điểm nghỉ hưu, trừ trường hợp pháp luật có quy định khác.\n- 4. Người lao động có trình độ chuyên môn, kỹ thuật cao và một số trường hợp đặc biệt có thể nghỉ hưu ở tuổi cao hơn nhưng không quá 05 tuổi so với quy định tại khoản 2 Điều này tại thời điểm nghỉ hưu, trừ trường hợp pháp luật có quy định khác.",
+      "confidence": 0.8672,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 146.82,
+      "retrieval_ms": 143.61,
+      "generation_ms": 3.21,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o09",
+      "question": "Luật Đất đai 2013 quy định hạn mức giao đất trồng cây hằng năm ở đồng bằng sông Cửu Long là bao nhiêu?",
+      "category": "het-hieu-luc",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "176"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "177"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "9"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "138"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "257"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "103"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "255"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "140"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "176"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 176. Hạn mức giao đất nông nghiệp – Luật Đất đai 2024 [1]:\n- a) Không quá 03 ha cho mỗi loại đất đối với tỉnh, thành phố trực thuộc Trung ương thuộc khu vực Đông Nam Bộ và khu vực đồng bằng sông Cửu Long;\n- 2. Hạn mức giao đất trồng cây lâu năm cho cá nhân không quá 10 ha đối với xã, phường, thị trấn ở đồng bằng; không quá 30 ha đối với xã, phường, thị trấn ở trung du, miền núi.\n- Cá nhân được giao nhiều loại đất trong các loại đất trồng cây hằng năm, đất nuôi trồng thủy sản, đất làm muối thì tổng hạn mức giao đất không quá 05 ha;\n- 1. Hạn mức giao đất trồng cây hằng năm, đất nuôi trồng thủy sản, đất làm muối cho cá nhân trực tiếp sản xuất nông nghiệp được quy định như sau:\n- b) Không quá 02 ha cho mỗi loại đất đối với tỉnh, thành phố trực thuộc Trung ương khác.\n- 3. Hạn mức giao đất cho cá nhân không quá 30 ha đối với mỗi loại đất:",
+      "confidence": 0.8795,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 197.5,
+      "retrieval_ms": 191.57,
+      "generation_ms": 5.92,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o10",
+      "question": "Theo Luật Căn cước công dân 2014, thẻ căn cước công dân có giá trị đến khi công dân bao nhiêu tuổi thì phải đổi?",
+      "category": "het-hieu-luc",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "19"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "22"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "29"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 21. Độ tuổi cấp đổi thẻ căn cước – Luật Căn cước 2023 [1]:\n- 1. Công dân Việt Nam đã được cấp thẻ căn cước phải thực hiện thủ tục cấp đổi thẻ căn cước khi đủ 14 tuổi, 25 tuổi, 40 tuổi và 60 tuổi.\n- 2. Thẻ căn cước đã được cấp, cấp đổi, cấp lại trong thời hạn 02 năm trước độ tuổi cấp đổi thẻ căn cước quy định tại khoản 1 Điều này có giá trị sử dụng đến tuổi cấp đổi thẻ căn cước tiếp theo.",
+      "confidence": 0.8249,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 147.82,
+      "retrieval_ms": 146.53,
+      "generation_ms": 1.29,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o11",
+      "question": "Luật Doanh nghiệp 2014 quy định thời hạn góp vốn của công ty trách nhiệm hữu hạn là bao nhiêu ngày?",
+      "category": "het-hieu-luc",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "75"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "203"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "87"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "202"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "199"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "52"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "204"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "46"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "75"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 75. Góp vốn thành lập công ty – Luật Doanh nghiệp 2020 [1]:\n- 2. Chủ sở hữu công ty phải góp vốn cho công ty đủ và đúng loại tài sản đã cam kết khi đăng ký thành lập doanh nghiệp trong thời hạn 90 ngày kể từ ngày được cấp Giấy chứng nhận đăng ký doanh nghiệp, không kể thời gian vận chuyển, nhập khẩu tài sản góp vốn, thực hiện thủ tục hành chính để chuyển quyền sở hữu tài sản.\n- 1. Vốn điều lệ của công ty trách nhiệm hữu hạn một thành viên khi đăng ký thành lập doanh nghiệp là tổng giá trị tài sản do chủ sở hữu công ty cam kết góp và ghi trong Điều lệ công ty.\n- 3. Trường hợp không góp đủ vốn điều lệ trong thời hạn quy định tại khoản 2 Điều này, chủ sở hữu công ty phải đăng ký thay đổi vốn điều lệ bằng giá trị số vốn đã góp trong thời hạn 30 ngày kể từ ngày cuối cùng phải góp đủ vốn điều lệ.\n- Trường hợp này, chủ sở hữu phải chịu trách nhiệm tương ứng với phần vốn góp đã cam kết đối với các nghĩa vụ tài chính của công ty phát sinh trong thời gian trước ngày cuối cùng công ty đăng ký thay đổi vốn điều lệ theo quy định tại khoản này.",
+      "confidence": 0.8689,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 191.23,
+      "retrieval_ms": 187.95,
+      "generation_ms": 3.28,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o12",
+      "question": "Theo Luật Đất đai 2003, thời hạn giao đất trồng cây lâu năm cho hộ gia đình là bao nhiêu năm?",
+      "category": "het-hieu-luc",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "176"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "173"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "257"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "255"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "258"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "138"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "103"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "76"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 172. Đất sử dụng có thời hạn – Luật Đất đai 2024 [1]:\n- a) Thời hạn giao đất, công nhận quyền sử dụng đất nông nghiệp đối với cá nhân trực tiếp sản xuất nông nghiệp sử dụng đất trồng cây hằng năm, đất nuôi trồng thủy sản, đất làm muối, đất trồng cây lâu năm, đất rừng sản xuất là rừng trồng trong hạn mức quy định tại Điều 176 của Luật này là 50 năm.\n- Người sử dụng đất có nhu cầu gia hạn sử dụng đất phải nộp hồ sơ đề nghị gia hạn chậm nhất là 06 tháng trước khi hết thời hạn sử dụng đất.\n- c) Thời hạn giao đất, cho thuê đất để thực hiện các dự án đầu tư có sử dụng đất được xem xét, quyết định theo thời hạn hoạt động của dự án đầu tư hoặc đơn xin giao đất, thuê đất nhưng không quá 50 năm.",
+      "confidence": 0.7963,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 177.12,
+      "retrieval_ms": 166.54,
+      "generation_ms": 10.58,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o13",
+      "question": "Luật Nhà ở 2014 cho cá nhân nước ngoài sở hữu nhà ở tối đa bao nhiêu năm?",
+      "category": "het-hieu-luc",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "19"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "17"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "16"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "18"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "22"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "10"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "11"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "161"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "19"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 19. Số lượng nhà ở mà tổ chức, cá nhân nước ngoài được sở hữu tại – Luật Nhà ở 2023 [1]:\n- 1. Tổ chức, cá nhân nước ngoài quy định tại điểm b và điểm c khoản 1 Điều 17 của Luật này chỉ được mua, thuê mua, nhận tặng cho, nhận thừa kế và sở hữu không quá 30% số lượng căn hộ trong một tòa nhà chung cư, nếu là nhà ở riêng lẻ bao gồm nhà biệt thự, nhà ở liền kề thì trên một khu vực có quy mô về dân số tương đương một phường chỉ được mua, thuê mua, nhận tặng cho, nhận thừa kế và sở hữu không quá 250 căn nhà.\n- 3. Chính phủ quy định yêu cầu về khu vực cần bảo đảm quốc phòng, an ninh, tiêu chí quy đổi quy mô về dân số tương đương một phường, số lượng nhà ở mà tổ chức, cá nhân nước ngoài được sở hữu, việc gia hạn thời hạn sở hữu nhà ở và việc quản lý, sở hữu nhà ở của tổ chức, cá nhân nước ngoài tại Việt Nam.\n- 2. Trường hợp trong một khu vực có số dân tương đương một phường mà có nhiều nhà chung cư hoặc đối với nhà ở riêng lẻ trên một tuyến phố thì tổ chức, cá nhân nước ngoài được mua, thuê mua, nhận tặng cho, nhận thừa kế và sở hữu không quá số lượng căn hộ, số lượng nhà ở riêng lẻ quy định tại khoản 1 Điều này.",
+      "confidence": 0.8466,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 163.67,
+      "retrieval_ms": 155.81,
+      "generation_ms": 7.85,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o14",
+      "question": "Luật Hôn nhân và gia đình năm 2000 quy định nữ bao nhiêu tuổi thì được kết hôn?",
+      "category": "het-hieu-luc",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "8"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "14"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "16"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "15"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "130"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "2"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "9"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "11"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "8"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 8. Điều kiện kết hôn – Luật Hôn nhân và gia đình 2014 [1]:\n- a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\n- b) Việc kết hôn do nam và nữ tự nguyện quyết định;\n- 1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:\n- c) Không bị mất năng lực hành vi dân sự;\n- d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.\n- 2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.",
+      "confidence": 0.8148,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 152.69,
+      "retrieval_ms": 150.97,
+      "generation_ms": 1.72,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o15",
+      "question": "Mức lương tối thiểu vùng I năm 2025 là bao nhiêu đồng một tháng?",
+      "category": "thieu-du-kien",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "91"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "90"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "72"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "76"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "110"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "91"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 91. Mức lương tối thiểu – Bộ luật Lao động 2019 [1]:\n- 2. Mức lương tối thiểu được xác lập theo vùng, ấn định theo tháng, giờ.\n- 1. Mức lương tối thiểu là mức lương thấp nhất được trả cho người lao động làm công việc giản đơn nhất trong điều kiện lao động bình thường nhằm bảo đảm mức sống tối thiểu của người lao động và gia đình họ, phù hợp với điều kiện phát triển kinh tế - xã hội.\n- 3. Mức lương tối thiểu được điều chỉnh dựa trên mức sống tối thiểu của người lao động và gia đình họ; tương quan giữa mức lương tối thiểu và mức lương trên thị trường; chỉ số giá tiêu dùng, tốc độ tăng trưởng kinh tế; quan hệ cung, cầu lao động; việc làm và thất nghiệp; năng suất lao động; khả năng chi trả của doanh nghiệp.\n- 4. Chính phủ quy định chi tiết Điều này; quyết định và công bố mức lương tối thiểu trên cơ sở khuyến nghị của Hội đồng tiền lương quốc gia.",
+      "confidence": 0.7427,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 159.99,
+      "retrieval_ms": 157.85,
+      "generation_ms": 2.14,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o16",
+      "question": "Lệ phí đăng ký kết hôn là bao nhiêu tiền?",
+      "category": "thieu-du-kien",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "9"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "14"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "13"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "130"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "16"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "11"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "8"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "88"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "9"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 9. Đăng ký kết hôn – Luật Hôn nhân và gia đình 2014 [1]:\n- 1. Việc kết hôn phải được đăng ký và do cơ quan nhà nước có thẩm quyền thực hiện theo quy định của Luật này và pháp luật về hộ tịch.\n- Việc kết hôn không được đăng ký theo quy định tại khoản này thì không có giá trị pháp lý.\n- 2. Vợ chồng đã ly hôn muốn xác lập lại quan hệ vợ chồng thì phải đăng ký kết hôn.",
+      "confidence": 0.6953,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 153.46,
+      "retrieval_ms": 152.35,
+      "generation_ms": 1.11,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o17",
+      "question": "Giá đất ở mặt tiền đường Nguyễn Huệ, Quận 1 năm 2025 là bao nhiêu một mét vuông?",
+      "category": "thieu-du-kien",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "158"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "257"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "159"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "160"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "141"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "111"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "220"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "140"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "151"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "158"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 158. Nguyên tắc, căn cứ, phương pháp định giá đất – Luật Đất đai 2024 [1]:\n- b) Phương pháp thu nhập được thực hiện bằng cách lấy thu nhập ròng bình quân năm trên một diện tích đất chia cho lãi suất tiền gửi tiết kiệm bình quân của loại tiền gửi bằng tiền Việt Nam kỳ hạn 12 tháng tại các ngân hàng thương mại do Nhà nước nắm giữ trên 50% vốn điều lệ hoặc tổng số cổ phần có quyền biểu quyết trên địa bàn cấp tỉnh của 03 năm liền kề tính đến hết quý gần nhất có số liệu trước thời điểm định giá đất;\n- a) Phương pháp định giá đất theo nguyên tắc thị trường;\n- c) Phương pháp thặng dư được thực hiện bằng cách lấy tổng doanh thu phát triển ước tính trừ đi tổng chi phí phát triển ước tính của thửa đất, khu đất trên cơ sở sử dụng đất có hiệu quả cao nhất (hệ số sử dụng đất, mật độ xây dựng, số tầng cao tối đa của công trình) theo quy hoạch sử dụng đất, quy hoạch chi tiết xây dựng đã được cơ quan có thẩm quyền phê duyệt;\n- b) Tuân thủ đúng phương pháp, trình tự, thủ tục định giá đất;",
+      "confidence": 0.6253,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 232.02,
+      "retrieval_ms": 220.77,
+      "generation_ms": 11.25,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o18",
+      "question": "Người đang có vợ mà kết hôn với người khác thì bị phạt hành chính bao nhiêu tiền?",
+      "category": "thieu-du-kien",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "10"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "14"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "130"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "8"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "67"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "16"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "9"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "43"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "24"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "3"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 3. Giải thích từ ngữ – Luật Hôn nhân và gia đình 2014 [1]:\n- 9. Cưỡng ép kết hôn, ly hôn là việc đe dọa, uy hiếp tinh thần, hành hạ, ngược đãi, yêu sách của cải hoặc hành vi khác để buộc người khác phải kết hôn hoặc ly hôn trái với ý muốn của họ.\n- 10. Cản trở kết hôn, ly hôn là việc đe dọa, uy hiếp tinh thần, hành hạ, ngược đãi, yêu sách của cải hoặc hành vi khác để ngăn cản việc kết hôn của người có đủ điều kiện kết hôn theo quy định của Luật này hoặc buộc người khác phải duy trì quan hệ hôn nhân trái với ý muốn của họ.\n- 24. Cấp dưỡng là việc một người có nghĩa vụ đóng góp tiền hoặc tài sản khác để đáp ứng nhu cầu thiết yếu của người không sống chung với mình mà có quan hệ hôn nhân, huyết thống hoặc nuôi dưỡng trong trường hợp người đó là người chưa thành niên, người đã thành niên mà không có khả năng lao động và không có tài sản để tự nuôi mình hoặc người gặp khó khăn, túng thiếu theo quy định của Luật này.\n- 2. Gia đình là tập hợp những người gắn bó với nhau do hôn nhân, quan hệ huyết thống hoặc quan hệ nuôi dưỡng, làm phát sinh các quyền và nghĩa vụ giữa họ với nhau theo quy định của Luật này.",
+      "confidence": 0.6413,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 143.23,
+      "retrieval_ms": 129.8,
+      "generation_ms": 13.43,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o19",
+      "question": "Phí công chứng hợp đồng mua bán căn hộ giá 2 tỷ đồng là bao nhiêu?",
+      "category": "thieu-du-kien",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "152"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "155"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "151"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "153"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "153"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "87"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "163"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "9"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "165"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "152"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 152. Kinh phí bảo trì của nhà chung cư có nhiều chủ sở hữu – Luật Nhà ở 2023 [1]:\n- 1. Đối với căn hộ, phần diện tích khác trong nhà chung cư mà chủ đầu tư dự án đầu tư xây dựng nhà ở bán, cho thuê mua thì người mua, thuê mua phải đóng kinh phí bảo trì là 2% giá trị căn hộ, phần diện tích bán, cho thuê mua này; khoản tiền này được tính riêng với tiền bán, tiền thuê mua căn hộ, phần diện tích khác trong nhà chung cư và được quy định rõ trong hợp đồng mua bán, hợp đồng thuê mua.\n- Đối với căn hộ, phần diện tích khác trong nhà chung cư mà chủ đầu tư dự án đầu tư xây dựng nhà ở giữ lại không bán, không cho thuê mua hoặc chưa bán, chưa cho thuê mua tính tại thời điểm bàn giao đưa nhà chung cư vào sử dụng, trừ phần diện tích thuộc sở hữu chung thì chủ đầu tư dự án đầu tư xây dựng nhà ở phải đóng kinh phí bảo trì là 2% giá trị căn hộ, phần diện tích giữ lại;\n- trường hợp trong hợp đồng mua bán, thuê mua căn hộ, phần diện tích khác trong nhà chung cư mà giá mua, giá thuê mua chưa tính kinh phí bảo trì thì chủ sở hữu thực hiện đóng khoản kinh phí bảo trì theo quy định tại khoản 3 Điều này.\n- Trường hợp chủ đầu tư dự án đầu tư xây dựng nhà ở ký hợp đồng mua bán, thuê mua căn hộ hoặc phần diện tích khác trong nhà chung cư trước ngày 01 tháng 7 năm 2006 mà chưa thu kinh phí bảo trì thì các chủ sở hữu nhà chung cư họp Hội nghị nhà chung cư để thống nhất mức đóng góp kinh phí này;",
+      "confidence": 0.7148,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 176.9,
+      "retrieval_ms": 172.0,
+      "generation_ms": 4.9,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o20",
+      "question": "Lệ phí đăng ký thành lập doanh nghiệp là bao nhiêu tiền?",
+      "category": "thieu-du-kien",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "75"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "48"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "18"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "4"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "212"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "216"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "26"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 26. Trình tự, thủ tục đăng ký doanh nghiệp – Luật Doanh nghiệp 2020 [1]:\n- 5. Trong thời hạn 03 ngày làm việc kể từ ngày nhận hồ sơ, Cơ quan đăng ký kinh doanh có trách nhiệm xem xét tính hợp lệ của hồ sơ đăng ký doanh nghiệp và cấp đăng ký doanh nghiệp; trường hợp hồ sơ chưa hợp lệ, Cơ quan đăng ký kinh doanh phải thông báo bằng văn bản nội dung cần sửa đổi, bổ sung cho người thành lập doanh nghiệp.\n- 2. Đăng ký doanh nghiệp qua mạng thông tin điện tử là việc người thành lập doanh nghiệp nộp hồ sơ đăng ký doanh nghiệp qua mạng thông tin điện tử tại Cổng thông tin quốc gia về đăng ký doanh nghiệp.\n- Trường hợp từ chối đăng ký doanh nghiệp thì phải thông báo bằng văn bản cho người thành lập doanh nghiệp và nêu rõ lý do.",
+      "confidence": 0.7692,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 156.38,
+      "retrieval_ms": 146.55,
+      "generation_ms": 9.83,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o21",
+      "question": "Giá thuê nhà ở xã hội ở TP.HCM tối đa bao nhiêu tiền một tháng?",
+      "category": "thieu-du-kien",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "86"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "87"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "170"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "88"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "2"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "132"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "43"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "89"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 89. Bán, cho thuê mua, cho thuê nhà ở xã hội – Luật Nhà ở 2023 [1]:\n- Trường hợp nhà ở có đủ điều kiện quy định tại điểm a và điểm b khoản 3 Điều 88 của Luật này thì chủ đầu tư dự án đầu tư xây dựng nhà ở xã hội chỉ được ký hợp đồng đặt cọc và thu tiền đặt cọc thuê nhà ở tối đa bằng 12 tháng tiền thuê nhà tạm tính;\n- đ) Trong thời hạn 05 năm, kể từ ngày bên mua nhà ở xã hội đã thanh toán đủ tiền mua nhà ở mà có nhu cầu bán nhà ở này thì chỉ được bán lại cho chủ đầu tư dự án đầu tư xây dựng nhà ở xã hội hoặc bán lại cho đối tượng thuộc trường hợp được mua nhà ở xã hội với giá bán tối đa bằng giá bán nhà ở xã hội này trong hợp đồng mua bán với chủ đầu tư dự án đầu tư xây dựng nhà ở xã hội.\n- c) Việc ứng tiền trước của người mua nhà ở xã hội được thực hiện theo thỏa thuận trong hợp đồng mua bán nhà ở, phù hợp với tỷ lệ hoàn thành xây dựng công trình nhà ở và tiến độ thực hiện dự án đã được phê duyệt nhưng số tiền ứng trước lần đầu không vượt quá 30% giá trị hợp đồng bao gồm cả tiền đặt cọc (nếu có), tổng số tiền các lần thanh toán không được vượt quá 70% giá trị hợp đồng đến trước khi bàn giao nhà ở cho người mua và không được vượt quá 95% giá trị hợp đồng đến trước khi người mua nhà được cấp Giấy chứng nhận đối với nhà ở đó;\n- bên bán không phải nộp tiền sử dụng đất và  phải nộp thuế thu nhập theo quy định của pháp luật về thuế, trừ trường hợp bán nhà ở xã hội là nhà ở riêng lẻ thì bên bán phải nộp tiền sử dụng đất theo quy định của Chính phủ và phải nộp thuế thu nhập theo quy định của pháp luật về thuế.",
+      "confidence": 0.655,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 173.0,
+      "retrieval_ms": 161.3,
+      "generation_ms": 11.7,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "o22",
+      "question": "Điều 113 Bộ luật Lao động 2019 quy định công ty bị phạt bao nhiêu tiền nếu không cho người lao động nghỉ phép năm?",
+      "category": "trong-mien-khong-co",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 113. Nghỉ hằng năm – Bộ luật Lao động 2019 [1]:\n- 6. Khi nghỉ hằng năm, nếu người lao động đi bằng các phương tiện đường bộ, đường sắt, đường thủy mà số ngày đi đường cả đi và về trên 02 ngày thì từ ngày thứ 03 trở đi được tính thêm thời gian đi đường ngoài ngày nghỉ hằng năm và chỉ được tính cho 01 lần nghỉ trong năm.\n- 5. Khi nghỉ hằng năm mà chưa đến kỳ trả lương, người lao động được tạm ứng tiền lương theo quy định tại khoản 3 Điều 101 của Bộ luật này.\n- 2. Người lao động làm việc chưa đủ 12 tháng cho một người sử dụng lao động thì số ngày nghỉ hằng năm theo tỷ lệ tương ứng với số tháng làm việc.\n- 3. Trường hợp do thôi việc, bị mất việc làm mà chưa nghỉ hằng năm hoặc chưa nghỉ hết số ngày nghỉ hằng năm thì được người sử dụng lao động thanh toán tiền lương cho những ngày chưa nghỉ.",
+      "confidence": 0.92,
+      "evidence_sufficient": true,
+      "answer_mode": "article-lookup",
+      "latency_ms": 5.58,
+      "retrieval_ms": 2.32,
+      "generation_ms": 3.26,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."
+      ]
+    },
+    {
+      "id": "o23",
+      "question": "Theo Điều 8 Luật Hôn nhân và gia đình 2014, lễ cưới phải được tổ chức ở đâu?",
+      "category": "trong-mien-khong-co",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "8"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "8"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 8. Điều kiện kết hôn – Luật Hôn nhân và gia đình 2014 [1]:\n- 2. Nhà nước không thừa nhận hôn nhân giữa những người cùng giới tính.\n- b) Việc kết hôn do nam và nữ tự nguyện quyết định;\n- d) Việc kết hôn không thuộc một trong các trường hợp cấm kết hôn theo quy định tại các điểm a, b, c và d khoản 2 Điều 5 của Luật này.\n- 1. Nam, nữ kết hôn với nhau phải tuân theo các điều kiện sau đây:\n- a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\n- c) Không bị mất năng lực hành vi dân sự;",
+      "confidence": 0.92,
+      "evidence_sufficient": true,
+      "answer_mode": "article-lookup",
+      "latency_ms": 2.82,
+      "retrieval_ms": 1.56,
+      "generation_ms": 1.26,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."
+      ]
+    },
+    {
+      "id": "o24",
+      "question": "Điều 21 Luật Căn cước 2023 quy định lệ phí cấp đổi thẻ căn cước là bao nhiêu?",
+      "category": "trong-mien-khong-co",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 21. Độ tuổi cấp đổi thẻ căn cước – Luật Căn cước 2023 [1]:\n- 2. Thẻ căn cước đã được cấp, cấp đổi, cấp lại trong thời hạn 02 năm trước độ tuổi cấp đổi thẻ căn cước quy định tại khoản 1 Điều này có giá trị sử dụng đến tuổi cấp đổi thẻ căn cước tiếp theo.\n- 1. Công dân Việt Nam đã được cấp thẻ căn cước phải thực hiện thủ tục cấp đổi thẻ căn cước khi đủ 14 tuổi, 25 tuổi, 40 tuổi và 60 tuổi.",
+      "confidence": 0.92,
+      "evidence_sufficient": true,
+      "answer_mode": "article-lookup",
+      "latency_ms": 2.45,
+      "retrieval_ms": 1.45,
+      "generation_ms": 1.0,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."
+      ]
+    },
+    {
+      "id": "o25",
+      "question": "Điều 47 Luật Doanh nghiệp 2020 quy định công ty TNHH hai thành viên phải nộp thuế môn bài bao nhiêu?",
+      "category": "trong-mien-khong-co",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 47. Góp vốn thành lập công ty và cấp giấy chứng nhận phần vốn góp – Luật Doanh nghiệp 2020 [1]:\n- 1. Vốn điều lệ của công ty trách nhiệm hữu hạn hai thành viên trở lên khi đăng ký thành lập doanh nghiệp là tổng giá trị phần vốn góp của các thành viên cam kết góp và ghi trong Điều lệ công ty.\n- Thành viên công ty chỉ được góp vốn cho công ty bằng loại tài sản khác với tài sản đã cam kết nếu được sự tán thành của trên 50% số thành viên còn lại.\n- 2. Thành viên phải góp vốn cho công ty đủ và đúng loại tài sản đã cam kết khi đăng ký thành lập doanh nghiệp trong thời hạn 90 ngày kể từ ngày được cấp Giấy chứng nhận đăng ký doanh nghiệp, không kể thời gian vận chuyển, nhập khẩu tài sản góp vốn, thực hiện thủ tục hành chính để chuyển quyền sở hữu tài sản.\n- a) Tên, mã số doanh nghiệp, địa chỉ trụ sở chính của công ty;",
+      "confidence": 0.92,
+      "evidence_sufficient": true,
+      "answer_mode": "article-lookup",
+      "latency_ms": 8.55,
+      "retrieval_ms": 1.85,
+      "generation_ms": 6.7,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."
+      ]
+    },
+    {
+      "id": "o26",
+      "question": "Điều 172 Luật Đất đai 2024 quy định giá thuê đất nông nghiệp mỗi năm là bao nhiêu tiền một hecta?",
+      "category": "trong-mien-khong-co",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 172. Đất sử dụng có thời hạn – Luật Đất đai 2024 [1]:\n- a) Thời hạn giao đất, công nhận quyền sử dụng đất nông nghiệp đối với cá nhân trực tiếp sản xuất nông nghiệp sử dụng đất trồng cây hằng năm, đất nuôi trồng thủy sản, đất làm muối, đất trồng cây lâu năm, đất rừng sản xuất là rừng trồng trong hạn mức quy định tại Điều 176 của Luật này là 50 năm.\n- b) Thời hạn cho thuê đất nông nghiệp đối với cá nhân không quá 50 năm.\n- 3. Việc gia hạn sử dụng đất được thực hiện trong năm cuối của thời hạn sử dụng đất, trừ trường hợp quy định tại điểm a khoản 1 Điều này.\n- 2. Thời hạn giao đất, cho thuê đất quy định tại Điều này được tính từ ngày có quyết định giao đất, cho thuê đất của cơ quan nhà nước có thẩm quyền.",
+      "confidence": 0.92,
+      "evidence_sufficient": true,
+      "answer_mode": "article-lookup",
+      "latency_ms": 8.63,
+      "retrieval_ms": 1.83,
+      "generation_ms": 6.8,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."
+      ]
+    },
+    {
+      "id": "o27",
+      "question": "Điều 105 Bộ luật Lao động 2019 quy định người lao động được thưởng Tết bao nhiêu tháng lương?",
+      "category": "trong-mien-khong-co",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 105. Thời giờ làm việc bình thường – Bộ luật Lao động 2019 [1]:\n- 2. Người sử dụng lao động có quyền quy định thời giờ làm việc theo ngày hoặc tuần nhưng phải thông báo cho người lao động biết; trường hợp theo tuần thì thời giờ làm việc bình thường không quá 10 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.\n- Nhà nước khuyến khích người sử dụng lao động thực hiện tuần làm việc 40 giờ đối với người lao động.\n- 1. Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.\n- 3. Người sử dụng lao động có trách nhiệm bảo đảm giới hạn thời gian làm việc tiếp xúc với yếu tố nguy hiểm, yếu tố có hại đúng theo quy chuẩn kỹ thuật quốc gia và pháp luật có liên quan.",
+      "confidence": 0.92,
+      "evidence_sufficient": true,
+      "answer_mode": "article-lookup",
+      "latency_ms": 3.28,
+      "retrieval_ms": 1.56,
+      "generation_ms": 1.72,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
+      "observed_behavior": "answer",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Tra cứu trực tiếp theo số Điều được nêu trong câu hỏi."
+      ]
+    }
+  ],
+  "warmup": 3,
+  "warmup_requested": 3,
+  "settings": {
+    "mode": "extractive",
+    "method": "hybrid",
+    "llm": "không dùng",
+    "embedder": "auto",
+    "reranker": "heuristic",
+    "llm_provider": "extractive",
+    "min_confidence": 0.6,
+    "fusion": "rrf",
+    "top_k_final": 6,
+    "article_ranking": false,
+    "expand_parent": true,
+    "allow_soft_filter": true,
+    "query_expansion": true
+  },
+  "index": {
+    "documents": 7,
+    "chunks": 3281,
+    "parents": 697,
+    "bm25_vocab": 31059,
+    "avgdl": 506.18,
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "dim": 384,
+    "docs": [
+      {
+        "doc_id": "luat-dat-dai-2024",
+        "title": "Luật Đất đai 2024",
+        "doc_number": "31/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 1001
+      },
+      {
+        "doc_id": "bo-luat-lao-dong-2019",
+        "title": "Bộ luật Lao động 2019",
+        "doc_number": "45/2019/QH14",
+        "doc_type": "Bộ luật",
+        "chunks": 375
+      },
+      {
+        "doc_id": "luat-nha-o-2023",
+        "title": "Luật Nhà ở 2023",
+        "doc_number": "27/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 629
+      },
+      {
+        "doc_id": "luat-can-cuoc-2023",
+        "title": "Luật Căn cước 2023",
+        "doc_number": "26/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 117
+      },
+      {
+        "doc_id": "luat-bao-hiem-xa-hoi-2024",
+        "title": "Luật Bảo hiểm xã hội 2024",
+        "doc_number": "41/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 357
+      },
+      {
+        "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+        "title": "Luật Hôn nhân và gia đình 2014",
+        "doc_number": "52/2014/QH13",
+        "doc_type": "Luật",
+        "chunks": 182
+      },
+      {
+        "doc_id": "luat-doanh-nghiep-2020",
+        "title": "Luật Doanh nghiệp 2020",
+        "doc_number": "59/2020/QH14",
+        "doc_type": "Luật",
+        "chunks": 620
+      }
+    ]
+  },
+  "dataset": {
+    "path": "data/eval/ood_hard.jsonl",
+    "sha256": "2332396ed28da8fff871abe2d31a2ffa93131ed668447d803f4b481803fd1567",
+    "n_questions": 27
+  },
+  "git": {
+    "commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+    "short": "29224ae",
+    "state": "clean"
+  },
+  "git_commit": "29224ae",
+  "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
+  "provenance_warnings": [],
+  "generated_at": "2026-12-06T13:21:02+00:00",
+  "rescored": {
+    "at": "2026-12-06T15:03:44+00:00",
+    "git_commit": "71c4c060b3375c6345a1deb5b7e76e9bc01d9830",
+    "git_state": "clean",
+    "command": "python scripts/run_final_eval.py --rescore --candidate-label B2 --candidate-ref-corpus-sha256 fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059 --candidate-ref-doc \"docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)\"",
+    "source_git_commit": "29224ae",
+    "source_generated_at": "2026-12-06T13:20:17+00:00",
+    "reason": "Chấm lại hành vi answer/refuse/clarify theo câu trả lời thực tế thay vì evidence_sufficient (review #38 R-01); không chạy lại truy hồi/sinh",
+    "changed_ids": []
+  }
+}

@@ -1,0 +1,39 @@
+$ /usr/bin/python3 scripts/audit_chunks.py --chunks-path /kaggle/working/b2/index/chunks.jsonl --tokenizer-revision e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+Chunk audit (read-only)
+input_path: /kaggle/working/b2/index/chunks.jsonl
+input_sha256: 97b96ddc2032184a8c7fb15f28d0b3482a7512337e38529407724c6e656c02c8
+project_git_revision: 29224ae8536c7a6df95521e3dc67e47279da2fa0
+audit_timestamp_utc: 2026-12-06T13:15:55+00:00
+python: 3.13.16
+total_chunks: 6981
+max_characters: 527
+mean_characters: 348.84
+chunks_over_900_characters: 0
+duplicate_exact_text: 0
+duplicate_chunk_id: 0
+token_audit_status: COMPLETE
+model_identity: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+tokenizer_snapshot_revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+tokenizer_json_sha256: 2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8
+sentence_bert_config_sha256: 70f4448f31320443fe3557cacea5abf2dcc4915dda8c80646bec9f3bb0aa5a1f
+tokenizer_versions: tokenizers=0.23.3, huggingface_hub=1.33.0
+counting_mode: tokenizer.json encode_batch + special-token post-processing; truncation=False; padding=False
+model_prefix: none for this MiniLM passage model
+baseline_build_tokenizer_revision: unavailable in index metadata; snapshot equivalence is unproven
+runtime_sequence_limit: 128
+audit_subject: index
+chunk_token_budget: 120
+baseline_token_limit: 128
+doc2query: False
+max_tokens: 120
+mean_tokens: 93.98
+chunks_over_128_tokens: 0
+chunks_over_configured_budget: 0
+chunks_over_runtime_limit: 0
+total_tokens_before_truncation: 656095
+total_tokens_truncated_at_runtime_limit: 0
+truncation_denominator: total_tokens_before_truncation
+truncated_token_rate_percent: 0.00
+retained_token_rate_percent: 100.00
+
+(mã thoát 0)

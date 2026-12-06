@@ -206,6 +206,7 @@ class RAGAnswerer:
         llm_error = ""
         llm_error_type = ""
         llm_ms = 0.0
+        llm_usage: dict[str, int] | None = None
         claim_report: ClaimReport | None = None
         if self.llm is not None:
             t_llm = time.perf_counter()
@@ -230,6 +231,9 @@ class RAGAnswerer:
                         SYSTEM_PROMPT, build_user_prompt(question, context, analysis)
                     )
                     llm_ms = (time.perf_counter() - t_llm) * 1000
+                    # Ghi token ngay sau khi gọi: câu bị claim guard loại vẫn đã tốn token.
+                    usage = getattr(self.llm, "last_usage", None)
+                    llm_usage = dict(usage) if isinstance(usage, dict) else None
                     source_citations = [
                         Citation(
                             index=i,
@@ -338,6 +342,7 @@ class RAGAnswerer:
                         evidence_sufficient=sufficient,
                         mode=f"llm:{self.llm.name}",
                         llm_ms=llm_ms,
+                        llm_usage=llm_usage,
                         citation_faithfulness=claim_report.citation_faithfulness,
                         claim_support=claim_report.claim_support,
                         claim_guard=claim_guard,
@@ -399,6 +404,7 @@ class RAGAnswerer:
             llm_error=llm_error,
             llm_error_type=llm_error_type,
             llm_ms=llm_ms,
+            llm_usage=llm_usage,
             # Khi fallback vì claim guard, vẫn ghi điểm của câu trả lời LLM bị loại
             # để báo cáo so sánh LLM/extractive (#5, #18).
             citation_faithfulness=claim_report.citation_faithfulness if claim_report else None,
