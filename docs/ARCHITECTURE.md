@@ -332,7 +332,10 @@ từ chối thay vì đưa ra câu trả lời thiếu căn cứ.
   (0,5 s). Tổng thời gian kể cả thử lại không vượt `llm_total_budget`
   (25 s): timeout của request cuối được cắt theo thời gian còn lại, và mỗi
   request bị giới hạn theo đồng hồ thực (thread nền + đọc body theo khối), nên
-  phản hồi nhỏ giọt hay máy chủ treo cũng không kéo dài quá hạn (#35 R-01). Endpoint
+  phản hồi nhỏ giọt hay máy chủ treo cũng không kéo dài quá hạn (#35 R-01). Lỗi
+  mạng xảy ra khi đang đọc body (mất kết nối, đứt chunk, hết thời gian đọc) vẫn là
+  lỗi transport và được thử lại; chỉ body không parse được mới là
+  `Phản hồi LLM không hợp lệ` và không thử lại (#35 R-01a). Endpoint
   cloud thiếu key thì báo lỗi ngay, không gửi request. Thông báo lỗi được lọc
   để không chứa API key.
 - `Answer` ghi `llm_error_type` (config/timeout/rate_limit/server/connection/

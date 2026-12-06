@@ -152,6 +152,12 @@ class OpenAICompatibleClient:
         exc = getattr(getattr(self._requests, "exceptions", None), "Timeout", None)
         return (TimeoutError,) + ((exc,) if isinstance(exc, type) else ())
 
+    def _transport_exc(self) -> tuple[type[BaseException], ...]:
+        """Lỗi mạng/transport: ``OSError`` và ``requests.exceptions.RequestException``
+        (ConnectionError, ChunkedEncodingError, ReadTimeout…)."""
+        exc = getattr(getattr(self._requests, "exceptions", None), "RequestException", None)
+        return (OSError,) + ((exc,) if isinstance(exc, type) else ())
+
     def _send(self, url: str, headers: dict, payload: dict, limit: float):
         """Gửi một request, đọc xong body trong tối đa ``limit`` giây đồng hồ thực.
 
@@ -165,6 +171,7 @@ class OpenAICompatibleClient:
         cancel = threading.Event()
         done = threading.Event()
         box: dict = {}
+        transport_errors = self._transport_exc()
 
         def work() -> None:
             resp = None
@@ -179,7 +186,11 @@ class OpenAICompatibleClient:
                         box["data"] = _read_json_before(resp, deadline, cancel)
                     except _RequestExpired:
                         raise
-                    except Exception as exc:  # noqa: BLE001 - body hỏng
+                    except transport_errors:
+                        # Mất kết nối/hết thời gian khi đang đọc body là lỗi transport,
+                        # không phải body hỏng: đưa về chính sách thử lại (#35 R-01a).
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - body hỏng (JSON/schema)
                         box["bad_body"] = type(exc).__name__
             except BaseException as exc:  # noqa: BLE001 - chuyển sang luồng gọi
                 box["exc"] = exc

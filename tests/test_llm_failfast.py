@@ -297,3 +297,73 @@ def test_r01_body_doc_theo_khoi_van_tra_loi_binh_thuong(no_sleep):
     assert _client(transport).chat("s", "u") == "x [S1]"
     assert resp.closed and transport.calls == 1
 
+
+
+# ---------------------------------------- review #35 (B) R-01a: lỗi transport khi đọc body
+class _BrokenBody:
+    """HTTP 200, đọc được một khối rồi ``iter_content`` ném lỗi (mất kết nối giữa chừng)."""
+
+    status_code = 200
+
+    def __init__(self, exc: BaseException):
+        self.exc = exc
+        self.closed = False
+
+    def iter_content(self, chunk_size=8192):
+        yield b'{"choices": '
+        raise self.exc
+
+    def close(self):
+        self.closed = True
+
+
+def _transport_errors():
+    requests = pytest.importorskip("requests")
+    ex = requests.exceptions
+    return [
+        ex.ConnectionError("Read timed out. host=api.example.test"),
+        ex.ChunkedEncodingError("Connection broken: IncompleteRead"),
+        ex.ReadTimeout("read timeout"),
+    ]
+
+
+@pytest.mark.parametrize("exc", _transport_errors(), ids=lambda e: type(e).__name__)
+def test_r01a_loi_transport_khi_doc_body_duoc_thu_lai(exc, no_sleep):
+    broken = _BrokenBody(exc)
+    transport = _Transport(broken, _Resp(200, content="Trả lời [S1]"))
+    t0 = time.perf_counter()
+    assert _client(transport, max_retries=1, total_budget=5).chat("s", "u") == "Trả lời [S1]"
+    assert transport.calls == 2
+    assert no_sleep == [0.5]
+    assert time.perf_counter() - t0 < 5
+    assert broken.closed
+
+
+def test_r01a_het_luot_thu_lai_bao_loi_ket_noi_khong_phai_body_hong(no_sleep, caplog):
+    requests = pytest.importorskip("requests")
+    err = requests.exceptions.ConnectionError(f"reset by peer Bearer {KEY}")
+    transport = _Transport(_BrokenBody(err), _BrokenBody(err))
+    with caplog.at_level(logging.WARNING):
+        with pytest.raises(llm_module.LLMConnectionError) as info:
+            _client(transport, max_retries=1).chat("s", "u")
+    assert transport.calls == 2
+    assert "không hợp lệ" not in str(info.value)
+    assert KEY not in str(info.value) and KEY not in caplog.text
+
+
+class _BadJson:
+    status_code = 200
+
+    def iter_content(self, chunk_size=8192):
+        yield b"<html>not json</html>"
+
+    def close(self):
+        pass
+
+
+def test_r01a_body_khong_phai_json_van_khong_thu_lai(no_sleep):
+    transport = _Transport(_BadJson(), _Resp(200))
+    with pytest.raises(llm_module.LLMError) as info:
+        _client(transport, max_retries=2).chat("s", "u")
+    assert "không hợp lệ" in str(info.value)
+    assert transport.calls == 1 and no_sleep == []
