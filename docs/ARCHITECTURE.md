@@ -338,8 +338,27 @@ từ chối thay vì đưa ra câu trả lời thiếu căn cứ.
   `Phản hồi LLM không hợp lệ` và không thử lại (#35 R-01a). Endpoint
   cloud thiếu key thì báo lỗi ngay, không gửi request. Thông báo lỗi được lọc
   để không chứa API key.
+- **Claim guard (#5)** — `generate/claims.py` tách câu trả lời LLM thành
+  từng câu; với câu có marker `[S i]`, kiểm tra (heuristic): mọi con số có
+  trong chunk được dẫn, "Điều N"/"khoản K" khớp nguồn, từ phủ định/ngoại lệ
+  (không, chưa, trừ, ngoại lệ, cấm) không tự thêm vào. Câu không trích dẫn mà
+  nêu con số không có trong nguồn nào cũng bị tính là sai số liệu.
+  `citation_faithfulness` = marker hợp lệ / tổng marker; `claim_support` =
+  claim có căn cứ / claim có citation. Nếu `claim_support < 0,7`, có số liệu
+  sai, hoặc > 30% marker không hợp lệ: bỏ các câu không có căn cứ
+  (`claim_guard=filtered`); còn dưới 40 ký tự thì fallback extractive
+  (`claim_guard=fallback`, `llm_fallback=true`). Khi tổng vẫn đạt ngưỡng nhưng
+  verifier đã gắn cờ một số câu (vd. 3 câu đúng + 1 câu sai Điều), các câu bị
+  gắn cờ vẫn bị bỏ, phần còn lại giữ nguyên bố cục (`claim_guard=filtered`;
+  #36 R-02). Cụm từ chối không miễn kiểm tra: câu trả lời từ chối chỉ được giữ
+  nguyên (`claim_guard=refusal`) khi không câu nào bị gắn cờ; nếu kèm claim
+  bị gắn cờ thì thay bằng thông báo từ chối chuẩn do chương trình sinh
+  (`claim_guard=filtered`, vẫn là từ chối, không fallback; #36 R-01). Công thức
+  `claim_support` và ngưỡng 0,7 không đổi; `filtered` không tính vào
+  `llm_fallback_count`. Giao diện hiển thị "LLM + kiểm chứng claim"
+  hoặc "Fallback: claim LLM không được nguồn hỗ trợ".
 - `Answer` ghi `llm_error_type` (config/timeout/rate_limit/server/connection/
-  budget) và `llm_ms`; báo cáo eval có `generation.llm_fallback_count`,
+  budget/claim_guard) và `llm_ms`; báo cáo eval có `generation.llm_fallback_count`,
   `llm_error_type`, `llm_total_ms`.
 - `temperature` mặc định 0,1 để giảm bịa.
 

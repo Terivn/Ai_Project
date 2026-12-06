@@ -215,6 +215,9 @@ class QuestionResult:
     llm_error: str = ""
     llm_error_type: str = ""
     llm_ms: float = 0.0
+    citation_faithfulness: float | None = None
+    claim_support: float | None = None
+    claim_guard: str = ""
     metrics: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -240,6 +243,9 @@ class QuestionResult:
             "llm_error": self.llm_error,
             "llm_error_type": self.llm_error_type,
             "llm_total_ms": round(float(self.llm_ms), 2),
+            "citation_faithfulness": self.citation_faithfulness,
+            "claim_support": self.claim_support,
+            "claim_guard": self.claim_guard,
             "metrics": {k: round(float(v), 4) for k, v in self.metrics.items()},
             "warnings": self.warnings,
         }
@@ -251,6 +257,22 @@ def percentile(values: list[float], q: float) -> float:
     ordered = sorted(values)
     idx = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * q))))
     return ordered[idx]
+
+
+def _claims_block(results: list[QuestionResult]) -> dict:
+    rows = [r for r in results if r.claim_support is not None]
+    guard: dict[str, int] = {}
+    for r in rows:
+        guard[r.claim_guard or "unknown"] = guard.get(r.claim_guard or "unknown", 0) + 1
+    return {
+        "n_llm_outputs": len(rows),
+        "citation_faithfulness": round(
+            sum(r.citation_faithfulness or 0.0 for r in rows) / len(rows), 4
+        ) if rows else None,
+        "claim_support": round(sum(r.claim_support or 0.0 for r in rows) / len(rows), 4)
+        if rows else None,
+        "guard": dict(sorted(guard.items())),
+    }
 
 
 def _by_category(results: list[QuestionResult], k: int) -> dict:
@@ -395,6 +417,8 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
             "llm_error_type": dict(sorted(type_counts.items())),
             "llm_total_ms": lat_stats([r.llm_ms for r in results if r.llm_ms > 0]),
         },
+        # #5: chỉ tính trên câu có đầu ra LLM (kể cả câu bị guard loại).
+        "claims": _claims_block(results),
         "per_question": [r.to_dict() for r in results],
     }
     return report
@@ -582,6 +606,20 @@ def to_markdown(report: dict) -> str:
                 f"| Thời gian LLM trung bình / p95 (ms, gồm thử lại) | "
                 f"{llm_lat['mean']:.1f} / {llm_lat['p95']:.1f} |"
             )
+    claims = report.get("claims") or {}
+    if claims.get("n_llm_outputs"):
+        guard = ", ".join(f"{g}: {n}" for g, n in claims.get("guard", {}).items()) or "—"
+        lines += [
+            "",
+            "## Kiểm chứng claim của LLM (#5)",
+            "",
+            "| Thước đo | Giá trị |",
+            "|---|---|",
+            f"| Số câu có đầu ra LLM | {claims['n_llm_outputs']} |",
+            f"| citation_faithfulness (marker hợp lệ / tổng marker) | {claims['citation_faithfulness']:.4f} |",
+            f"| claim_support (claim có căn cứ / claim có citation) | {claims['claim_support']:.4f} |",
+            f"| Trạng thái guard | {guard} |",
+        ]
     lines += [
         "",
         "## Chi tiết theo câu hỏi",
