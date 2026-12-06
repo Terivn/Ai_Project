@@ -266,9 +266,25 @@ class RAGAnswerer:
                     }
                     claim_report = verify_claims(raw, sources)
                     claim_guard = "passed"
+                    flagged = claim_report.flagged_claims
                     if is_refusal(raw):
-                        # LLM từ chối đúng mẫu → giữ nguyên refusal, không fallback.
-                        claim_guard = "refusal"
+                        if flagged:
+                            # (#36 R-01) Cụm từ chối không miễn kiểm tra: LLM từ chối
+                            # nhưng kèm claim bị gắn cờ → không trả nguyên văn. Giữ
+                            # quyết định từ chối (không fallback extractive) bằng thông
+                            # báo chuẩn do chương trình sinh, không chứa nội dung LLM.
+                            reasons = sorted({r for c in flagged for r in c.reasons})[:3]
+                            raw = refusal_message()
+                            claim_guard = "filtered"
+                            warnings.append(
+                                f"{CLAIM_GUARD_WARNING} LLM từ chối nhưng kèm {len(flagged)} "
+                                "câu không được nguồn hỗ trợ; đã thay bằng thông báo từ chối chuẩn"
+                                + (f" ({'; '.join(reasons)})." if reasons else ".")
+                            )
+                        else:
+                            # Refusal đúng mẫu: mọi câu đều đã qua verifier mà không
+                            # bị gắn cờ → giữ nguyên, không fallback.
+                            claim_guard = "refusal"
                     elif claim_report.needs_guard:
                         kept = claim_report.supported_text()
                         reasons = sorted(
@@ -287,6 +303,24 @@ class RAGAnswerer:
                         )
                         warnings.append(
                             f"{CLAIM_GUARD_WARNING} Đã bỏ {removed} câu không được nguồn hỗ trợ"
+                            + (f" ({'; '.join(reasons)})." if reasons else ".")
+                        )
+                    elif flagged:
+                        # (#36 R-02) Tổng claim_support vẫn đạt ngưỡng nhưng verifier đã
+                        # gắn cờ một số claim (vd. sai Điều/Khoản) → bỏ đúng các claim
+                        # đó, giữ phần còn lại. Không đổi công thức metric hay ngưỡng.
+                        reasons = sorted({r for c in flagged for r in c.reasons})[:3]
+                        kept = claim_report.without_flagged(raw)
+                        if len(kept) < MIN_KEPT_CHARS:
+                            raise ClaimGuardRejected(
+                                "claim_support="
+                                f"{claim_report.claim_support:.2f}; " + "; ".join(reasons),
+                                claim_report,
+                            )
+                        raw = kept
+                        claim_guard = "filtered"
+                        warnings.append(
+                            f"{CLAIM_GUARD_WARNING} Đã bỏ {len(flagged)} câu không được nguồn hỗ trợ"
                             + (f" ({'; '.join(reasons)})." if reasons else ".")
                         )
                     text, citations, pp_warnings = rewrite_citation_markers(raw, source_citations)

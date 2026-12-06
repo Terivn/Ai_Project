@@ -347,8 +347,15 @@ từ chối thay vì đưa ra câu trả lời thiếu căn cứ.
   claim có căn cứ / claim có citation. Nếu `claim_support < 0,7`, có số liệu
   sai, hoặc > 30% marker không hợp lệ: bỏ các câu không có căn cứ
   (`claim_guard=filtered`); còn dưới 40 ký tự thì fallback extractive
-  (`claim_guard=fallback`, `llm_fallback=true`). LLM từ chối đúng mẫu thì giữ
-  nguyên (`claim_guard=refusal`). Giao diện hiển thị "LLM + kiểm chứng claim"
+  (`claim_guard=fallback`, `llm_fallback=true`). Khi tổng vẫn đạt ngưỡng nhưng
+  verifier đã gắn cờ một số câu (vd. 3 câu đúng + 1 câu sai Điều), các câu bị
+  gắn cờ vẫn bị bỏ, phần còn lại giữ nguyên bố cục (`claim_guard=filtered`;
+  #36 R-02). Cụm từ chối không miễn kiểm tra: câu trả lời từ chối chỉ được giữ
+  nguyên (`claim_guard=refusal`) khi không câu nào bị gắn cờ; nếu kèm claim
+  bị gắn cờ thì thay bằng thông báo từ chối chuẩn do chương trình sinh
+  (`claim_guard=filtered`, vẫn là từ chối, không fallback; #36 R-01). Công thức
+  `claim_support` và ngưỡng 0,7 không đổi; `filtered` không tính vào
+  `llm_fallback_count`. Giao diện hiển thị "LLM + kiểm chứng claim"
   hoặc "Fallback: claim LLM không được nguồn hỗ trợ".
 - `Answer` ghi `llm_error_type` (config/timeout/rate_limit/server/connection/
   budget/claim_guard) và `llm_ms`; báo cáo eval có `generation.llm_fallback_count`,

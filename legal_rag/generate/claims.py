@@ -130,6 +130,46 @@ class ClaimReport:
         """Chỉ giữ các câu có citation và được nguồn hỗ trợ."""
         return " ".join(c.text for c in self.claims if c.markers and c.supported).strip()
 
+    @property
+    def flagged_claims(self) -> list[ClaimCheck]:
+        """Claim mà verifier đã gắn cờ (sai số liệu, sai Điều/Khoản, thêm phủ định,
+        marker không trỏ tới nguồn nào)."""
+        return [c for c in self.claims if c.reasons]
+
+    def without_flagged(self, text: str) -> str:
+        """Bỏ các claim bị gắn cờ khỏi ``text``, giữ nguyên bố cục phần còn lại.
+
+        Dùng khi ``needs_guard`` không kích hoạt (claim_support vẫn ≥ ngưỡng)
+        nhưng verifier đã phát hiện claim sai: claim đó không được trả cho người
+        dùng (#36 R-02). ``text`` phải là chuỗi đã đưa vào :func:`verify_claims`.
+        """
+        pieces: list[str] = []
+        pos = 0
+        for claim in self.claims:
+            at = text.find(claim.text, pos)
+            if at < 0:  # không định vị được → ghép lại các câu không bị gắn cờ
+                return " ".join(c.text for c in self.claims if not c.reasons).strip()
+            if claim.reasons:
+                end = at + len(claim.text)
+                line_start = max(text.rfind("\n", 0, at) + 1, pos)
+                tail = re.match(r"[ \t]*(?:\n|$)", text[end:])
+                if not text[line_start:at].strip() and tail:
+                    # Claim chiếm trọn một dòng → bỏ cả dòng, không để lại dòng trống.
+                    pieces.append(text[pos:line_start])
+                    pos = end + tail.end()
+                else:
+                    pieces.append(text[pos:at])
+                    pos = end
+                    if not text[line_start:at].strip():  # đầu dòng: bỏ khoảng trắng theo sau
+                        pos += len(re.match(r"[ \t]*", text[end:]).group(0))
+        pieces.append(text[pos:])
+        lines = []
+        for line in "".join(pieces).splitlines():
+            if line.strip() and not re.search(r"\w", line):
+                continue  # dòng chỉ còn ký hiệu gạch đầu dòng
+            lines.append(re.sub(r"(?<=\S)[ \t]{2,}", " ", line).rstrip())
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
 
 @dataclass
 class SourceInfo:
