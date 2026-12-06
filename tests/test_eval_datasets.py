@@ -16,12 +16,17 @@ from legal_rag.eval.datasets import (
     verify_gold,
 )
 from legal_rag.eval.metrics import QuestionResult, aggregate, to_markdown
+from legal_rag.generate.prompts import refusal_message
 
 ROOT = Path(__file__).resolve().parents[1]
 EVAL = ROOT / "data" / "eval"
 CHUNKS = ROOT / "data" / "corpus" / "chunks.jsonl"
 SETS = {"ood_hard.jsonl": (False, "refuse", 25), "robustness.jsonl": (True, "answer", 15),
         "ambiguous.jsonl": (False, "clarify", 8)}
+
+# #38 R-01: hành vi được chấm theo câu trả lời thực tế, không theo evidence_sufficient.
+ANS = "Theo Điều 1 [1]: nội dung."
+REF = refusal_message()
 
 
 @pytest.mark.parametrize("name", sorted(SETS))
@@ -91,16 +96,16 @@ def test_r04_refusal_accuracy_khong_gop_cau_mo_ho():
     """Review #37 R-04: refusal_accuracy/correct_refusals chỉ tính câu expected_behavior=refuse."""
     rows = [
         QuestionResult(id="a", question="", category="tu-nhien", answerable=True, expected_behavior="answer",
-                       evidence_sufficient=True, metrics={"behavior_correct": 1.0}),
+                       evidence_sufficient=True, answer=ANS, metrics={"behavior_correct": 1.0}),
         QuestionResult(id="o1", question="", category="ngoai-corpus", answerable=False, expected_behavior="refuse",
-                       evidence_sufficient=False, metrics={"behavior_correct": 1.0}),
+                       evidence_sufficient=False, answer=REF, metrics={"behavior_correct": 1.0}),
         QuestionResult(id="o2", question="", category="ngoai-corpus", answerable=False, expected_behavior="refuse",
-                       evidence_sufficient=True, metrics={"behavior_correct": 0.0}),
+                       evidence_sufficient=True, answer=ANS, metrics={"behavior_correct": 0.0}),
         # Câu mơ hồ được trả lời thẳng: sai clarify, nhưng không được kéo refusal_accuracy xuống.
         QuestionResult(id="m1", question="", category="mo-ho", answerable=False, expected_behavior="clarify",
-                       evidence_sufficient=True, metrics={"behavior_correct": 0.0}),
+                       evidence_sufficient=True, answer=ANS, metrics={"behavior_correct": 0.0}),
         QuestionResult(id="m2", question="", category="mo-ho", answerable=False, expected_behavior="clarify",
-                       evidence_sufficient=False, metrics={"behavior_correct": 1.0}),
+                       evidence_sufficient=False, answer=REF, metrics={"behavior_correct": 1.0}),
     ]
     report = aggregate(rows)
     assert report["refusal"]["n_refuse"] == 2
@@ -115,9 +120,9 @@ def test_r04_refusal_accuracy_khong_gop_cau_mo_ho():
 
 def test_r04_bo_cu_khong_co_expected_behavior_van_tinh_nhu_truoc():
     rows = [
-        QuestionResult(id="q", question="", answerable=True, evidence_sufficient=True),
-        QuestionResult(id="u1", question="", answerable=False, evidence_sufficient=False),
-        QuestionResult(id="u2", question="", answerable=False, evidence_sufficient=True),
+        QuestionResult(id="q", question="", answerable=True, evidence_sufficient=True, answer=ANS),
+        QuestionResult(id="u1", question="", answerable=False, evidence_sufficient=False, answer=REF),
+        QuestionResult(id="u2", question="", answerable=False, evidence_sufficient=True, answer=ANS),
     ]
     report = aggregate(rows)
     assert report["refusal"]["n_refuse"] == 2

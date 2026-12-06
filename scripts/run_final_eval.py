@@ -1,9 +1,10 @@
 """Một lệnh sinh toàn bộ số liệu cho báo cáo cuối (W1-C6, #6).
 
-    python scripts/run_final_eval.py                       # extractive + so sánh truy hồi
-    python scripts/run_final_eval.py --out <thư mục> \\
-        --candidate-index <chỉ mục candidate B2> \\
-        --with-llm --gpu-usd-per-hour 0.35 --gpu-label "<nguồn đơn giá>"   # đủ mọi so sánh
+    python scripts/run_final_eval.py --candidate-index <chỉ mục candidate> \\
+        --candidate-ref-corpus-sha256 <sha256 corpus của artifact gốc> --candidate-ref-doc <báo cáo gốc> \\
+        --with-llm --gpu-usd-per-hour 0.35 --gpu-label "<nguồn đơn giá>"   # báo cáo chính thức, đủ phạm vi
+    python scripts/run_final_eval.py --out <thư mục> [--no-compare-retrieval] ...   # chạy thử / thiếu phạm vi
+    python scripts/run_final_eval.py --rescore              # chấm lại hành vi từ câu trả lời đã lưu (#38 R-01)
 
 Chạy trên cùng một chỉ mục và cấu hình:
 - ``questions.jsonl`` (dev) → ``<out>/results.json|md`` (nguồn số chính);
@@ -25,6 +26,16 @@ Rồi ghi ``<out>/final_report.md|json`` (snapshot, bảng số, answer/refuse/c
 riêng, CI 95%, độ trễ, fallback, phân loại lỗi, top 10, ví dụ, so sánh, chi phí, hạn
 chế) và ``<out>/slide_table.md`` (bảng 1 trang cho slide). Mọi con số đọc lại từ các
 ``results.json`` vừa ghi.
+
+Bảo vệ báo cáo chính thức (#38 R-03):
+- không có ``--out`` thì lần chạy phải đủ phạm vi (so sánh truy hồi, ``--candidate-index``,
+  ``--with-llm``) và theo lệnh chuẩn; thiếu thì dừng trước khi chạy;
+- dừng trước khi chạy nếu thư mục đích còn kết quả so sánh của lần trước mà lần này
+  không chạy lại (tránh báo cáo mới đi kèm artifact cũ);
+- ``--with-llm`` / ``--llm``: dựng client và gọi ``GET <base_url>/models`` (không tốn token)
+  **trước** khi chạy bất cứ gì;
+- mọi file ghi vào thư mục tạm cạnh thư mục đích, chỉ chuyển vào khi chạy xong; lỗi giữa
+  chừng thì thư mục đích không đổi.
 """
 
 from __future__ import annotations
@@ -35,7 +46,10 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import sys
+import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +58,11 @@ sys.path.insert(0, str(ROOT))
 from legal_rag.config import default_settings  # noqa: E402
 from legal_rag.eval import Evaluator  # noqa: E402
 from legal_rag.eval.analysis import classify, error_table  # noqa: E402
+from legal_rag.eval.metrics import to_markdown as results_markdown  # noqa: E402
 from legal_rag.eval.protocol import env_deviations  # noqa: E402
+from legal_rag.eval.rescore import RESCORE_REASON, rescore_report  # noqa: E402
+from legal_rag.eval.runner import _git_info, _manifest_hash  # noqa: E402
+from legal_rag.generate.llm import build_llm  # noqa: E402
 from legal_rag.index import LegalIndex  # noqa: E402
 
 SETS = ("questions", "ood_hard", "robustness", "ambiguous", "demo_questions")
@@ -156,7 +174,13 @@ def run_candidate(settings, index_dir: Path, *, eval_dir: Path, out_dir: Path, w
 
 
 def index_info(index_dir: Path) -> dict:
-    """Định danh một chỉ mục từ manifest của nó (không suy đoán trường thiếu)."""
+    """Định danh một chỉ mục từ manifest của nó (không suy đoán trường thiếu).
+
+    Hai loại hash, ghi riêng và không lẫn (#38 R-02):
+    - ``index_manifest_hash``: định danh **chuẩn hoá** của manifest, cùng cách băm với
+      ``/health`` và ``results.json`` (không phụ thuộc CRLF/LF hay thứ tự key);
+    - ``manifest_file_sha256``: sha256 **byte** của file ``manifest.json``.
+    """
     manifest_path = Path(index_dir) / "manifest.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -166,7 +190,8 @@ def index_info(index_dir: Path) -> dict:
             "git_commit", "build_time", "token_stats", "config_snapshot")
     return {
         "path": Path(index_dir).name,
-        "manifest_sha256": _sha256(manifest_path),
+        "index_manifest_hash": _manifest_hash(index_dir) or None,
+        "manifest_file_sha256": _sha256(manifest_path),
         **{key: manifest[key] for key in keep if key in manifest},
     }
 
@@ -178,6 +203,49 @@ def llm_settings_error(llm_settings) -> str | None:
         return ("--with-llm cần LLM thật: đặt LEGAL_RAG_LLM_PROVIDER (openai/ollama) và "
                 "LEGAL_RAG_LLM_MODEL/LEGAL_RAG_LLM_BASE_URL")
     return None
+
+
+def _probe_models(client) -> str | None:
+    """``GET <base_url>/models`` (không sinh token) để bắt sai địa chỉ, key hoặc tên model.
+
+    404 (máy chủ không có endpoint này) chỉ cảnh báo; lỗi mạng, 401/403/5xx hoặc model
+    không có trong danh sách thì dừng. Không in API key.
+    """
+    headers = {"Authorization": f"Bearer {client.api_key}"} if getattr(client, "api_key", "") else {}
+    url = f"{client.base_url}/models"
+    try:
+        resp = client._requests.get(url, headers=headers, timeout=min(10.0, float(client.timeout or 10.0)))
+    except Exception as exc:  # noqa: BLE001 - mọi lỗi transport đều là "chưa chạy được"
+        return f"Không kết nối được LLM tại {client.base_url} ({type(exc).__name__})"
+    status = int(getattr(resp, "status_code", 0) or 0)
+    if status == 404:
+        print(f"• Cảnh báo: {url} trả 404, không kiểm tra được tên model trước khi chạy", file=sys.stderr)
+        return None
+    if status >= 400 or status == 0:
+        return f"LLM trả HTTP {status} cho {url}"
+    try:
+        ids = {str(m.get("id")) for m in (resp.json().get("data") or []) if isinstance(m, dict)}
+    except Exception:  # noqa: BLE001 - phản hồi không phải JSON chuẩn: không kết luận về model
+        ids = set()
+    if ids and client.model not in ids:
+        return f"Model {client.model} không có trong {url}"
+    return None
+
+
+def llm_preflight(llm_settings, probe=None) -> str | None:
+    """Kiểm tra LLM **trước** khi chạy bất cứ gì (#38 R-03): cấu hình, client, kết nối."""
+    why = llm_settings_error(llm_settings)
+    if why:
+        return why
+    try:
+        client = build_llm(llm_settings)
+    except Exception as exc:  # noqa: BLE001
+        return f"Không dựng được client LLM ({type(exc).__name__})"
+    if client is None:
+        return "Không dựng được client LLM từ cấu hình hiện tại"
+    if getattr(client, "config_error", ""):
+        return client.config_error
+    return (probe or _probe_models)(client)
 
 
 def run_llm(llm_settings, index, *, eval_dir: Path, out_dir: Path, warmup: int, k: int,
@@ -270,8 +338,36 @@ def compare_retrieval(reports: dict, variants: dict, k: int = 10) -> dict:
     return {"rows": rows}
 
 
+def candidate_verification(cand_info: dict, cand_reports: dict, reference: dict | None) -> dict:
+    """Candidate có đồng nhất với artifact tham chiếu (vd. B2 gốc) không (#38 R-02).
+
+    So ``corpus_sha256`` trong manifest của chỉ mục đã đo với sha256 corpus của artifact
+    tham chiếu nhập ở dòng lệnh. Không có tham chiếu thì ghi rõ là chưa xác minh.
+    Kiểm tra thêm định danh manifest của chỉ mục khớp ``index_manifest_hash`` trong
+    ``results.json`` của chính lần đo (cùng loại hash chuẩn hoá).
+    """
+    ref = {key: value for key, value in (reference or {}).items() if value}
+    measured = cand_info.get("corpus_sha256")
+    ref_corpus = ref.get("corpus_sha256")
+    if not ref_corpus:
+        status = "chưa có tham chiếu"
+    elif measured and measured == ref_corpus:
+        status = "khớp"
+    else:
+        status = "không khớp"
+    in_results = sorted({r.get("index_manifest_hash") for r in cand_reports.values() if r.get("index_manifest_hash")})
+    ident = cand_info.get("index_manifest_hash")
+    return {
+        "reference": ref,
+        "corpus_status": status,
+        "verified_identical": status == "khớp",
+        "results_index_manifest_hash": in_results,
+        "manifest_identity_consistent": bool(ident) and in_results == [ident],
+    }
+
+
 def compare_candidate(reports: dict, cand_reports: dict, cand_info: dict, base_info: dict,
-                      k: int = 10) -> dict:
+                      k: int = 10, reference: dict | None = None) -> dict:
     rows = []
     for name, rep in reports.items():
         crep = cand_reports.get(name)
@@ -279,7 +375,8 @@ def compare_candidate(reports: dict, cand_reports: dict, cand_info: dict, base_i
             continue
         rows.append({"set": name, "index": "baseline", **set_metrics(rep, k)})
         rows.append({"set": name, "index": "candidate", **set_metrics(crep, k)})
-    return {"baseline": base_info, "candidate": cand_info, "rows": rows}
+    return {"baseline": base_info, "candidate": cand_info, "rows": rows,
+            "verification": candidate_verification(cand_info, cand_reports, reference)}
 
 
 def compare_llm(reports: dict, llm_reports: dict, k: int = 10) -> dict:
@@ -343,7 +440,8 @@ def estimate_cost(reports: dict, llm_reports: dict, params: dict | None) -> dict
 def summarize(reports: dict[str, dict], k: int = 10, skipped: dict[str, str] | None = None, *,
               variants: dict | None = None, candidate: tuple[dict, dict] | None = None,
               llm_reports: dict | None = None, cost_params: dict | None = None,
-              extra_snapshot: dict | None = None, command: str = "") -> dict:
+              extra_snapshot: dict | None = None, command: str = "", base_info: dict | None = None,
+              candidate_ref: dict | None = None, rescored: dict | None = None) -> dict:
     dev = reports.get("questions") or next(iter(reports.values()))
     rows = [(name, row) for name, rep in reports.items() for row in rep["per_question"]]
     correct = [(n, r) for n, r in rows if classify(r, k) is None]
@@ -377,12 +475,15 @@ def summarize(reports: dict[str, dict], k: int = 10, skipped: dict[str, str] | N
         comparisons["retrieval"] = compare_retrieval(reports, variants, k)
     if candidate:
         cand_reports, cand_info = candidate
-        base_info = {"path": "data/index", "manifest_sha256": dev.get("index_manifest_hash"),
-                     "n_chunks": snapshot.get("n_chunks"), "embedder": snapshot.get("embedder")}
-        comparisons["candidate"] = compare_candidate(reports, cand_reports, cand_info, base_info, k)
+        base = {"path": "data/index", "n_chunks": snapshot.get("n_chunks"), "embedder": snapshot.get("embedder"),
+                **(base_info or {})}
+        # Định danh chuẩn hoá của baseline luôn lấy từ results.json của lần đo.
+        base["index_manifest_hash"] = dev.get("index_manifest_hash")
+        comparisons["candidate"] = compare_candidate(reports, cand_reports, cand_info, base, k,
+                                                     reference=candidate_ref)
     if llm_reports:
         comparisons["llm"] = compare_llm(reports, llm_reports, k)
-    return {
+    out = {
         "command": command,
         "snapshot": snapshot,
         "sets": {
@@ -406,6 +507,9 @@ def summarize(reports: dict[str, dict], k: int = 10, skipped: dict[str, str] | N
         "comparisons": comparisons,
         "cost": estimate_cost(reports, llm_reports, cost_params) if llm_reports else None,
     }
+    if rescored:
+        out["rescored"] = rescored
+    return out
 
 
 # ------------------------------------------------------------------ markdown
@@ -441,10 +545,11 @@ def _comparison_md(summary: dict, k: int) -> list[str]:
     if cand:
         b, c = cand["baseline"], cand["candidate"]
         lines += [
-            f"- Baseline `{b.get('path')}`: {b.get('n_chunks')} chunk, manifest `{(b.get('manifest_sha256') or '')[:16]}`.",
-            (f"- Candidate `{c.get('path')}`: {c.get('n_chunks')} chunk, {c.get('n_parents', '—')} parent, "
-             f"manifest `{(c.get('manifest_sha256') or '')[:16]}`, corpus `{(c.get('corpus_sha256') or '—')[:16]}`, "
-             f"embedder `{c.get('embedder', '—')}`, build tại commit `{_short_commit(c.get('git_commit')) or '—'}`."),
+            f"- Baseline `{b.get('path')}`: {b.get('n_chunks')} chunk; {_index_ids(b)}.",
+            (f"- Candidate **{c.get('label') or c.get('path')}** (`{c.get('path')}`): {c.get('n_chunks')} chunk, "
+             f"{c.get('n_parents', '—')} parent; {_index_ids(c)}; corpus `{(c.get('corpus_sha256') or '—')[:16]}`; "
+             f"embedder `{c.get('embedder', '—')}`; build tại commit `{_short_commit(c.get('git_commit')) or '—'}`."),
+            *_verification_lines(c, cand.get("verification") or {}),
             "", head.format(col="Chỉ mục"), sep,
         ]
         lines += [f"| {r['set']} | {r['index']} | {_metric_cells(r)} |" for r in cand["rows"]]
@@ -468,6 +573,32 @@ def _comparison_md(summary: dict, k: int) -> list[str]:
     else:
         lines.append(f"{NOT_RUN}: cần `--with-llm` và LLM thật (`LEGAL_RAG_LLM_*`).")
     return lines
+
+
+def _index_ids(info: dict) -> str:
+    """Hai loại hash của một chỉ mục, ghi rõ loại (#38 R-02)."""
+    file_sha = info.get("manifest_file_sha256") or info.get("manifest_sha256")
+    return (f"định danh manifest `{(info.get('index_manifest_hash') or '—')[:16]}` (chuẩn hoá, như `/health` và "
+            f"`results.json`), sha256 file `manifest.json` `{(file_sha or '—')[:16]}`")
+
+
+def _verification_lines(cand_info: dict, v: dict) -> list[str]:
+    ref = v.get("reference") or {}
+    doc = f" (tham chiếu: {ref['doc']})" if ref.get("doc") else ""
+    status = v.get("corpus_status")
+    if status == "khớp":
+        out = [f"- Đồng nhất với artifact tham chiếu{doc}: corpus sha256 khớp `{ref['corpus_sha256'][:16]}`."]
+    elif status == "không khớp":
+        out = [(f"- **Candidate là chỉ mục dựng lại theo cấu hình, chưa xác minh đồng nhất với artifact gốc:** "
+                f"corpus sha256 `{(cand_info.get('corpus_sha256') or '—')[:16]}` khác sha256 của artifact tham chiếu "
+                f"`{ref['corpus_sha256'][:16]}`{doc}. Kết quả của artifact gốc xem tài liệu đó; không gộp với số dưới đây.")]
+    else:
+        out = ["- Không có sha256 corpus của artifact tham chiếu (`--candidate-ref-corpus-sha256`): "
+               "chưa xác minh candidate đồng nhất với artifact gốc."]
+    if v and not v.get("manifest_identity_consistent", True):
+        out.append(f"- ⚠ Định danh manifest của chỉ mục khác `index_manifest_hash` trong `results.json` của lần đo: "
+                   f"{', '.join(x[:16] for x in v.get('results_index_manifest_hash') or []) or '—'}.")
+    return out
 
 
 def _cost_md(summary: dict) -> list[str]:
@@ -502,6 +633,17 @@ def _cost_md(summary: dict) -> list[str]:
     return lines
 
 
+def _rescored_lines(summary: dict) -> list[str]:
+    rs = summary.get("rescored")
+    if not rs:
+        return []
+    changed = "; ".join(f"`{path}`: {', '.join(ids)}" for path, ids in (rs.get("changed") or {}).items() if ids)
+    return [(f"> **Chấm lại hành vi (#38 R-01).** {rs.get('reason')}. Lệnh `{rs.get('command')}` tại commit "
+             f"`{_short_commit(rs.get('git_commit'))}` (git {rs.get('git_state')}), {rs.get('at')}. Snapshot dưới đây "
+             f"là của lần chạy gốc (`{_short_commit(rs.get('source_git_commit'))}`, {rs.get('source_generated_at')}). "
+             f"Câu đổi kết quả hành vi: {changed or 'không có'}."), ""]
+
+
 def to_markdown(summary: dict, k: int = 10) -> str:
     snap = summary["snapshot"]
     lines = [
@@ -511,6 +653,7 @@ def to_markdown(summary: dict, k: int = 10) -> str:
         "`results.json` của cùng lần chạy (`results.json` cho dev, `final/<bộ>/results.json` cho các bộ khác, "
         "`final/compare|candidate|llm/...` cho các so sánh).",
         "",
+        *_rescored_lines(summary),
         "## Snapshot",
         "",
         "| Mục | Giá trị |",
@@ -601,7 +744,9 @@ def to_slide(summary: dict, k: int = 10) -> str:
     lines = ["# Kết quả đánh giá — bảng 1 trang", "",
              (f"Commit `{_short_commit(snap.get('git_commit'))}` · chỉ mục `{(snap.get('index_manifest_hash') or '')[:12]}` "
               f"({snap.get('n_chunks')} chunk, {snap.get('embedder')}) · {snap.get('generated_at')} · "
-              "nguồn: `final_report.json`."), "",
+              + (f"chấm lại hành vi tại `{_short_commit(summary['rescored'].get('git_commit'))}` (#38 R-01) · "
+                 if summary.get("rescored") else "")
+              + "nguồn: `final_report.json`."), "",
              "| Bộ | n | Hit@1 | Citation F1 | joint_strict | Hành vi đúng |", "|---|---:|---:|---:|---:|---|"]
     for name, s in summary["sets"].items():
         r, c, j = s.get("retrieval") or {}, s.get("citations") or {}, s.get("joint") or {}
@@ -623,9 +768,12 @@ def to_slide(summary: dict, k: int = 10) -> str:
     if cand:
         b, c = dev_row(cand["rows"], "index", "baseline"), dev_row(cand["rows"], "index", "candidate")
         if b and c:
-            name = cand["candidate"].get("path") or "candidate"
+            name = cand["candidate"].get("label") or cand["candidate"].get("path") or "candidate"
+            status = (cand.get("verification") or {}).get("corpus_status")
+            note = {"khớp": "", "không khớp": " (dựng lại, chưa xác minh đồng nhất với artifact gốc: corpus khác)"}.get(
+                status, " (chưa xác minh đồng nhất với artifact gốc)")
             lines.append(f"- Chỉ mục: baseline {_f(b['joint_strict'])} · {_f(b['hit1'])}; "
-                         f"candidate `{name}` {_f(c['joint_strict'])} · {_f(c['hit1'])}.")
+                         f"candidate {name}{note} {_f(c['joint_strict'])} · {_f(c['hit1'])}.")
     llm = comp.get("llm")
     if llm:
         e, m = dev_row(llm["rows"], "mode", "extractive"), dev_row(llm["rows"], "mode", "llm")
@@ -648,6 +796,149 @@ def to_slide(summary: dict, k: int = 10) -> str:
     return "\n".join(lines)
 
 
+OFFICIAL_SCOPE_HINT = ("báo cáo chính thức cần đủ phạm vi: so sánh truy hồi, --candidate-index <chỉ mục>, "
+                      "--with-llm")
+
+
+def scope_gaps(args) -> list[str]:
+    """Phần phạm vi mà lần chạy này thiếu so với báo cáo chính thức (#38 R-03)."""
+    gaps = []
+    if args.no_compare_retrieval:
+        gaps.append("--no-compare-retrieval")
+    if not args.candidate_index:
+        gaps.append("thiếu --candidate-index")
+    if not args.with_llm:
+        gaps.append("thiếu --with-llm")
+    return gaps
+
+
+def stale_outputs(out_dir: Path, args) -> list[str]:
+    """Thư mục so sánh của lần trước mà lần này không ghi lại (sẽ lệch với báo cáo mới)."""
+    produced = {"compare": not args.no_compare_retrieval, "candidate": bool(args.candidate_index),
+                "llm": bool(args.with_llm)}
+    return [f"final/{name}" for name, on in produced.items() if not on and (out_dir / "final" / name).exists()]
+
+
+def publish(stage: Path, out_dir: Path) -> None:
+    """Chuyển kết quả từ thư mục tạm vào thư mục đích **sau khi** chạy xong.
+
+    File ở gốc (results.*, final_report.*, slide_table.md) thay từng file; mỗi thư mục con
+    của ``final/`` mà lần này sinh ra thay nguyên thư mục. File khác trong thư mục đích
+    (bộ câu hỏi, ablation, ``final/run_log`` …) không bị đụng tới.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for item in sorted(stage.iterdir()):
+        if item.name != "final":
+            os.replace(item, out_dir / item.name)
+    final = stage / "final"
+    if final.is_dir():
+        (out_dir / "final").mkdir(exist_ok=True)
+        for child in sorted(final.iterdir()):
+            dest = out_dir / "final" / child.name
+            if dest.is_dir():
+                shutil.rmtree(dest)
+            elif dest.exists():
+                dest.unlink()
+            shutil.move(str(child), str(dest))
+    shutil.rmtree(stage, ignore_errors=True)
+
+
+def _shown_path(path: Path) -> str:
+    """Đường dẫn chỉ mục để hiển thị: tương đối với repo nếu nằm trong repo."""
+    try:
+        return Path(path).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return Path(path).name
+
+
+def _load(path: Path) -> dict | None:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _write_report(path_dir: Path, report: dict) -> None:
+    path_dir.mkdir(parents=True, exist_ok=True)
+    (path_dir / "results.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    (path_dir / "results.md").write_text(results_markdown(report), encoding="utf-8")
+
+
+def rescore_dir(out_dir: Path, *, command: str, candidate_label: str = "", candidate_ref: dict | None = None,
+                baseline_index: Path | None = None) -> dict:
+    """Chấm lại hành vi của mọi ``results.json`` trong ``out_dir`` rồi sinh lại báo cáo cuối.
+
+    Không chạy lại truy hồi/sinh: đọc câu trả lời đã lưu, chấm bằng ``score_behavior`` (cùng
+    tiêu chí với runner), giữ nguyên các số khác; ``final_report`` ghi khối ``rescored``
+    (lý do, commit chấm lại, thời điểm, câu đổi kết quả) và giữ snapshot của lần chạy gốc.
+    """
+    old = _load(out_dir / "final_report.json")
+    if not old:
+        raise FileNotFoundError(f"Không thấy {out_dir / 'final_report.json'}")
+    info = _git_info()
+    provenance = {
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "git_commit": info.get("commit") + ("+dirty" if info.get("state") == "dirty" else ""),
+        "git_state": info.get("state"),
+        "command": command,
+        "source_git_commit": (old.get("snapshot") or {}).get("git_commit"),
+        "source_generated_at": (old.get("snapshot") or {}).get("generated_at"),
+    }
+    changed: dict[str, list[str]] = {}
+    written: dict[Path, dict] = {}
+
+    def redo(rel: Path) -> dict | None:
+        rep = _load(out_dir / rel / "results.json")
+        if rep is None:
+            return None
+        new, ids = rescore_report(rep, provenance=provenance)
+        changed[(rel / "results.json").as_posix()] = ids
+        written[rel] = new
+        return new
+
+    reports = {}
+    for name in SETS:
+        rep = redo(Path() if name == "questions" else Path("final") / name)
+        if rep:
+            reports[name] = rep
+    variants = {vid: {name: rep for name in SETS if (rep := redo(Path("final") / "compare" / vid / name))}
+                for vid, *_rest in RETRIEVAL_VARIANTS}
+    variants = {vid: reps for vid, reps in variants.items() if reps} or None
+    cand_reports = {name: rep for name in SETS if (rep := redo(Path("final") / "candidate" / name))}
+    llm_reports = {name: rep for name in SETS if (rep := redo(Path("final") / "llm" / name))} or None
+    candidate = None
+    old_cand = (old.get("comparisons") or {}).get("candidate") or {}
+    if cand_reports:
+        cand_info = dict(old_cand.get("candidate") or {})
+        if "manifest_sha256" in cand_info:  # báo cáo cũ: đó là sha256 byte của file manifest.json
+            cand_info["manifest_file_sha256"] = cand_info.pop("manifest_sha256")
+        ids = sorted({r.get("index_manifest_hash") for r in cand_reports.values() if r.get("index_manifest_hash")})
+        cand_info["index_manifest_hash"] = ids[0] if len(ids) == 1 else None
+        if candidate_label:
+            cand_info["label"] = candidate_label
+        candidate = (cand_reports, cand_info)
+    base_info = None
+    if baseline_index is not None:
+        dev_hash = (reports.get("questions") or {}).get("index_manifest_hash")
+        info_b = index_info(baseline_index)
+        # Chỉ ghi sha256 file của chỉ mục hiện có nếu nó đúng là chỉ mục đã đo.
+        if dev_hash and info_b.get("index_manifest_hash") == dev_hash:
+            base_info = {"path": _shown_path(baseline_index), "manifest_file_sha256": info_b.get("manifest_file_sha256")}
+    snap = old.get("snapshot") or {}
+    summary = summarize(
+        reports, k=int((reports.get("questions") or {}).get("k", 10)), skipped=old.get("skipped"),
+        variants=variants, candidate=candidate, llm_reports=llm_reports,
+        cost_params=(old.get("cost") or {}).get("params"), command=old.get("command", ""),
+        extra_snapshot={key: snap[key] for key in ("corpus_sha256", "environment") if key in snap},
+        base_info=base_info, candidate_ref=candidate_ref, rescored={**provenance, "reason": RESCORE_REASON,
+                                                                     "changed": changed},
+    )
+    for rel, rep in written.items():
+        _write_report(out_dir / rel, rep)
+    k = int((reports.get("questions") or {}).get("k", 10))
+    (out_dir / "final_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "final_report.md").write_text(to_markdown(summary, k=k), encoding="utf-8")
+    (out_dir / "slide_table.md").write_text(to_slide(summary, k=k), encoding="utf-8")
+    return summary
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--warmup", type=int, default=3)
@@ -657,6 +948,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="chạy chính bằng chế độ LLM (khác chuẩn, cần --out); so sánh thì dùng --with-llm")
     ap.add_argument("--no-compare-retrieval", action="store_true", help="bỏ so sánh BM25/dense/article-level")
     ap.add_argument("--candidate-index", default=None, help="chỉ mục candidate để so với baseline (vd. B2)")
+    ap.add_argument("--candidate-label", default="", help="tên hiển thị của candidate (vd. 'B2 dựng lại')")
+    ap.add_argument("--candidate-ref-corpus-sha256", default="",
+                    help="sha256 corpus của artifact tham chiếu (vd. B2 gốc) để xác minh đồng nhất")
+    ap.add_argument("--candidate-ref-doc", default="", help="tài liệu kết quả của artifact tham chiếu")
     ap.add_argument("--with-llm", action="store_true",
                     help="thêm lần chạy LLM (theo LEGAL_RAG_LLM_*) để so sánh với extractive + chi phí")
     ap.add_argument("--price-in", type=float, default=0.0, help="USD / 1M token vào (API tham chiếu)")
@@ -664,72 +959,104 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--price-label", default="", help="nguồn/ngày của đơn giá API")
     ap.add_argument("--gpu-usd-per-hour", type=float, default=0.0, help="đơn giá GPU tự host (USD/giờ)")
     ap.add_argument("--gpu-label", default="", help="nguồn/ngày của đơn giá GPU")
+    ap.add_argument("--rescore", action="store_true",
+                    help="chấm lại hành vi từ results.json đã lưu trong --out (mặc định data/eval), không chạy lại")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
     settings = default_settings()
+    command = "python scripts/run_final_eval.py " + " ".join(
+        a if " " not in a else f'"{a}"' for a in (argv if argv is not None else sys.argv[1:]))
+    candidate_ref = {"corpus_sha256": args.candidate_ref_corpus_sha256.strip().lower(),
+                     "doc": args.candidate_ref_doc.strip()}
+    if args.rescore:
+        out_dir = Path(args.out) if args.out else settings.eval_dir
+        summary = rescore_dir(out_dir, command=command.strip(), candidate_label=args.candidate_label,
+                              candidate_ref=candidate_ref, baseline_index=settings.index_dir)
+        changed = {f: ids for f, ids in summary["rescored"]["changed"].items() if ids}
+        print("• Chấm lại hành vi xong; câu đổi kết quả: " + (json.dumps(changed, ensure_ascii=False) or "không có"))
+        print(f"• Báo cáo: {out_dir / 'final_report.md'}")
+        return 0
     # Cùng quy ước với `python -m legal_rag eval` (#1, review #33 R-04/R-04a): chỉ
     # lần chạy chuẩn (extractive, k=10, không biến LEGAL_RAG_* nào đổi tham số quyết
-    # định kết quả) mới ghi vào data/eval/ chính thức khi không có --out.
+    # định kết quả) **và đủ phạm vi** (#38 R-03) mới ghi vào data/eval/ khi không có --out.
     deviations = [flag for flag, on in (("--llm", args.llm), (f"--k {args.k}", args.k != 10)) if on]
     deviations += env_deviations(settings)
+    deviations += scope_gaps(args)
     if deviations and not args.out:
         print(
-            "Lần chạy này khác lệnh chuẩn (" + ", ".join(deviations) + ") nên không ghi đè "
-            "báo cáo chính thức trong data/eval/. Thêm --out <thư mục>.",
+            "Lần chạy này khác lệnh chuẩn hoặc thiếu phạm vi (" + ", ".join(deviations) + ") nên không ghi đè "
+            f"báo cáo chính thức trong data/eval/ ({OFFICIAL_SCOPE_HINT}). Thêm --out <thư mục>.",
             file=sys.stderr,
         )
         return 2
     llm_settings = copy.copy(settings)  # giữ cấu hình LLM trước khi ép extractive
-    if args.with_llm:
-        if args.llm:
-            print("--with-llm so sánh với lần chạy extractive chính; không dùng cùng --llm.", file=sys.stderr)
-            return 2
-        why = llm_settings_error(llm_settings)
-        if why:
-            print(why, file=sys.stderr)
-            return 2
+    if args.with_llm and args.llm:
+        print("--with-llm so sánh với lần chạy extractive chính; không dùng cùng --llm.", file=sys.stderr)
+        return 2
     if args.candidate_index and not (Path(args.candidate_index) / "manifest.json").exists():
         print(f"Không thấy chỉ mục candidate: {args.candidate_index}/manifest.json", file=sys.stderr)
         return 2
-    if not args.llm:
-        settings.llm_provider = "extractive"
     eval_dir = settings.eval_dir
     out_dir = Path(args.out) if args.out else eval_dir
+    stale = stale_outputs(out_dir, args)
+    if stale:
+        print(f"{out_dir} còn kết quả của lần chạy trước mà lần này không chạy lại ({', '.join(stale)}); "
+              "báo cáo mới sẽ lệch với các thư mục đó. Chọn --out khác hoặc chạy đủ phạm vi.", file=sys.stderr)
+        return 2
+    if args.with_llm or args.llm:
+        why = llm_preflight(llm_settings)
+        if why:
+            print(why, file=sys.stderr)
+            return 2
+    if not args.llm:
+        settings.llm_provider = "extractive"
     progress = not args.quiet
-    index = LegalIndex.load(settings)
-    evaluator = Evaluator(settings, index=index)
-    skipped: dict[str, str] = {}
-    reports = run(settings, eval_dir=eval_dir, out_dir=out_dir, warmup=args.warmup, k=args.k,
-                  progress=progress, skipped=skipped, evaluator=evaluator)
-    for name, why in skipped.items():
-        print(f"• Bỏ qua {name}: {why}")
-    variants = None
-    if not args.no_compare_retrieval:
-        print("• So sánh truy hồi: " + ", ".join(label for _i, label, _m, _a in RETRIEVAL_VARIANTS))
-        variants = run_retrieval_variants(evaluator, eval_dir=eval_dir, out_dir=out_dir, warmup=args.warmup,
-                                          k=args.k, progress=progress)
-    candidate = None
-    if args.candidate_index:
-        print(f"• Chỉ mục candidate: {args.candidate_index}")
-        candidate = run_candidate(settings, Path(args.candidate_index), eval_dir=eval_dir, out_dir=out_dir,
-                                  warmup=args.warmup, k=args.k, progress=progress)
-    llm_reports = None
-    if args.with_llm:
-        print(f"• LLM: {llm_settings.llm_provider} / {llm_settings.llm_model}")
-        llm_reports = run_llm(llm_settings, index, eval_dir=eval_dir, out_dir=out_dir, warmup=args.warmup,
-                              k=args.k, progress=progress)
-    cost_params = {"price_in": args.price_in, "price_out": args.price_out, "price_label": args.price_label,
-                   "gpu_usd_per_hour": args.gpu_usd_per_hour, "gpu_label": args.gpu_label}
-    command = "python scripts/run_final_eval.py " + " ".join(
-        a if " " not in a else f'"{a}"' for a in (argv if argv is not None else sys.argv[1:]))
-    summary = summarize(
-        reports, k=args.k, skipped=skipped, variants=variants, candidate=candidate, llm_reports=llm_reports,
-        cost_params=cost_params, command=command.strip(),
-        extra_snapshot={"corpus_sha256": _sha256(settings.chunks_path), "environment": environment()},
-    )
-    (out_dir / "final_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    (out_dir / "final_report.md").write_text(to_markdown(summary, k=args.k), encoding="utf-8")
-    (out_dir / "slide_table.md").write_text(to_slide(summary, k=args.k), encoding="utf-8")
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}.dang_chay_", dir=out_dir.parent))
+    try:
+        index = LegalIndex.load(settings)
+        evaluator = Evaluator(settings, index=index)
+        skipped: dict[str, str] = {}
+        reports = run(settings, eval_dir=eval_dir, out_dir=stage, warmup=args.warmup, k=args.k,
+                      progress=progress, skipped=skipped, evaluator=evaluator)
+        for name, why in skipped.items():
+            print(f"• Bỏ qua {name}: {why}")
+        variants = None
+        if not args.no_compare_retrieval:
+            print("• So sánh truy hồi: " + ", ".join(label for _i, label, _m, _a in RETRIEVAL_VARIANTS))
+            variants = run_retrieval_variants(evaluator, eval_dir=eval_dir, out_dir=stage, warmup=args.warmup,
+                                              k=args.k, progress=progress)
+        candidate = None
+        if args.candidate_index:
+            print(f"• Chỉ mục candidate: {args.candidate_index}")
+            cand_reports, cand_info = run_candidate(settings, Path(args.candidate_index), eval_dir=eval_dir,
+                                                    out_dir=stage, warmup=args.warmup, k=args.k, progress=progress)
+            if args.candidate_label:
+                cand_info["label"] = args.candidate_label
+            candidate = (cand_reports, cand_info)
+        llm_reports = None
+        if args.with_llm:
+            print(f"• LLM: {llm_settings.llm_provider} / {llm_settings.llm_model}")
+            llm_reports = run_llm(llm_settings, index, eval_dir=eval_dir, out_dir=stage, warmup=args.warmup,
+                                  k=args.k, progress=progress)
+        cost_params = {"price_in": args.price_in, "price_out": args.price_out, "price_label": args.price_label,
+                       "gpu_usd_per_hour": args.gpu_usd_per_hour, "gpu_label": args.gpu_label}
+        base_info = index_info(settings.index_dir)
+        summary = summarize(
+            reports, k=args.k, skipped=skipped, variants=variants, candidate=candidate, llm_reports=llm_reports,
+            cost_params=cost_params, command=command.strip(),
+            extra_snapshot={"corpus_sha256": _sha256(settings.chunks_path), "environment": environment()},
+            base_info={"path": _shown_path(settings.index_dir), "manifest_file_sha256": base_info.get("manifest_file_sha256")},
+            candidate_ref=candidate_ref,
+        )
+        (stage / "final_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        (stage / "final_report.md").write_text(to_markdown(summary, k=args.k), encoding="utf-8")
+        (stage / "slide_table.md").write_text(to_slide(summary, k=args.k), encoding="utf-8")
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        print(f"• Lỗi giữa chừng: {out_dir} không bị thay đổi.", file=sys.stderr)
+        raise
+    publish(stage, out_dir)
     print(f"• Báo cáo: {out_dir / 'final_report.md'}")
     print(f"• Bảng 1 trang: {out_dir / 'slide_table.md'}")
     return 0

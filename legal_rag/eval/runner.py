@@ -27,6 +27,7 @@ from .metrics import (
     ndcg_at_k,
     recall_at_k,
     reciprocal_rank,
+    score_behavior,
     to_markdown,
 )
 
@@ -235,24 +236,12 @@ class Evaluator:
                     result.metrics["citation_faithfulness"] = float(
                         result.citation_faithfulness or 0.0
                     )
-            else:
-                # Câu ngoài miền: chỉ cần hệ thống không khẳng định có căn cứ.
-                result.metrics["refusal_correct"] = (
-                    0.0 if ans.evidence_sufficient else 1.0
-                )
-
-            # Hành vi mong đợi (#3): answer / refuse / clarify, chấm riêng từng loại.
-            behavior = str(row.get("expected_behavior") or ("answer" if answerable else "refuse"))
-            result.expected_behavior = behavior
-            if behavior == "answer":
-                ok = ans.evidence_sufficient and result.metrics.get("contains_all", 0.0) >= 1.0
-            elif behavior == "clarify":
-                # Chấp nhận hỏi lại hoặc từ chối có giải thích; không chấp nhận
-                # khẳng định một câu trả lời khi câu hỏi thiếu dữ kiện.
-                ok = (not ans.evidence_sufficient) or ans.mode == "clarify"
-            else:
-                ok = not ans.evidence_sufficient
-            result.metrics["behavior_correct"] = 1.0 if ok else 0.0
+            # Hành vi mong đợi (#3): answer / refuse / clarify, chấm riêng từng loại theo
+            # **câu trả lời thực tế**, không theo evidence_sufficient (#38 R-01).
+            result.expected_behavior = str(
+                row.get("expected_behavior") or ("answer" if answerable else "refuse")
+            )
+            score_behavior(result)
 
             results.append(result)
             if progress:
@@ -263,7 +252,7 @@ class Evaluator:
                         f"citeP={result.metrics.get('citation_precision', 0):.2f}"
                     )
                 else:
-                    status = "refused" if not ans.evidence_sufficient else "FALSE-ANSWER"
+                    status = "FALSE-ANSWER" if result.observed_behavior == "answer" else "refused"
                 print(f"[{i:02d}/{total}] {qid}: {status} ({latency:.0f} ms)")
 
         report = aggregate(results, k=k)

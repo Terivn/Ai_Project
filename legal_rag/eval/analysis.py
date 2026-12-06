@@ -7,6 +7,8 @@ nhận **một** nhãn: nhãn của lỗi xảy ra sớm nhất trong pipeline.
 
 from __future__ import annotations
 
+from .metrics import ANSWER, observed_behavior
+
 MISS_RETRIEVAL = "miss retrieval"
 WRONG_ARTICLE = "sai Điều"
 MISSING_CLAUSE = "thiếu Khoản/ý"
@@ -35,11 +37,16 @@ def classify(row: dict, k: int = 10) -> str | None:
     """Nhãn lỗi của một câu trong ``per_question`` (None = đúng)."""
     m = row.get("metrics") or {}
     behavior = row.get("expected_behavior") or ("answer" if row.get("answerable", True) else "refuse")
-    answered = bool(row.get("evidence_sufficient"))
+    # Hành vi thực tế từ câu trả lời đã trả, cùng tiêu chí với runner/aggregate (#38 R-01);
+    # artifact cũ chưa có trường này thì tính lại từ answer + answer_mode.
+    observed = row.get("observed_behavior") or observed_behavior(
+        row.get("answer") or "", row.get("answer_mode") or ""
+    )
+    answered = observed == ANSWER
     if behavior == "refuse":
         return WRONG_ANSWER_UNANSWERABLE if answered else None
     if behavior == "clarify":
-        return WRONG_CLARIFY if answered and row.get("answer_mode") != "clarify" else None
+        return WRONG_CLARIFY if answered else None
     if m.get(f"recall@{k}", 0.0) <= 0.0:
         return MISS_RETRIEVAL
     if not answered:

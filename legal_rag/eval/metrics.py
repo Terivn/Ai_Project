@@ -19,6 +19,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Iterable
 
+from ..generate.postprocess import is_refusal
 from ..text.tokenizer import fold_diacritics
 
 ArticleKey = tuple[str, str]
@@ -220,6 +221,9 @@ class QuestionResult:
     claim_support: float | None = None
     claim_guard: str = ""
     expected_behavior: str = ""
+    # Hành vi thực tế đọc từ câu trả lời đã trả (answer/refuse/clarify), không suy từ
+    # ``evidence_sufficient`` (review #38 R-01).
+    observed_behavior: str = ""
     metrics: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -250,9 +254,64 @@ class QuestionResult:
             "claim_support": self.claim_support,
             "claim_guard": self.claim_guard,
             "expected_behavior": self.expected_behavior,
+            "observed_behavior": self.observed_behavior,
             "metrics": {k: round(float(v), 4) for k, v in self.metrics.items()},
             "warnings": self.warnings,
         }
+
+    @classmethod
+    def from_dict(cls, row: dict) -> QuestionResult:
+        """Ngược của ``to_dict`` (dùng để chấm lại câu trả lời đã lưu, không chạy lại)."""
+        names = {f for f in cls.__dataclass_fields__}
+        data = {key: value for key, value in row.items() if key in names}
+        data["llm_ms"] = float(row.get("llm_total_ms") or 0.0)
+        data["metrics"] = dict(row.get("metrics") or {})
+        data["warnings"] = list(row.get("warnings") or [])
+        return cls(**data)
+
+
+ANSWER, REFUSE, CLARIFY = "answer", "refuse", "clarify"
+
+
+def observed_behavior(answer: str, answer_mode: str = "") -> str:
+    """Hành vi **thực tế** của hệ thống, đọc từ câu trả lời đã trả cho người dùng.
+
+    Không suy từ ``evidence_sufficient``: ở chế độ LLM, câu có độ tin cậy dưới ngưỡng vẫn
+    có thể là một câu trả lời khẳng định (review #38 R-01, câu ``a07``). Hệ thống chưa có
+    chế độ hỏi lại, nên ``clarify`` chỉ khi ``answer_mode == "clarify"``; câu trả lời rỗng
+    hoặc là thông báo từ chối (``is_refusal``) là ``refuse``; còn lại là ``answer``.
+    """
+    if answer_mode == CLARIFY:
+        return CLARIFY
+    if not (answer or "").strip() or is_refusal(answer):
+        return REFUSE
+    return ANSWER
+
+
+def score_behavior(r: QuestionResult) -> QuestionResult:
+    """Chấm hành vi của một câu theo câu trả lời thực tế (một nguồn cho runner và chấm lại).
+
+    - ``answer``: hệ thống trả lời (không từ chối/hỏi lại) **và** chứa đủ thông tin vàng;
+    - ``refuse``: không khẳng định câu trả lời (từ chối hoặc hỏi lại);
+    - ``clarify``: hỏi lại hoặc từ chối; khẳng định một câu trả lời là sai.
+    Gán ``observed_behavior``, ``metrics.behavior_correct`` và, với câu không có đáp án,
+    ``metrics.refusal_correct``.
+    """
+    r.observed_behavior = observed_behavior(r.answer, r.answer_mode)
+    r.expected_behavior = r.expected_behavior or (ANSWER if r.answerable else REFUSE)
+    answered = r.observed_behavior == ANSWER
+    if r.expected_behavior == ANSWER:
+        ok = answered and r.metrics.get("contains_all", 0.0) >= 1.0
+    else:
+        ok = not answered
+    r.metrics["behavior_correct"] = 1.0 if ok else 0.0
+    if not r.answerable:
+        r.metrics["refusal_correct"] = 0.0 if answered else 1.0
+    return r
+
+
+def _answered(r: QuestionResult) -> bool:
+    return (r.observed_behavior or observed_behavior(r.answer, r.answer_mode)) == ANSWER
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -315,18 +374,47 @@ def _by_category(results: list[QuestionResult], k: int) -> dict:
             if ans:
                 entry[key] = round(sum(r.metrics.get(key, 0.0) for r in ans) / len(ans), 4)
         if una:
-            entry["refusal_accuracy"] = round(
-                sum(1 for r in una if not r.evidence_sufficient) / len(una), 4
-            )
+            entry["refusal_accuracy"] = round(sum(1 for r in una if not _answered(r)) / len(una), 4)
         out[cat] = entry
     return out
+
+
+def _answer_rates(results: list[QuestionResult]) -> dict:
+    """Tỷ lệ trả lời / từ chối sai trên câu có đáp án, theo hành vi thực tế (#38 R-01)."""
+    answerable = [r for r in results if r.answerable]
+    answered = sum(1 for r in answerable if _answered(r))
+    n = len(answerable)
+    return {
+        "answer_rate": round(answered / n, 4) if n else 0.0,
+        "false_refusal_rate": round((n - answered) / n, 4) if n else 0.0,
+        "answer_count": n,
+        "false_refusal_count": n - answered,
+    }
+
+
+def _refusal_block(results: list[QuestionResult]) -> dict:
+    """Độ chính xác từ chối: câu phải từ chối mà hệ thống **không khẳng định** câu trả lời.
+
+    Chỉ câu ``refuse``; câu clarify có khối ``behavior`` riêng (#37 R-04). Đếm thêm số câu
+    hệ thống vẫn trả lời dù ``evidence_sufficient = false`` (minh bạch cho #38 R-01).
+    """
+    must_refuse = [r for r in results if _expects_refusal(r)]
+    correct = sum(1 for r in must_refuse if not _answered(r))
+    return {
+        "answer_rate": _answer_rates(results)["answer_rate"],
+        "n_refuse": len(must_refuse),
+        "refusal_accuracy": round(correct / len(must_refuse), 4) if must_refuse else 0.0,
+        "correct_refusals": correct,
+        "answered_while_insufficient": sum(
+            1 for r in results if _answered(r) and not r.evidence_sufficient
+        ),
+    }
 
 
 def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
     """Tổng hợp kết quả thành báo cáo JSON có thể ghi ra đĩa."""
     answerable = [r for r in results if r.answerable]
     unanswerable = [r for r in results if not r.answerable]
-    must_refuse = [r for r in results if _expects_refusal(r)]
 
     def mean(key: str, rows: list[QuestionResult]) -> float:
         vals = [r.metrics.get(key, 0.0) for r in rows]
@@ -373,20 +461,7 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
         "answers": {
             "contains_rate": round(mean("contains_rate", answerable), 4),
             "all_rate": round(mean("contains_all", answerable), 4),
-            "answer_rate": round(
-                sum(1 for r in answerable if r.evidence_sufficient) / len(answerable), 4
-            )
-            if answerable
-            else 0.0,
-            "false_refusal_rate": round(
-                sum(1 for r in answerable if not r.evidence_sufficient) / len(answerable), 4
-            )
-            if answerable
-            else 0.0,
-            "answer_count": len(answerable),
-            "false_refusal_count": sum(
-                1 for r in answerable if not r.evidence_sufficient
-            ),
+            **_answer_rates(results),
         },
         # joint_proxy KHÔNG phải "đúng tuyệt đối" (xem docstring); joint_strict
         # đòi đủ mọi Điều vàng + trích dẫn đủ + chứa đủ thông tin (#2).
@@ -406,25 +481,7 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
             )
         },
         "by_category": _by_category(results, k),
-        "refusal": {
-            "answer_rate": round(
-                sum(1 for r in answerable if r.evidence_sufficient) / len(answerable), 4
-            )
-            if answerable
-            else 0.0,
-            # Chỉ câu phải từ chối; câu clarify có khối "behavior" riêng (#37 R-04).
-            "n_refuse": len(must_refuse),
-            "refusal_accuracy": round(
-                sum(1 for r in must_refuse if not r.evidence_sufficient)
-                / len(must_refuse),
-                4,
-            )
-            if must_refuse
-            else 0.0,
-            "correct_refusals": sum(
-                1 for r in must_refuse if not r.evidence_sufficient
-            ),
-        },
+        "refusal": _refusal_block(results),
         "latency_ms": {
             **lat_stats(latencies),
             # Tách truy hồi / sinh câu trả lời (gồm LLM nếu có) để không nhầm
@@ -627,6 +684,8 @@ def to_markdown(report: dict) -> str:
         f"| Tỷ lệ trả lời câu hỏi có đáp án | {ref['answer_rate']:.4f} |",
         f"| Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | {ref['refusal_accuracy']:.4f} |",
         f"| Số câu ngoài miền từ chối đúng | {ref['correct_refusals']} |",
+        (f"| Câu vẫn trả lời dù `evidence_sufficient = false` (tính là trả lời) | "
+         f"{ref.get('answered_while_insufficient', 0)} |"),
         f"| Độ trễ trung bình (ms) | {lat['mean']:.1f} |",
         f"| Độ trễ p50 / p95 (ms) | {lat['p50']:.1f} / {lat['p95']:.1f} |",
     ]
@@ -692,8 +751,8 @@ def to_markdown(report: dict) -> str:
         "",
         "## Chi tiết theo câu hỏi",
         "",
-        f"| ID | Loại | Đúng Điều@1 | Recall@{k} | MRR | Trích dẫn P | Đủ tin cậy |",
-        "|---|---|:---:|---:|---:|---:|:---:|",
+        f"| ID | Loại | Đúng Điều@1 | Recall@{k} | MRR | Trích dẫn P | Đủ tin cậy | Hành vi (mong đợi → thực tế) |",
+        "|---|---|:---:|---:|---:|---:|:---:|---|",
     ]
     for row in report["per_question"]:
         m = row["metrics"]
@@ -702,6 +761,7 @@ def to_markdown(report: dict) -> str:
             f"| {row['id']} | {row['category']} | {mark} | "
             f"{m.get(f'recall@{k}', 0):.2f} | {m.get(f'mrr@{k}', 0):.2f} | "
             f"{m.get('citation_precision', 0):.2f} | "
-            f"{'✓' if row['evidence_sufficient'] else '✗'} |"
+            f"{'✓' if row['evidence_sufficient'] else '✗'} | "
+            f"{row.get('expected_behavior') or '—'} → {row.get('observed_behavior') or '—'} |"
         )
     return "\n".join(lines) + "\n"
