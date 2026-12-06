@@ -270,21 +270,52 @@ Kết quả ghi vào `data/eval/results.json` (chi tiết từng câu) và
 ## Báo cáo cuối: một lệnh (#6, W1-C6)
 
 ```powershell
-python scripts/run_final_eval.py            # extractive, warmup 3
-python scripts/run_final_eval.py --llm --out data/eval/llm   # đo LLM khi có key + ngân sách
+python scripts/run_final_eval.py            # extractive + so sánh truy hồi, warmup 3
+# Đủ mọi so sánh của #6 (chỉ mục candidate + LLM thật), ghi ra thư mục riêng:
+python scripts/run_final_eval.py --out <thư mục> `
+    --candidate-index <chỉ mục candidate> `
+    --with-llm --gpu-usd-per-hour <USD/giờ> --gpu-label "<nguồn, ngày tra>"
+python scripts/run_final_eval.py --llm --out data/eval/llm   # chạy chính bằng LLM (khác chuẩn)
 ```
 
 Giống `python -m legal_rag eval`: chỉ lần chạy chuẩn (extractive, `k=10`) mới ghi
 vào `data/eval/` chính thức; `--llm` hoặc `--k` khác mà thiếu `--out` sẽ bị từ
-chối.
+chối. `--with-llm` không đổi lần chạy chính (vẫn extractive) nhưng dừng ngay,
+trước khi chạy gì, nếu chưa cấu hình LLM thật (`LEGAL_RAG_LLM_PROVIDER`...).
 
 Lệnh chạy cùng một chỉ mục và cấu hình trên `questions.jsonl` (ghi
-`data/eval/results.json|md`, nguồn số chính), `ood_hard`, `robustness`,
-`ambiguous`, `demo_questions` (ghi `data/eval/final/<bộ>/`), rồi sinh
-`data/eval/final_report.md|json`: snapshot (commit, sha256 manifest, embedder,
-chế độ), bảng truy hồi/trích dẫn/joint, CI 95%, answer/refuse/clarify tách riêng
-từng bộ, độ trễ tách truy hồi/sinh, số câu fallback, phân loại lỗi theo taxonomy
-của #6 (`legal_rag/eval/analysis.py`) với top 10 lỗi, và ví dụ định tính.
+`results.json|md`, nguồn số chính), `ood_hard`, `robustness`, `ambiguous`,
+`demo_questions` (ghi `final/<bộ>/`), rồi sinh `final_report.md|json`: snapshot
+(commit, trạng thái git, sha256 manifest chỉ mục, sha256 corpus `chunks.jsonl`,
+embedder, cấu hình hiệu lực, môi trường Python/torch/GPU), bảng truy hồi/trích
+dẫn/joint, CI 95%, answer/refuse/clarify tách riêng từng bộ, độ trễ tách truy
+hồi/sinh, số câu fallback, phân loại lỗi theo taxonomy của #6
+(`legal_rag/eval/analysis.py`) với top 10 lỗi, ví dụ định tính, các so sánh, chi
+phí ước tính và hạn chế; kèm `slide_table.md` là bảng 1 trang cho slide đọc từ
+cùng `final_report.json`.
+
+So sánh (#6) dùng cùng bộ câu hỏi, mỗi dòng đổi đúng một yếu tố so với cấu hình
+mặc định (hybrid + heuristic + article-level + expand_parent):
+
+- **BM25 / dense / hybrid và article-level tắt/bật** (mặc định chạy,
+  `--no-compare-retrieval` để bỏ) → `final/compare/<cấu hình>/<bộ>/`. Cùng chỉ
+  mục, cùng tiến trình; tính theo thước đo C2/C5 hiện tại, thay cho bảng ablation
+  lịch sử của A2 (tính trước C2, mục 4).
+- **Chỉ mục baseline vs candidate** (`--candidate-index`, ví dụ B2 dựng lại theo
+  README mục "Tạo candidate mới") → `final/candidate/<bộ>/`. Chỉ mục candidate
+  không commit; báo cáo ghi manifest, sha256 corpus và commit build đọc từ
+  manifest của nó.
+- **Extractive vs LLM** (`--with-llm`, LLM theo `LEGAL_RAG_LLM_*`, cùng chỉ mục và
+  cấu hình truy hồi) → `final/llm/<bộ>/`; báo cáo ghi số câu có truy hồi giống hệt
+  giữa hai chế độ.
+
+**Chi phí ước tính:** token đo từ `usage` trong phản hồi của nhà cung cấp (trường
+`llm_usage` từng câu, `generation.llm_tokens` mỗi bộ, kể cả câu bị claim guard
+loại) và thời gian LLM đo được, nhân với đơn giá nhập ở dòng lệnh
+(`--gpu-usd-per-hour` cho tự host, `--price-in/--price-out` USD mỗi 1M token cho
+API; `--gpu-label`/`--price-label` ghi nguồn và ngày tra). Lệnh không tự tra giá;
+thiếu đơn giá thì chỉ báo token và thời gian. Lần gọi không có `usage` được đếm
+riêng và khi đó không tính tiền API.
 Bộ nào có câu có đáp án mà thiếu `doc_id` (ví dụ `demo_questions.jsonl` cũ, trước
 khi có bộ demo có gold kiểm chứng của B4, #10) thì không chấm được truy hồi/trích
 dẫn: lệnh bỏ qua cả bộ và ghi lý do ở mục "Bộ bị bỏ qua" của báo cáo.

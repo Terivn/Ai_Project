@@ -215,6 +215,7 @@ class QuestionResult:
     llm_error: str = ""
     llm_error_type: str = ""
     llm_ms: float = 0.0
+    llm_usage: dict[str, int] | None = None
     citation_faithfulness: float | None = None
     claim_support: float | None = None
     claim_guard: str = ""
@@ -244,6 +245,7 @@ class QuestionResult:
             "llm_error": self.llm_error,
             "llm_error_type": self.llm_error_type,
             "llm_total_ms": round(float(self.llm_ms), 2),
+            "llm_usage": self.llm_usage,
             "citation_faithfulness": self.citation_faithfulness,
             "claim_support": self.claim_support,
             "claim_guard": self.claim_guard,
@@ -443,6 +445,8 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
             "llm_fallback_count": sum(1 for r in results if r.llm_fallback),
             "llm_error_type": dict(sorted(type_counts.items())),
             "llm_total_ms": lat_stats([r.llm_ms for r in results if r.llm_ms > 0]),
+            # #6: token đo được từ ``usage`` của nhà cung cấp (kể cả câu bị guard loại).
+            "llm_tokens": _token_block(results),
         },
         # #5: chỉ tính trên câu có đầu ra LLM (kể cả câu bị guard loại).
         "claims": _claims_block(results),
@@ -451,6 +455,25 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
         "per_question": [r.to_dict() for r in results],
     }
     return report
+
+
+def _token_block(results: list[QuestionResult]) -> dict:
+    """Tổng/trung bình token LLM trên các lần gọi có ``usage`` (#6, chi phí ước tính)."""
+    calls = [r.llm_usage for r in results if isinstance(r.llm_usage, dict)]
+    prompt = sum(int(u.get("prompt_tokens", 0)) for u in calls)
+    completion = sum(int(u.get("completion_tokens", 0)) for u in calls)
+    n = len(calls)
+    return {
+        "n_calls": n,
+        # Câu đã gọi LLM (có llm_ms) mà không có usage: chi phí của chúng không đo được.
+        "n_calls_without_usage": sum(
+            1 for r in results if r.llm_ms > 0 and not isinstance(r.llm_usage, dict)
+        ),
+        "prompt_total": prompt,
+        "completion_total": completion,
+        "prompt_mean": round(prompt / n, 1) if n else 0.0,
+        "completion_mean": round(completion / n, 1) if n else 0.0,
+    }
 
 
 def _effective_mode(results: list[QuestionResult]) -> str:

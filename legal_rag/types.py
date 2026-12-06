@@ -147,6 +147,9 @@ class Answer:
     # tổng thời gian đã dành cho LLM, kể cả thử lại.
     llm_error_type: str = ""
     llm_ms: float = 0.0
+    # #6: số token của lần gọi LLM (kể cả khi câu trả lời sau đó bị claim guard
+    # loại), ``None`` khi không gọi LLM hoặc nhà cung cấp không trả ``usage``.
+    llm_usage: dict[str, int] | None = None
     # #5: kiểm chứng claim của câu trả lời LLM. ``None`` = không áp dụng
     # (extractive/tra cứu Điều). claim_guard: passed | filtered | fallback | refusal.
     citation_faithfulness: float | None = None
@@ -168,6 +171,7 @@ class Answer:
             "llm_error": self.llm_error,
             "llm_error_type": self.llm_error_type,
             "llm_ms": round(float(self.llm_ms), 2),
+            "llm_usage": self.llm_usage,
             "citation_faithfulness": (
                 None if self.citation_faithfulness is None else round(float(self.citation_faithfulness), 4)
             ),
