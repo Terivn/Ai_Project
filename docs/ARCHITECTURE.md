@@ -326,6 +326,21 @@ từ chối thay vì đưa ra câu trả lời thiếu căn cứ.
   từ chối nếu ngữ cảnh không đủ.
 - Hậu xử lý ánh xạ marker `[n]` về citation thật; phát hiện câu từ chối.
 - Nếu LLM lỗi/timeout, tự fallback sang extractive và ghi cảnh báo.
+- Chính sách lỗi (#4): HTTP 400/401/403/404 **không thử lại**
+  (`LLMConfigError`); 408/429/5xx, timeout, lỗi mạng thử lại tối đa
+  `llm_max_retries` lần (mặc định 1) với backoff `llm_retry_backoff`
+  (0,5 s). Tổng thời gian kể cả thử lại không vượt `llm_total_budget`
+  (25 s): timeout của request cuối được cắt theo thời gian còn lại, và mỗi
+  request bị giới hạn theo đồng hồ thực (thread nền + đọc body theo khối), nên
+  phản hồi nhỏ giọt hay máy chủ treo cũng không kéo dài quá hạn (#35 R-01). Lỗi
+  mạng xảy ra khi đang đọc body (mất kết nối, đứt chunk, hết thời gian đọc) vẫn là
+  lỗi transport và được thử lại; chỉ body không parse được mới là
+  `Phản hồi LLM không hợp lệ` và không thử lại (#35 R-01a). Endpoint
+  cloud thiếu key thì báo lỗi ngay, không gửi request. Thông báo lỗi được lọc
+  để không chứa API key.
+- `Answer` ghi `llm_error_type` (config/timeout/rate_limit/server/connection/
+  budget) và `llm_ms`; báo cáo eval có `generation.llm_fallback_count`,
+  `llm_error_type`, `llm_total_ms`.
 - `temperature` mặc định 0,1 để giảm bịa.
 
 ### 5.3 Trả lời trực tiếp theo Điều
