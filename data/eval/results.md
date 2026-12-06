@@ -7,8 +7,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Thời điểm chạy (UTC) | `2026-12-06T03:21:55+00:00` |
-| Git commit | `7a33a40f7e8e96a2af953dab678655ba9e99654c` |
+| Thời điểm chạy (UTC) | `2026-12-06T08:18:15+00:00` |
+| Git commit | `40a42c15f33c7c9b9f430f923a6918ba57506864` |
 | Trạng thái git | `clean` |
 | Bộ câu hỏi | `data/eval/questions.jsonl` |
 | sha256 bộ câu hỏi | `f2dbc8c6cf6c37c8` |
@@ -38,24 +38,50 @@
 | Thước đo | Giá trị |
 |---|---:|
 | Citation precision | 0.9600 |
-| Citation recall | 0.9600 |
-| Citation F1 | 0.9600 |
+| Citation recall | 0.9200 |
+| Citation F1 | 0.9333 |
 | Tỷ lệ chứa thông tin vàng | 0.9600 |
 | Tỷ lệ chứa đủ thông tin vàng | 0.9600 |
 | Tỷ lệ trả lời câu hỏi có đáp án | 1.0000 |
 | Tỷ lệ từ chối sai trên câu có đáp án | 0.0000 |
+| joint_proxy (proxy, **không** phải đúng tuyệt đối) | 0.9600 |
+| joint_strict (đủ Điều vàng + trích dẫn đủ + đủ thông tin) | 0.8800 |
+
+## Khoảng tin cậy 95% (bootstrap 1.000 lần, câu có đáp án)
+
+| Thước đo | Giá trị | CI 95% |
+|---|---:|---|
+| recall@10 | 1.0000 | [1.0000, 1.0000] |
+| mrr@10 | 0.9733 | [0.9200, 1.0000] |
+| hit@1 | 0.9600 | [0.8800, 1.0000] |
+| citation_f1 | 0.9333 | [0.8400, 1.0000] |
+| joint_proxy | 0.9600 | [0.8800, 1.0000] |
+| joint_strict | 0.8800 | [0.7600, 1.0000] |
+
+## Theo nhóm câu hỏi
+
+| Nhóm | n | Hit@1 | Citation F1 | joint_strict | Từ chối đúng |
+|---|---:|---:|---:|---:|---:|
+| bhxh | 3 | 1.00 | 0.78 | 0.33 | — |
+| can-cuoc | 3 | 1.00 | 1.00 | 1.00 | — |
+| dat-dai | 3 | 1.00 | 1.00 | 1.00 | — |
+| doanh-nghiep | 3 | 0.67 | 0.67 | 0.67 | — |
+| hon-nhan | 3 | 1.00 | 1.00 | 1.00 | — |
+| lao-dong | 7 | 1.00 | 1.00 | 1.00 | — |
+| ngoai-mien | 5 | — | — | — | 1.00 |
+| nha-o | 3 | 1.00 | 1.00 | 1.00 | — |
 
 ## Từ chối và độ trễ
 
 | Thước đo | Giá trị |
 |---|---:|
 | Tỷ lệ trả lời câu hỏi có đáp án | 1.0000 |
-| Độ chính xác từ chối câu ngoài miền | 1.0000 |
+| Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 1.0000 |
 | Số câu ngoài miền từ chối đúng | 5 |
-| Độ trễ trung bình (ms) | 173.2 |
-| Độ trễ p50 / p95 (ms) | 163.6 / 231.6 |
-| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 167.8 / 159.9 / 221.5 |
-| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 5.4 / 4.4 / 10.4 |
+| Độ trễ trung bình (ms) | 96.8 |
+| Độ trễ p50 / p95 (ms) | 89.6 / 140.5 |
+| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 93.8 / 88.7 / 135.6 |
+| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 2.9 / 2.4 / 6.2 |
 
 ## Chế độ sinh câu trả lời
 
@@ -65,6 +91,13 @@
 | Số câu LLM thực sự trả lời | 0 |
 | Số câu LLM lỗi → fallback extractive | 0 |
 | Lỗi LLM theo loại | không có |
+
+## Theo hành vi mong đợi (báo cáo riêng, không gộp)
+
+| Hành vi mong đợi | n | Đúng | Tỷ lệ |
+|---|---:|---:|---:|
+| Trả lời đúng (có căn cứ + chứa đủ thông tin vàng) | 25 | 24 | 0.9600 |
+| Từ chối đúng | 5 | 5 | 1.0000 |
 
 ## Chi tiết theo câu hỏi
 

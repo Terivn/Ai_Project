@@ -37,12 +37,15 @@ Thiết kế dựa trên ba tài liệu tham khảo:
 
 README không ghi cứng số liệu. Số chính thức nằm trong
 [`data/eval/results.md`](data/eval/results.md) và `data/eval/results.json`, sinh
-bằng lệnh dưới đây trên máy có PyTorch + MiniLM. **Trạng thái:** đã sinh ngày
-06/12/2026 bằng lệnh chuẩn trên commit `7a33a40` (git clean, chỉ mục MiniLM,
-dense bật, extractive) trên máy Windows 11 chỉ CPU; commit, sha256 bộ câu hỏi,
-sha256 manifest chỉ mục và cấu hình ghi ngay trong báo cáo. Báo cáo được ghi ra
-ngoài bản clone bằng `--out` rồi chép vào `data/eval/` (chỉ đổi xuống dòng CRLF
-thành LF). Snapshot cũ sau #12 vẫn ở
+bằng lệnh dưới đây trên máy có PyTorch + MiniLM. Báo cáo cuối mọi bộ (dev, OOD
+khó, robustness, mơ hồ, demo) nằm trong
+[`data/eval/final_report.md`](data/eval/final_report.md), sinh bằng
+`python scripts/run_final_eval.py`. **Trạng thái:** cả hai sinh ngày 06/12/2026
+trong cùng một lần chạy `run_final_eval.py` trên commit `40a42c1` (git clean, chỉ
+mục MiniLM, dense bật, extractive) trên máy Windows 11 chỉ CPU; commit, sha256 bộ
+câu hỏi, sha256 manifest chỉ mục và cấu hình ghi ngay trong báo cáo. Báo cáo
+được ghi ra ngoài bản clone bằng `--out` rồi chép vào `data/eval/` (chỉ đổi xuống
+dòng CRLF thành LF). Snapshot cũ sau #12 vẫn ở
 [`docs/eval/w1-a1-results.md`](docs/eval/w1-a1-results.md) (commit `ad3b66b`).
 
 ```powershell

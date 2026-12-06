@@ -12,8 +12,8 @@
   },
   "citations": {
     "precision": 0.96,
-    "recall": 0.96,
-    "f1": 0.96
+    "recall": 0.92,
+    "f1": 0.9333
   },
   "answers": {
     "contains_rate": 0.96,
@@ -23,24 +23,124 @@
     "answer_count": 25,
     "false_refusal_count": 0
   },
+  "joint": {
+    "joint_proxy": 0.96,
+    "joint_strict": 0.88
+  },
+  "ci95": {
+    "recall@10": [
+      1.0,
+      1.0
+    ],
+    "mrr@10": [
+      0.92,
+      1.0
+    ],
+    "hit@1": [
+      0.88,
+      1.0
+    ],
+    "citation_f1": [
+      0.84,
+      1.0
+    ],
+    "joint_proxy": [
+      0.88,
+      1.0
+    ],
+    "joint_strict": [
+      0.76,
+      1.0
+    ]
+  },
+  "by_category": {
+    "bhxh": {
+      "n": 3,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 0.7778,
+      "contains_all": 1.0,
+      "joint_proxy": 1.0,
+      "joint_strict": 0.3333
+    },
+    "can-cuoc": {
+      "n": 3,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 1.0,
+      "contains_all": 1.0,
+      "joint_proxy": 1.0,
+      "joint_strict": 1.0
+    },
+    "dat-dai": {
+      "n": 3,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 1.0,
+      "contains_all": 1.0,
+      "joint_proxy": 1.0,
+      "joint_strict": 1.0
+    },
+    "doanh-nghiep": {
+      "n": 3,
+      "hit@1": 0.6667,
+      "recall@10": 1.0,
+      "citation_f1": 0.6667,
+      "contains_all": 0.6667,
+      "joint_proxy": 0.6667,
+      "joint_strict": 0.6667
+    },
+    "hon-nhan": {
+      "n": 3,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 1.0,
+      "contains_all": 1.0,
+      "joint_proxy": 1.0,
+      "joint_strict": 1.0
+    },
+    "lao-dong": {
+      "n": 7,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 1.0,
+      "contains_all": 1.0,
+      "joint_proxy": 1.0,
+      "joint_strict": 1.0
+    },
+    "ngoai-mien": {
+      "n": 5,
+      "refusal_accuracy": 1.0
+    },
+    "nha-o": {
+      "n": 3,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 1.0,
+      "contains_all": 1.0,
+      "joint_proxy": 1.0,
+      "joint_strict": 1.0
+    }
+  },
   "refusal": {
     "answer_rate": 1.0,
+    "n_refuse": 5,
     "refusal_accuracy": 1.0,
     "correct_refusals": 5
   },
   "latency_ms": {
-    "mean": 173.23,
-    "p50": 163.61,
-    "p95": 231.62,
+    "mean": 96.75,
+    "p50": 89.61,
+    "p95": 140.52,
     "retrieval": {
-      "mean": 167.84,
-      "p50": 159.87,
-      "p95": 221.52
+      "mean": 93.83,
+      "p50": 88.65,
+      "p95": 135.57
     },
     "generation": {
-      "mean": 5.39,
-      "p50": 4.39,
-      "p95": 10.37
+      "mean": 2.92,
+      "p50": 2.35,
+      "p95": 6.25
     }
   },
   "generation": {
@@ -50,7 +150,32 @@
     "mode_effective": "extractive",
     "llm_used": 0,
     "llm_fallback": 0,
-    "llm_errors": {}
+    "llm_errors": {},
+    "llm_fallback_count": 0,
+    "llm_error_type": {},
+    "llm_total_ms": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    }
+  },
+  "claims": {
+    "n_llm_outputs": 0,
+    "citation_faithfulness": null,
+    "claim_support": null,
+    "guard": {}
+  },
+  "behavior": {
+    "answer": {
+      "n": 25,
+      "correct": 24,
+      "accuracy": 0.96
+    },
+    "refuse": {
+      "n": 5,
+      "correct": 5,
+      "accuracy": 1.0
+    }
   },
   "per_question": [
     {
@@ -114,12 +239,18 @@
       "confidence": 0.8699,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 189.73,
-      "retrieval_ms": 185.28,
-      "generation_ms": 4.45,
+      "latency_ms": 77.88,
+      "retrieval_ms": 76.08,
+      "generation_ms": 1.8,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -130,7 +261,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -197,12 +333,18 @@
       "confidence": 0.8496,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 202.55,
-      "retrieval_ms": 198.57,
-      "generation_ms": 3.98,
+      "latency_ms": 95.36,
+      "retrieval_ms": 93.86,
+      "generation_ms": 1.5,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -213,7 +355,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -280,12 +427,18 @@
       "confidence": 0.801,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 194.49,
-      "retrieval_ms": 190.82,
-      "generation_ms": 3.66,
+      "latency_ms": 89.61,
+      "retrieval_ms": 88.65,
+      "generation_ms": 0.95,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -296,7 +449,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -363,12 +521,18 @@
       "confidence": 0.804,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 159.67,
-      "retrieval_ms": 156.19,
-      "generation_ms": 3.47,
+      "latency_ms": 69.71,
+      "retrieval_ms": 68.26,
+      "generation_ms": 1.46,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -379,7 +543,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -446,12 +615,18 @@
       "confidence": 0.821,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 149.13,
-      "retrieval_ms": 145.14,
-      "generation_ms": 3.98,
+      "latency_ms": 66.61,
+      "retrieval_ms": 65.15,
+      "generation_ms": 1.46,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -462,7 +637,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -529,12 +709,18 @@
       "confidence": 0.8988,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 163.61,
-      "retrieval_ms": 160.36,
-      "generation_ms": 3.25,
+      "latency_ms": 75.21,
+      "retrieval_ms": 73.69,
+      "generation_ms": 1.51,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -545,7 +731,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -612,12 +803,18 @@
       "confidence": 0.8338,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 150.86,
-      "retrieval_ms": 148.65,
-      "generation_ms": 2.21,
+      "latency_ms": 70.84,
+      "retrieval_ms": 69.87,
+      "generation_ms": 0.97,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -628,7 +825,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -695,12 +897,18 @@
       "confidence": 0.7543,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 161.24,
-      "retrieval_ms": 159.04,
-      "generation_ms": 2.19,
+      "latency_ms": 70.45,
+      "retrieval_ms": 69.55,
+      "generation_ms": 0.9,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -711,7 +919,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -778,12 +991,18 @@
       "confidence": 0.9209,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 127.63,
-      "retrieval_ms": 124.66,
-      "generation_ms": 2.97,
+      "latency_ms": 56.58,
+      "retrieval_ms": 55.25,
+      "generation_ms": 1.32,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -794,7 +1013,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -861,12 +1085,18 @@
       "confidence": 0.8942,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 153.15,
-      "retrieval_ms": 146.97,
-      "generation_ms": 6.18,
+      "latency_ms": 79.07,
+      "retrieval_ms": 75.6,
+      "generation_ms": 3.47,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -877,7 +1107,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -944,12 +1179,18 @@
       "confidence": 0.8556,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 175.15,
-      "retrieval_ms": 173.78,
-      "generation_ms": 1.37,
+      "latency_ms": 94.23,
+      "retrieval_ms": 93.33,
+      "generation_ms": 0.9,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -960,7 +1201,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1027,12 +1273,18 @@
       "confidence": 0.9204,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 156.05,
-      "retrieval_ms": 152.24,
-      "generation_ms": 3.81,
+      "latency_ms": 82.17,
+      "retrieval_ms": 80.27,
+      "generation_ms": 1.9,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1043,7 +1295,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1110,12 +1367,18 @@
       "confidence": 0.9451,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 153.33,
-      "retrieval_ms": 149.76,
-      "generation_ms": 3.57,
+      "latency_ms": 81.62,
+      "retrieval_ms": 79.79,
+      "generation_ms": 1.83,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1126,7 +1389,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1193,12 +1461,18 @@
       "confidence": 0.8859,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 219.75,
-      "retrieval_ms": 209.38,
-      "generation_ms": 10.37,
+      "latency_ms": 111.94,
+      "retrieval_ms": 107.77,
+      "generation_ms": 4.18,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1209,7 +1483,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1276,12 +1555,18 @@
       "confidence": 0.8709,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 251.57,
-      "retrieval_ms": 244.49,
-      "generation_ms": 7.08,
+      "latency_ms": 107.59,
+      "retrieval_ms": 104.36,
+      "generation_ms": 3.22,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1292,7 +1577,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1359,12 +1649,18 @@
       "confidence": 0.8573,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 175.6,
-      "retrieval_ms": 170.71,
-      "generation_ms": 4.89,
+      "latency_ms": 104.86,
+      "retrieval_ms": 102.51,
+      "generation_ms": 2.35,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1375,7 +1671,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1442,12 +1743,18 @@
       "confidence": 0.9457,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 198.54,
-      "retrieval_ms": 195.72,
-      "generation_ms": 2.82,
+      "latency_ms": 135.25,
+      "retrieval_ms": 133.23,
+      "generation_ms": 2.02,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1458,7 +1765,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1525,12 +1837,18 @@
       "confidence": 0.9023,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 192.98,
-      "retrieval_ms": 171.72,
-      "generation_ms": 21.26,
+      "latency_ms": 127.87,
+      "retrieval_ms": 114.86,
+      "generation_ms": 13.01,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1541,7 +1859,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1608,12 +1931,18 @@
       "confidence": 0.9482,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 164.26,
-      "retrieval_ms": 159.87,
-      "generation_ms": 4.39,
+      "latency_ms": 106.67,
+      "retrieval_ms": 103.56,
+      "generation_ms": 3.11,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1624,7 +1953,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1691,12 +2025,18 @@
       "confidence": 0.7537,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 231.62,
-      "retrieval_ms": 221.52,
-      "generation_ms": 10.1,
+      "latency_ms": 146.56,
+      "retrieval_ms": 140.31,
+      "generation_ms": 6.25,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1707,7 +2047,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1775,12 +2120,18 @@
       "confidence": 0.8593,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 137.32,
-      "retrieval_ms": 131.53,
-      "generation_ms": 5.79,
+      "latency_ms": 101.77,
+      "retrieval_ms": 98.71,
+      "generation_ms": 3.06,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1788,10 +2139,15 @@
         "ndcg@10": 1.0,
         "hit@1": 1.0,
         "citation_precision": 1.0,
-        "citation_recall": 1.0,
-        "citation_f1": 1.0,
+        "citation_recall": 0.5,
+        "citation_f1": 0.6667,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1859,12 +2215,18 @@
       "confidence": 0.8632,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 200.43,
-      "retrieval_ms": 197.4,
-      "generation_ms": 3.03,
+      "latency_ms": 128.48,
+      "retrieval_ms": 126.83,
+      "generation_ms": 1.65,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1872,10 +2234,15 @@
         "ndcg@10": 1.0,
         "hit@1": 1.0,
         "citation_precision": 1.0,
-        "citation_recall": 1.0,
-        "citation_f1": 1.0,
+        "citation_recall": 0.5,
+        "citation_f1": 0.6667,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -1942,12 +2309,18 @@
       "confidence": 0.8858,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 216.92,
-      "retrieval_ms": 208.62,
-      "generation_ms": 8.3,
+      "latency_ms": 140.52,
+      "retrieval_ms": 135.57,
+      "generation_ms": 4.95,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1958,7 +2331,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -2025,12 +2403,18 @@
       "confidence": 0.9153,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 196.36,
-      "retrieval_ms": 191.4,
-      "generation_ms": 4.96,
+      "latency_ms": 124.32,
+      "retrieval_ms": 120.69,
+      "generation_ms": 3.63,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -2041,7 +2425,12 @@
         "citation_recall": 1.0,
         "citation_f1": 1.0,
         "contains_all": 1.0,
-        "contains_rate": 1.0
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -2108,12 +2497,18 @@
       "confidence": 0.926,
       "evidence_sufficient": true,
       "answer_mode": "extractive",
-      "latency_ms": 184.99,
-      "retrieval_ms": 180.69,
-      "generation_ms": 4.29,
+      "latency_ms": 113.26,
+      "retrieval_ms": 110.52,
+      "generation_ms": 2.74,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -2124,7 +2519,12 @@
         "citation_recall": 0.0,
         "citation_f1": 0.0,
         "contains_all": 0.0,
-        "contains_rate": 0.0
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
       },
       "warnings": [
         "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
@@ -2184,14 +2584,21 @@
       "confidence": 0.3351,
       "evidence_sufficient": false,
       "answer_mode": "extractive",
-      "latency_ms": 139.33,
-      "retrieval_ms": 134.93,
-      "generation_ms": 4.4,
+      "latency_ms": 87.39,
+      "retrieval_ms": 84.94,
+      "generation_ms": 2.45,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
       "metrics": {
-        "refusal_correct": 1.0
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Điểm tin cậy 0.34 thấp hơn ngưỡng 0.60."
@@ -2251,14 +2658,21 @@
       "confidence": 0.3131,
       "evidence_sufficient": false,
       "answer_mode": "extractive",
-      "latency_ms": 130.65,
-      "retrieval_ms": 125.61,
-      "generation_ms": 5.04,
+      "latency_ms": 87.57,
+      "retrieval_ms": 84.78,
+      "generation_ms": 2.79,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
       "metrics": {
-        "refusal_correct": 1.0
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Điểm tin cậy 0.31 thấp hơn ngưỡng 0.60."
@@ -2318,14 +2732,21 @@
       "confidence": 0.3902,
       "evidence_sufficient": false,
       "answer_mode": "extractive",
-      "latency_ms": 133.73,
-      "retrieval_ms": 129.1,
-      "generation_ms": 4.63,
+      "latency_ms": 81.69,
+      "retrieval_ms": 79.02,
+      "generation_ms": 2.67,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
       "metrics": {
-        "refusal_correct": 1.0
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Điểm tin cậy 0.39 thấp hơn ngưỡng 0.60."
@@ -2385,14 +2806,21 @@
       "confidence": 0.4202,
       "evidence_sufficient": false,
       "answer_mode": "extractive",
-      "latency_ms": 150.05,
-      "retrieval_ms": 140.28,
-      "generation_ms": 9.78,
+      "latency_ms": 100.03,
+      "retrieval_ms": 94.36,
+      "generation_ms": 5.67,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
       "metrics": {
-        "refusal_correct": 1.0
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Điểm tin cậy 0.42 thấp hơn ngưỡng 0.60."
@@ -2452,14 +2880,21 @@
       "confidence": 0.5189,
       "evidence_sufficient": false,
       "answer_mode": "extractive",
-      "latency_ms": 136.25,
-      "retrieval_ms": 130.7,
-      "generation_ms": 5.55,
+      "latency_ms": 87.47,
+      "retrieval_ms": 83.55,
+      "generation_ms": 3.92,
       "llm_used": false,
       "llm_fallback": false,
       "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "refuse",
       "metrics": {
-        "refusal_correct": 1.0
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
       },
       "warnings": [
         "Điểm tin cậy 0.52 thấp hơn ngưỡng 0.60."
@@ -2550,12 +2985,12 @@
     "n_questions": 30
   },
   "git": {
-    "commit": "7a33a40f7e8e96a2af953dab678655ba9e99654c",
-    "short": "7a33a40",
+    "commit": "40a42c15f33c7c9b9f430f923a6918ba57506864",
+    "short": "40a42c1",
     "state": "clean"
   },
-  "git_commit": "7a33a40",
+  "git_commit": "40a42c1",
   "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
   "provenance_warnings": [],
-  "generated_at": "2026-12-06T03:21:55+00:00"
+  "generated_at": "2026-12-06T08:18:15+00:00"
 }

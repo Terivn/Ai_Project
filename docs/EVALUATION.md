@@ -300,6 +300,12 @@ không phải lỗi mới. Báo cáo ghi commit và `index_manifest_hash` (12 k�
 Lệnh này dùng cùng quy ước "lệnh chuẩn" với `python -m legal_rag eval`, kể cả kiểm
 tra biến môi trường `LEGAL_RAG_*` (#33 R-04a).
 
+**Lần chạy chính thức:** 06/12/2026, commit `40a42c1` (git clean), Windows 11,
+i9-13900H, chỉ CPU, Python 3.13.12, torch 2.15.0+cpu, sentence-transformers 5.7.0;
+`verify_index.py`: PASS cấu trúc, provenance LEGACY/UNVERIFIED như `docs/BASELINE.md`.
+Kết quả: [`data/eval/final_report.md`](../data/eval/final_report.md) (5 bộ, 99
+câu, không bộ nào bị bỏ qua) và `data/eval/final/<bộ>/results.*`.
+
 Nhóm **không có bộ test độc lập**: mọi bộ trên đều do nhóm soạn, và bộ ngoài
 YuITC/BKAI chưa xác minh được quyền sử dụng nên không dùng (B5, #19 —
 [`docs/experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md`](experiments/W1-B5-EXTERNAL-DATASET-LICENSE.md)).
@@ -339,11 +345,16 @@ Citation F1 0,907; contains_rate 0,92 (artifact gốc **NOT_AVAILABLE** — số
 hình.
 
 **Báo cáo chính thức theo quy ước #1:** [`data/eval/results.md`](../data/eval/results.md)
-và `data/eval/results.json`, sinh ngày 06/12/2026 bằng lệnh chuẩn
-`python -m legal_rag eval --warmup 3` trên commit `7a33a40` (git clean, MiniLM,
-dense bật, extractive, Windows 11 chỉ CPU). Bộ câu hỏi được đọc đúng byte trong
-git (LF), nên sha256 trong báo cáo (`f2dbc8c6…`) khớp file trong repo. Số của
-lần chạy đó xem trong chính báo cáo; bảng trên là snapshot cũ sau #12.
+và `data/eval/results.json` cho bộ dev, cùng
+[`data/eval/final_report.md`](../data/eval/final_report.md) và
+`data/eval/final/<bộ>/results.*` cho các bộ khác, sinh ngày 06/12/2026 trong
+cùng một lần chạy `python scripts/run_final_eval.py --warmup 3` trên commit
+`40a42c1` (git clean, MiniLM, dense bật, extractive, Windows 11 chỉ CPU). Bộ dev
+chạy đúng như lệnh chuẩn `python -m legal_rag eval --warmup 3`. Bộ câu hỏi được
+đọc đúng byte trong git (LF), nên sha256 trong báo cáo khớp file trong repo. Số
+của lần chạy đó xem trong chính báo cáo; bảng trên là snapshot cũ sau #12. (Ở PR
+#33, artifact của C1 sinh trên commit `7a33a40`; ở nhánh này nó được thay bằng
+lần chạy trên commit C6.)
 
 **Provenance của bảng trên:** artifact đầy đủ (per-question, `git_commit`,
 `dataset.sha256`, `index.stats()`, `settings`, `generated_at`) được lưu tại

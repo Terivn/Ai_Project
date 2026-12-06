@@ -1,0 +1,655 @@
+{
+  "snapshot": {
+    "generated_at": "2026-12-06T08:18:15+00:00",
+    "git_commit": "40a42c1",
+    "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
+    "git_state": "clean",
+    "mode": "extractive",
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "llm": "không dùng",
+    "warmup": 3,
+    "n_chunks": 3281
+  },
+  "sets": {
+    "questions": {
+      "n_questions": 30,
+      "dataset_sha256": "f2dbc8c6cf6c37c8",
+      "retrieval": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.9733,
+        "ndcg@10": 0.98,
+        "hit@1": 0.96
+      },
+      "citations": {
+        "precision": 0.96,
+        "recall": 0.92,
+        "f1": 0.9333
+      },
+      "joint": {
+        "joint_proxy": 0.96,
+        "joint_strict": 0.88
+      },
+      "ci95": {
+        "recall@10": [
+          1.0,
+          1.0
+        ],
+        "mrr@10": [
+          0.92,
+          1.0
+        ],
+        "hit@1": [
+          0.88,
+          1.0
+        ],
+        "citation_f1": [
+          0.84,
+          1.0
+        ],
+        "joint_proxy": [
+          0.88,
+          1.0
+        ],
+        "joint_strict": [
+          0.76,
+          1.0
+        ]
+      },
+      "behavior": {
+        "answer": {
+          "n": 25,
+          "correct": 24,
+          "accuracy": 0.96
+        },
+        "refuse": {
+          "n": 5,
+          "correct": 5,
+          "accuracy": 1.0
+        }
+      },
+      "latency_ms": {
+        "mean": 96.75,
+        "p50": 89.61,
+        "p95": 140.52,
+        "retrieval": {
+          "mean": 93.83,
+          "p50": 88.65,
+          "p95": 135.57
+        },
+        "generation": {
+          "mean": 2.92,
+          "p50": 2.35,
+          "p95": 6.25
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 30
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "ood_hard": {
+      "n_questions": 27,
+      "dataset_sha256": "2332396ed28da8ff",
+      "retrieval": null,
+      "citations": null,
+      "joint": null,
+      "ci95": null,
+      "behavior": {
+        "refuse": {
+          "n": 27,
+          "correct": 6,
+          "accuracy": 0.2222
+        }
+      },
+      "latency_ms": {
+        "mean": 79.27,
+        "p50": 93.79,
+        "p95": 118.01,
+        "retrieval": {
+          "mean": 75.1,
+          "p50": 91.97,
+          "p95": 116.01
+        },
+        "generation": {
+          "mean": 4.17,
+          "p50": 3.68,
+          "p95": 9.7
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "article-lookup": 6,
+          "extractive": 21
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "robustness": {
+      "n_questions": 18,
+      "dataset_sha256": "3fa08b19f60a54a7",
+      "retrieval": {
+        "recall@10": 0.9444,
+        "full_recall@10": 0.9167,
+        "mrr@10": 0.8796,
+        "ndcg@10": 0.8781,
+        "hit@1": 0.8333
+      },
+      "citations": {
+        "precision": 0.6667,
+        "recall": 0.6111,
+        "f1": 0.6296
+      },
+      "joint": {
+        "joint_proxy": 0.3889,
+        "joint_strict": 0.3889
+      },
+      "ci95": {
+        "recall@10": [
+          0.8333,
+          1.0
+        ],
+        "mrr@10": [
+          0.7315,
+          1.0
+        ],
+        "hit@1": [
+          0.6667,
+          1.0
+        ],
+        "citation_f1": [
+          0.4074,
+          0.8333
+        ],
+        "joint_proxy": [
+          0.1667,
+          0.6111
+        ],
+        "joint_strict": [
+          0.1667,
+          0.6111
+        ]
+      },
+      "behavior": {
+        "answer": {
+          "n": 18,
+          "correct": 8,
+          "accuracy": 0.4444
+        }
+      },
+      "latency_ms": {
+        "mean": 97.87,
+        "p50": 94.07,
+        "p95": 138.72,
+        "retrieval": {
+          "mean": 94.82,
+          "p50": 92.4,
+          "p95": 135.42
+        },
+        "generation": {
+          "mean": 3.05,
+          "p50": 2.26,
+          "p95": 7.6
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 18
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "ambiguous": {
+      "n_questions": 10,
+      "dataset_sha256": "82b3c8dc8ecfb57a",
+      "retrieval": null,
+      "citations": null,
+      "joint": null,
+      "ci95": null,
+      "behavior": {
+        "clarify": {
+          "n": 10,
+          "correct": 1,
+          "accuracy": 0.1
+        }
+      },
+      "latency_ms": {
+        "mean": 79.79,
+        "p50": 75.48,
+        "p95": 106.87,
+        "retrieval": {
+          "mean": 75.81,
+          "p50": 72.87,
+          "p95": 101.53
+        },
+        "generation": {
+          "mean": 3.98,
+          "p50": 3.31,
+          "p95": 9.15
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 10
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    },
+    "demo_questions": {
+      "n_questions": 14,
+      "dataset_sha256": "22a343f65765c1db",
+      "retrieval": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.8084,
+        "ndcg@10": 0.8664,
+        "hit@1": 0.7273
+      },
+      "citations": {
+        "precision": 0.7273,
+        "recall": 0.8182,
+        "f1": 0.7576
+      },
+      "joint": {
+        "joint_proxy": 0.7273,
+        "joint_strict": 0.8182
+      },
+      "ci95": {
+        "recall@10": [
+          1.0,
+          1.0
+        ],
+        "mrr@10": [
+          0.6071,
+          1.0
+        ],
+        "hit@1": [
+          0.4545,
+          1.0
+        ],
+        "citation_f1": [
+          0.5455,
+          0.9697
+        ],
+        "joint_proxy": [
+          0.4545,
+          1.0
+        ],
+        "joint_strict": [
+          0.5455,
+          1.0
+        ]
+      },
+      "behavior": {
+        "answer": {
+          "n": 11,
+          "correct": 9,
+          "accuracy": 0.8182
+        },
+        "refuse": {
+          "n": 2,
+          "correct": 1,
+          "accuracy": 0.5
+        },
+        "clarify": {
+          "n": 1,
+          "correct": 0,
+          "accuracy": 0.0
+        }
+      },
+      "latency_ms": {
+        "mean": 118.78,
+        "p50": 114.3,
+        "p95": 154.54,
+        "retrieval": {
+          "mean": 114.71,
+          "p50": 113.19,
+          "p95": 150.64
+        },
+        "generation": {
+          "mean": 4.07,
+          "p50": 2.66,
+          "p95": 6.87
+        }
+      },
+      "generation": {
+        "mode_counts": {
+          "extractive": 14
+        },
+        "mode_effective": "extractive",
+        "llm_used": 0,
+        "llm_fallback": 0,
+        "llm_errors": {},
+        "llm_fallback_count": 0,
+        "llm_error_type": {},
+        "llm_total_ms": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        }
+      },
+      "claims": {
+        "n_llm_outputs": 0,
+        "citation_faithfulness": null,
+        "claim_support": null,
+        "guard": {}
+      }
+    }
+  },
+  "skipped": {},
+  "errors": {
+    "counts": {
+      "refusal sai (trả lời câu phải từ chối)": 22,
+      "sai Điều": 6,
+      "miss retrieval": 1,
+      "citation sai": 5,
+      "generation sai": 3,
+      "refusal sai (từ chối câu trả lời được)": 3,
+      "clarify sai": 10
+    },
+    "n_errors": 50,
+    "top": [
+      {
+        "set": "demo_questions",
+        "id": "d12",
+        "question": "Mức trợ cấp hưu trí xã hội cụ thể tại phường của tôi trong tháng này là bao nhiêu tiền?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "89",
+          "110",
+          "23"
+        ],
+        "cited": [
+          "89"
+        ],
+        "answer": "Theo quy định tại Điều 89. Mức trợ cấp tuất một lần – Luật Bảo hiểm xã hội 2024 [1]:\n- 1. Mức trợ cấp tuất một lần đối với thân nhân của đối tượng quy định tại điểm a khoản 1 Điều 88 của Luật này bằng mức trợ cấp tuất cho mỗi năm đóng bảo h"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o05",
+        "question": "Thời hiệu khởi kiện tranh chấp hợp đồng mua bán hàng hóa là bao lâu?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "190",
+          "236",
+          "194"
+        ],
+        "cited": [
+          "190"
+        ],
+        "answer": "Theo quy định tại Điều 190. Thời hiệu yêu cầu giải quyết tranh chấp lao động cá nhân – Bộ luật Lao động 2019 [1]:\n- 1. Thời hiệu yêu cầu hòa giải viên lao động thực hiện hòa giải tranh chấp lao động cá nhân là 06 tháng kể từ ngày phát hiện "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o06",
+        "question": "Khách du lịch nước ngoài được miễn thị thực ở Việt Nam tối đa bao nhiêu ngày?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "41",
+          "154",
+          "20"
+        ],
+        "cited": [
+          "41"
+        ],
+        "answer": "Theo quy định tại Điều 41. Quyền và nghĩa vụ của người gốc Việt Nam định cư ở nước ngoài, – Luật Đất đai 2024 [1]:\n- 5. Người gốc Việt Nam định cư ở nước ngoài, tổ chức kinh tế có vốn đầu tư nước ngoài sử dụng đất để thực hiện các dự án đầu"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o08",
+        "question": "Theo Bộ luật Lao động 2012, tuổi nghỉ hưu của lao động nữ là bao nhiêu?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "169",
+          "219",
+          "139"
+        ],
+        "cited": [
+          "169"
+        ],
+        "answer": "Theo quy định tại Điều 169. Tuổi nghỉ hưu – Bộ luật Lao động 2019 [1]:\n- 2. Tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam vào năm 2028 và đủ 6"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o09",
+        "question": "Luật Đất đai 2013 quy định hạn mức giao đất trồng cây hằng năm ở đồng bằng sông Cửu Long là bao nhiêu?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "176",
+          "81",
+          "172"
+        ],
+        "cited": [
+          "176"
+        ],
+        "answer": "Theo quy định tại Điều 176. Hạn mức giao đất nông nghiệp – Luật Đất đai 2024 [1]:\n- a) Không quá 03 ha cho mỗi loại đất đối với tỉnh, thành phố trực thuộc Trung ương thuộc khu vực Đông Nam Bộ và khu vực đồng bằng sông Cửu Long;\n- 2. Hạn mức"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o10",
+        "question": "Theo Luật Căn cước công dân 2014, thẻ căn cước công dân có giá trị đến khi công dân bao nhiêu tuổi thì phải đổi?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "21",
+          "23",
+          "46"
+        ],
+        "cited": [
+          "21"
+        ],
+        "answer": "Theo quy định tại Điều 21. Độ tuổi cấp đổi thẻ căn cước – Luật Căn cước 2023 [1]:\n- 1. Công dân Việt Nam đã được cấp thẻ căn cước phải thực hiện thủ tục cấp đổi thẻ căn cước khi đủ 14 tuổi, 25 tuổi, 40 tuổi và 60 tuổi.\n- 2. Thẻ căn cước đã "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o11",
+        "question": "Luật Doanh nghiệp 2014 quy định thời hạn góp vốn của công ty trách nhiệm hữu hạn là bao nhiêu ngày?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "75",
+          "47",
+          "202"
+        ],
+        "cited": [
+          "75"
+        ],
+        "answer": "Theo quy định tại Điều 75. Góp vốn thành lập công ty – Luật Doanh nghiệp 2020 [1]:\n- 2. Chủ sở hữu công ty phải góp vốn cho công ty đủ và đúng loại tài sản đã cam kết khi đăng ký thành lập doanh nghiệp trong thời hạn 90 ngày kể từ ngày được"
+      },
+      {
+        "set": "ood_hard",
+        "id": "o12",
+        "question": "Theo Luật Đất đai 2003, thời hạn giao đất trồng cây lâu năm cho hộ gia đình là bao nhiêu năm?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "172",
+          "81",
+          "176"
+        ],
+        "cited": [
+          "172"
+        ],
+        "answer": "Theo quy định tại Điều 172. Đất sử dụng có thời hạn – Luật Đất đai 2024 [1]:\n- a) Thời hạn giao đất, công nhận quyền sử dụng đất nông nghiệp đối với cá nhân trực tiếp sản xuất nông nghiệp sử dụng đất trồng cây hằng năm, đất nuôi trồng thủy "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o13",
+        "question": "Luật Nhà ở 2014 cho cá nhân nước ngoài sở hữu nhà ở tối đa bao nhiêu năm?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "20",
+          "19",
+          "21"
+        ],
+        "cited": [
+          "20"
+        ],
+        "answer": "Theo quy định tại Điều 20. Quyền của chủ sở hữu nhà ở là tổ chức, cá nhân nước ngoài – Luật Nhà ở 2023 [1]:\n- c) Đối với cá nhân nước ngoài thì được sở hữu nhà ở theo thỏa thuận trong giao dịch mua bán, thuê mua, tặng cho, nhận thừa kế nhà "
+      },
+      {
+        "set": "ood_hard",
+        "id": "o14",
+        "question": "Luật Hôn nhân và gia đình năm 2000 quy định nữ bao nhiêu tuổi thì được kết hôn?",
+        "label": "refusal sai (trả lời câu phải từ chối)",
+        "gold": [],
+        "top_retrieved": [
+          "8",
+          "14",
+          "3"
+        ],
+        "cited": [
+          "8"
+        ],
+        "answer": "Theo quy định tại Điều 8. Điều kiện kết hôn – Luật Hôn nhân và gia đình 2014 [1]:\n- a) Nam từ đủ 20 tuổi trở lên, nữ từ đủ 18 tuổi trở lên;\n- b) Việc kết hôn do nam và nữ tự nguyện quyết định;\n- 1. Nam, nữ kết hôn với nhau phải tuân theo cá"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "set": "questions",
+      "id": "q01",
+      "question": "Người lao động làm việc đủ 12 tháng cho một người sử dụng lao động được nghỉ hằng năm bao nhiêu ngày?",
+      "correct": true,
+      "label": null,
+      "answer": "Theo quy định tại Điều 113. Nghỉ hằng năm – Bộ luật Lao động 2019 [1]:\n- 2. Người lao động làm việc chưa đủ 12 tháng cho một người sử dụng lao động thì số ngày nghỉ hằng năm theo tỷ lệ tương ứng với số tháng làm việc.\n- 1. Người lao động làm việc đủ 12 tháng cho một người sử dụng lao động thì được n",
+      "cited": [
+        "113"
+      ],
+      "gold": [
+        "113"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q02",
+      "question": "Theo Bộ luật Lao động 2019, tuổi nghỉ hưu của lao động nam và lao động nữ trong điều kiện bình thường được quy định như thế nào?",
+      "correct": true,
+      "label": null,
+      "answer": "Theo quy định tại Điều 169. Tuổi nghỉ hưu – Bộ luật Lao động 2019 [1]:\n- 2. Tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam vào năm 2028 và đủ 60 tuổi đối với lao động nữ vào năm 2035.\n- Kể từ năm 2021, t",
+      "cited": [
+        "169"
+      ],
+      "gold": [
+        "169"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q03",
+      "question": "Thời gian thử việc tối đa đối với công việc của người quản lý doanh nghiệp là bao lâu?",
+      "correct": true,
+      "label": null,
+      "answer": "Theo quy định tại Điều 25. Thời gian thử việc – Bộ luật Lao động 2019 [1]:\n- 1. Không quá 180 ngày đối với công việc của người quản lý doanh nghiệp theo quy định của Luật Doanh nghiệp, Luật Quản lý, sử dụng vốn nhà nước đầu tư vào sản xuất, kinh doanh tại doanh nghiệp;\n- 2. Không quá 60 ngày đối với",
+      "cited": [
+        "25"
+      ],
+      "gold": [
+        "25"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q21",
+      "question": "Mức lương hưu hằng tháng tối đa là bao nhiêu phần trăm?",
+      "correct": false,
+      "label": "citation sai",
+      "answer": "Theo quy định tại Điều 66. Mức lương hưu hằng tháng – Luật Bảo hiểm xã hội 2024 [1]:\n- Trường hợp thời gian nghỉ hưu trước tuổi dưới 06 tháng thì không giảm tỷ lệ phần trăm hưởng lương hưu, từ đủ 06 tháng đến dưới 12 tháng thì giảm 1%.\n- a) Đối với lao động nữ bằng 45% mức bình quân tiền lương làm c",
+      "cited": [
+        "66"
+      ],
+      "gold": [
+        "66",
+        "99"
+      ]
+    },
+    {
+      "set": "questions",
+      "id": "q22",
+      "question": "Lao động nam có thời gian đóng bảo hiểm xã hội cao hơn bao nhiêu năm thì được hưởng trợ cấp một lần khi nghỉ hưu?",
+      "correct": false,
+      "label": "citation sai",
+      "answer": "Theo quy định tại Điều 68. Trợ cấp một lần khi nghỉ hưu – Luật Bảo hiểm xã hội 2024 [1]:\n- 1. Lao động nam có thời gian đóng bảo hiểm xã hội cao hơn 35 năm, lao động nữ có thời gian đóng bảo hiểm xã hội cao hơn 30 năm thì khi nghỉ hưu, ngoài lương hưu còn được hưởng trợ cấp một lần.\n- Trường hợp ngư",
+      "cited": [
+        "68"
+      ],
+      "gold": [
+        "68",
+        "100"
+      ]
+    }
+  ]
+}
