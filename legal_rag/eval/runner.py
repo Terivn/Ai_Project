@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..config import Settings
 from ..generate.answerer import RAGAnswerer
+from ..index.manifest import manifest_identity, read_index_manifest
 from ..index.retriever import LegalIndex
 from .metrics import (
     QuestionResult,
@@ -68,22 +69,14 @@ def _git_commit(info: dict[str, str] | None = None) -> str:
 
 
 def _manifest_hash(index_dir: str | Path) -> str:
-    """sha256 nội dung ``manifest.json`` — định danh chỉ mục đã dùng để đo.
+    """sha256 đầy đủ của ``manifest.json`` chuẩn hoá — định danh chỉ mục đã dùng để đo.
 
-    Băm JSON chuẩn hoá (``sort_keys``, UTF-8) thay vì byte của file: cùng chỉ
-    mục checkout trên Windows (git autocrlf → CRLF) hay Linux (LF) cho cùng giá
-    trị. 12 ký tự đầu trùng ``index_version`` mà ``/health`` trả về (A3, #23).
+    Dùng đúng contract và cách băm của ``/health`` (``legal_rag/index/manifest.py``,
+    #33 R-02): manifest không phải object, hoặc thiếu/sai kiểu ``n_chunks``,
+    ``n_docs``, ``n_parents`` thì không có hash, như ``/health`` báo degraded. Băm
+    JSON chuẩn hoá nên CRLF/LF cho cùng giá trị; 12 ký tự đầu là ``index_version``.
     """
-    path = Path(index_dir) / "manifest.json"
-    try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return ""
-    # Manifest hợp lệ phải là object JSON không rỗng (#33 R-02).
-    if not isinstance(manifest, dict) or not manifest:
-        return ""
-    canonical = json.dumps(manifest, sort_keys=True, ensure_ascii=False)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return manifest_identity(read_index_manifest(index_dir), None)
 
 
 def _retrieved_keys(debug: dict) -> list[tuple[str, str]]:

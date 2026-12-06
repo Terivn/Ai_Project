@@ -133,7 +133,11 @@ Từ #1 (W1-C1), lệnh `eval`:
   được ghi vào đó khi không có `--out`. Run khác chuẩn (`--llm`, `--questions`
   khác, `--k` khác, `--embedder`/`--reranker`) mà thiếu `--out` sẽ bị từ chối
   (mã thoát 2); muốn thay báo cáo chính thức có chủ đích thì truyền
-  `--out data/eval`;
+  `--out data/eval`. Kiểm tra theo **cấu hình hiệu lực**: biến môi trường
+  `LEGAL_RAG_*` đổi một tham số quyết định kết quả (chỉ mục, embedder, reranker,
+  fusion, các `top_k_*`, `article_ranking`, `expand_parent`, `min_confidence`, …;
+  danh sách ở `legal_rag/eval/protocol.py`) khỏi mặc định của `Settings` cũng tính
+  là khác chuẩn, ví dụ `LEGAL_RAG_RERANKER=none` (#33 R-04a);
 - ghi thêm vào báo cáo: `settings.mode` (chế độ **cấu hình**), `settings.method`,
   `warmup` (số lượt **thực sự** chạy) và `warmup_requested`,
   `index_manifest_hash`, `git` (`commit` đầy đủ, `state` = clean | dirty |
@@ -145,8 +149,11 @@ Từ #1 (W1-C1), lệnh `eval`:
   gian còn lại sau truy hồi (gồm sinh câu trả lời và hậu xử lý);
 - sha256 bộ câu hỏi và `index_manifest_hash` lấy **lúc nạp** (bộ câu hỏi đọc
   một lần, hash trên đúng byte đã chấm); nếu file trên đĩa đổi trong lúc chạy,
-  báo cáo giữ định danh lúc nạp và ghi vào `provenance_warnings`. Manifest phải
-  là object JSON; manifest không hợp lệ cho hash rỗng;
+  báo cáo giữ định danh lúc nạp và ghi vào `provenance_warnings`. Evaluator và
+  `/health` dùng chung một contract manifest (`legal_rag/index/manifest.py`):
+  object JSON có `n_chunks`, `n_docs`, `n_parents` là số nguyên; manifest sai
+  contract thì `/health` báo degraded và báo cáo eval có hash rỗng (#33 R-02).
+  Kiểm tra provenance đầy đủ của chỉ mục vẫn là `scripts/verify_index.py` (B3);
 - `llm_error`, cảnh báo và log chỉ ghi **mã lỗi an toàn** (tên lớp, loại lỗi,
   mã HTTP, ví dụ `LLMError: HTTP 401`), không bao giờ ghi nội dung phản hồi của
   nhà cung cấp.

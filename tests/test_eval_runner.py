@@ -160,7 +160,10 @@ def test_manifest_hash_khong_phu_thuoc_crlf_va_khop_index_version(tmp_path):
     12 ký tự đầu khớp ``index_version`` của /health (A3, #23)."""
     from legal_rag.eval.runner import _manifest_hash
 
-    body = '{\n  "n_chunks": 3,\n  "embedder": "hashing-256",\n  "doc2query": false\n}'
+    body = (
+        '{\n  "n_chunks": 3,\n  "n_docs": 1,\n  "n_parents": 2,\n'
+        '  "embedder": "hashing-256",\n  "doc2query": false\n}'
+    )
     lf, crlf = tmp_path / "lf", tmp_path / "crlf"
     lf.mkdir()
     crlf.mkdir()
@@ -348,4 +351,97 @@ def test_r04_run_khac_chuan_khong_ghi_de_bao_cao_chinh_thuc(mini_rag, tmp_path, 
     # Lệnh chuẩn không cần --out và được cập nhật báo cáo chính thức.
     assert cli.main(["eval", "--warmup", "0"]) == 0
     assert json.loads(official.read_text(encoding="utf-8"))["n_questions"] == 2
+
+
+# ------------------------------------------------- re-review #33 (B), sau bc0218d
+_MANIFEST_OK = {"n_chunks": 3, "n_docs": 1, "n_parents": 2, "embedder": "hashing-256"}
+
+
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        {"n_chunks": 3, "n_parents": 2},  # thiếu n_docs
+        {"n_chunks": "3", "n_docs": 1, "n_parents": 2},  # sai kiểu
+        {"n_chunks": True, "n_docs": 1, "n_parents": 2},  # bool không phải số
+        {"embedder": "hashing-256"},
+        [1, 2],
+    ],
+)
+def test_r02_evaluator_va_health_cung_tu_choi_manifest_sai_contract(tmp_path, manifest):
+    """Manifest mà /health từ chối thì evaluator cũng không cấp hash (#33 R-02)."""
+    from types import SimpleNamespace
+
+    from legal_rag.api.app import _identity_from_manifest, _read_index_manifest
+    from legal_rag.eval.runner import _manifest_hash
+
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    health = _read_index_manifest(SimpleNamespace(index_dir=tmp_path))
+    assert health == {} and _identity_from_manifest(health) == ""
+    assert _manifest_hash(tmp_path) == ""
+
+
+def test_r02_manifest_hop_le_cung_dinh_danh_voi_health(tmp_path):
+    from types import SimpleNamespace
+
+    from legal_rag.api.app import _identity_from_manifest, _read_index_manifest
+    from legal_rag.eval.runner import _manifest_hash
+
+    # Thứ tự key và kiểu xuống dòng không đổi định danh.
+    body = json.dumps(dict(reversed(list(_MANIFEST_OK.items()))), indent=2)
+    (tmp_path / "manifest.json").write_bytes(body.replace("\n", "\r\n").encode("utf-8"))
+    version = _identity_from_manifest(_read_index_manifest(SimpleNamespace(index_dir=tmp_path)))
+    full = _manifest_hash(tmp_path)
+    assert len(version) == 12 and len(full) == 64 and full[:12] == version
+
+
+@pytest.mark.parametrize(
+    "var, value",
+    [
+        ("LEGAL_RAG_RERANKER", "none"),
+        ("LEGAL_RAG_EMBEDDER", "st"),
+        ("LEGAL_RAG_ARTICLE_RANKING", "false"),
+        ("LEGAL_RAG_TOP_K_FINAL", "3"),
+        ("LEGAL_RAG_MIN_CONFIDENCE", "0.2"),
+    ],
+)
+def test_r04a_bien_moi_truong_doi_cau_hinh_thi_khong_ghi_de_bao_cao_chinh_thuc(
+    mini_rag, tmp_path, monkeypatch, capsys, var, value
+):
+    """Cấu hình hiệu lực khác chuẩn qua LEGAL_RAG_* (không qua CLI) cũng phải có
+    --out; báo cáo chính thức giữ nguyên (#33 R-04a)."""
+    import dataclasses
+
+    settings, index = mini_rag
+    settings.eval_dir = tmp_path / "eval"
+    settings.eval_dir.mkdir()
+    _write_questions(settings.eval_dir / "questions.jsonl", _fill_doc_id(index))
+    official = settings.eval_dir / "results.json"
+    official.write_text('{"ban": "chinh-thuc"}', encoding="utf-8")
+    monkeypatch.setenv(var, value)
+    # Dựng lại Settings như CLI: __post_init__ đọc biến môi trường.
+    monkeypatch.setattr(cli, "_settings_from_args", lambda args: dataclasses.replace(settings))
+    monkeypatch.setattr(cli, "_load_index", lambda s, **kw: index)
+
+    assert cli.main(["eval", "--warmup", "0"]) == 2
+    err = capsys.readouterr().err
+    assert f"{var}={value}" in err and "--out" in err
+    assert official.read_text(encoding="utf-8") == '{"ban": "chinh-thuc"}'
+
+    # Có --out: chạy được, ghi ra chỗ khác; báo cáo chính thức vẫn giữ nguyên.
+    assert cli.main(["eval", "--warmup", "0", "--out", str(tmp_path / "thu")]) == 0
+    assert (tmp_path / "thu" / "results.json").exists()
+    assert official.read_text(encoding="utf-8") == '{"ban": "chinh-thuc"}'
+
+
+def test_r04a_bien_moi_truong_trung_mac_dinh_khong_tinh_la_khac_chuan(monkeypatch):
+    from legal_rag.config import default_settings
+    from legal_rag.eval.protocol import env_deviations
+
+    for var in [v for v in __import__("os").environ if v.startswith("LEGAL_RAG_")]:
+        monkeypatch.delenv(var)
+    monkeypatch.setenv("LEGAL_RAG_RERANKER", "heuristic")  # = mặc định
+    monkeypatch.setenv("LEGAL_RAG_LOG_LEVEL", "DEBUG")  # không ảnh hưởng kết quả
+    assert env_deviations(default_settings()) == []
+    monkeypatch.setenv("LEGAL_RAG_RERANKER", "none")
+    assert env_deviations(default_settings()) == ["LEGAL_RAG_RERANKER=none"]
 

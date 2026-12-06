@@ -242,6 +242,9 @@ def cmd_eval(args: argparse.Namespace) -> int:
     # data/eval/results.json|md là nguồn số chính thức (README trỏ tới). Chỉ lệnh
     # chuẩn mới được ghi vào đó khi không có --out; run khác chuẩn (LLM, bộ câu
     # khác, k khác, embedder/reranker khác) phải ghi ra chỗ khác (#33 R-04).
+    # Kiểm tra cả cấu hình hiệu lực từ biến môi trường LEGAL_RAG_* (#33 R-04a).
+    from .eval.protocol import env_deviations
+
     deviations = []
     if questions.resolve() != official_questions.resolve():
         deviations.append(f"--questions {questions}")
@@ -252,6 +255,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
     for name in ("embedder", "reranker"):
         if getattr(args, name, None) is not None:
             deviations.append(f"--{name} {getattr(args, name)}")
+    deviations += env_deviations(settings)
     if deviations and not getattr(args, "out", None):
         print(
             "Lần chạy này khác lệnh eval chuẩn ("
