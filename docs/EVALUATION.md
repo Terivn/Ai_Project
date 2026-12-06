@@ -68,10 +68,55 @@ Với danh sách Điều đã truy hồi (khử trùng theo `(doc_id, article_no
 
 ### Trích dẫn
 
-- **Citation precision** — tỷ lệ citation trỏ đúng Điều vàng.
-- **Citation recall** — bằng 1 nếu có ít nhất một citation đúng (đây là cách
-  cài đặt hiện tại; không yêu cầu phủ hết mọi Điều vàng).
+Từ #2 (W1-C2), citation được khử trùng theo `(doc_id, article_no)` trước khi
+tính:
+
+- **Citation precision** — `|Điều trích dẫn đúng| / |trích dẫn duy nhất|`.
+  Trích dẫn không định danh được Điều (`article_no` rỗng) vẫn nằm trong mẫu số
+  và được tính là **sai**; cùng số Điều nhưng khác văn bản cũng là sai.
+- **Citation recall** — `|Điều vàng được trích dẫn| / |G|`. Trước #2, evaluator
+  cho recall bằng 1 chỉ cần **một** citation đúng, nên câu cần 2 Điều mà chỉ
+  trích 1 Điều vẫn đạt recall tối đa.
+
+**Phiên bản thước đo theo từng artifact** (không so trực tiếp số giữa các phiên
+bản):
+
+| Artifact | Citation recall | joint |
+|---|---|---|
+| Baseline trước #12 và snapshot sau #12 ở mục 4 (`docs/eval/w1-a1-results.json`) | evaluator cũ: 1 nếu có ≥ 1 citation đúng | chưa có |
+| Ablation A2 (#28, chưa gộp, `scripts/run_ablation.py` riêng) | theo tập Điều vàng, khử trùng theo `(doc_id, article_no)` | `joint_proxy` / `joint_strict` tự tính trong script |
+| Từ #2 (`legal_rag.eval.metrics`, dùng chung) | theo tập Điều vàng; trích dẫn thiếu số Điều tính là sai | `joint_proxy` / `joint_strict` như dưới đây |
+
+Ví dụ trên `docs/eval/w1-a1-results.json`: q21 (vàng Điều 66, 99) và q22 (vàng
+Điều 68, 100) chỉ trích 1 Điều, evaluator cũ ghi citation recall 1,0; theo định
+nghĩa #2 là 0,5 (F1 = 2/3) và `joint_strict` = 0.
 - **Citation F1** — trung bình điều hoà của hai giá trị trên.
+
+### Thước đo kết hợp
+
+- **joint_proxy** = `hit@1` **và** `citation_precision >= 0.5` **và**
+  `contains_all`. Chỉ là **proxy**, không phải "đúng tuyệt đối": vẫn đạt khi
+  thiếu một Điều bắt buộc hoặc một nửa citation sai.
+- **joint_strict** = `full_recall@k == 1.0` **và** `citation_recall >= 0.5`
+  (câu một Điều) hoặc `>= 1.0` (câu nhiều Điều) **và** `contains_all`
+  (**và** `claim_support >= 0.7` khi câu trả lời do LLM sinh, xem #5).
+- **article_hit@1** (= Hit@1 của truy hồi, tách khỏi citation) và
+  **gold_coverage@k** (= Full recall@k) được ghi riêng cho từng câu.
+- Báo cáo có **CI 95%** bootstrap (1.000 lần lấy mẫu lại, seed cố định) cho
+  Recall@k, MRR@k, Hit@1, citation F1, joint_proxy, joint_strict, và bảng
+  **theo nhóm câu hỏi** (`category`).
+- Cách đọc CI: đó là khoảng tin cậy của **trung bình một thước đo, trên một cấu
+  hình, với đúng bộ câu đã chạy**; độ rộng phụ thuộc số câu và phân bố điểm,
+  không phải một bảo đảm chung. CI của từng cấu hình **không** phải kiểm định
+  chênh lệch giữa hai cấu hình chạy trên cùng bộ câu: muốn kết luận cấu hình
+  nào tốt hơn cần bootstrap ghép cặp (paired) trên chênh lệch từng câu; nếu chưa
+  có thì chỉ ghi kết luận mô tả kèm giới hạn.
+- Bộ không có câu trả lời được (ví dụ chỉ câu ngoài miền) thì các thước đo truy
+  hồi/trích dẫn/joint và CI của chúng ghi 0 nhưng **không có ý nghĩa** (N/A);
+  `results.md` ghi rõ khi `n_answerable = 0`.
+
+Các hàm trên nằm trong `legal_rag.eval.metrics` để mọi báo cáo dùng chung một
+định nghĩa; script ablation của A2 (#28, chưa gộp) nên gọi lại chúng khi gộp.
 
 ### Câu trả lời
 

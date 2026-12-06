@@ -22,6 +22,8 @@ from .metrics import (
     contains_snippets,
     full_recall_at_k,
     hit_at_1,
+    joint_proxy,
+    joint_strict,
     ndcg_at_k,
     recall_at_k,
     reciprocal_rank,
@@ -203,6 +205,19 @@ class Evaluator:
                 )
                 result.metrics["contains_all"] = 1.0 if contains_all else 0.0
                 result.metrics["contains_rate"] = contains_rate
+                # article_hit@1 = Điều top-1 của truy hồi (tách khỏi citation);
+                # gold_coverage@k = tỷ lệ Điều vàng có trong top-k (#2).
+                result.metrics["article_hit@1"] = result.metrics["hit@1"]
+                result.metrics[f"gold_coverage@{k}"] = result.metrics[f"full_recall@{k}"]
+                result.metrics["joint_proxy"] = joint_proxy(
+                    result.metrics["hit@1"], precision, result.metrics["contains_all"]
+                )
+                result.metrics["joint_strict"] = joint_strict(
+                    result.metrics[f"full_recall@{k}"],
+                    recall,
+                    len(gold),
+                    result.metrics["contains_all"],
+                )
             else:
                 # Câu ngoài miền: chỉ cần hệ thống không khẳng định có căn cứ.
                 result.metrics["refusal_correct"] = (
