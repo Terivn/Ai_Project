@@ -9,6 +9,10 @@ Chính sách lỗi (#4, W1-C4) — demo không bao giờ phải chờ LLM quá l
 * tổng thời gian (kể cả các lần thử lại và backoff) không vượt
   ``total_budget`` giây: timeout của request cuối được cắt theo thời gian còn
   lại, hết ngân sách thì ném :class:`LLMBudgetExceeded`;
+* mỗi request bị giới hạn theo **đồng hồ thực** (``timeout`` hoặc phần ngân
+  sách còn lại, lấy giá trị nhỏ hơn), kể cả khi máy chủ trả body nhỏ giọt:
+  ``requests`` chỉ giới hạn thời gian kết nối và khoảng lặng giữa hai lần nhận
+  dữ liệu, không giới hạn tổng thời gian một request (review #35 R-01);
 * provider cần key mà key rỗng → báo lỗi ngay lúc gọi, không gửi request.
 
 Không bao giờ ghi API key vào log hay thông báo lỗi.
@@ -16,8 +20,10 @@ Không bao giờ ghi API key vào log hay thông báo lỗi.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
+import threading
 import time
 from urllib.parse import urlparse
 
@@ -77,6 +83,27 @@ def _http_error(cls: type[LLMError], status: int, note: str) -> LLMError:
     return err
 
 
+class _RequestExpired(Exception):
+    """Request chưa xong khi hết thời hạn của lần gọi (nội bộ)."""
+
+
+def _read_json_before(resp, deadline: float, cancel: threading.Event):
+    """Đọc body JSON theo từng khối, dừng khi quá ``deadline`` hoặc bị huỷ.
+
+    Response giả trong test (không có ``iter_content``) đọc bằng ``json()``.
+    """
+    iter_content = getattr(resp, "iter_content", None)
+    if iter_content is None:
+        return resp.json()
+    chunks: list[bytes] = []
+    for chunk in iter_content(chunk_size=8192):
+        if cancel.is_set() or time.monotonic() > deadline:
+            raise _RequestExpired()
+        if chunk:
+            chunks.append(chunk)
+    return json.loads(b"".join(chunks))
+
+
 class OpenAICompatibleClient:
     def __init__(
         self,
@@ -125,6 +152,56 @@ class OpenAICompatibleClient:
         exc = getattr(getattr(self._requests, "exceptions", None), "Timeout", None)
         return (TimeoutError,) + ((exc,) if isinstance(exc, type) else ())
 
+    def _send(self, url: str, headers: dict, payload: dict, limit: float):
+        """Gửi một request, đọc xong body trong tối đa ``limit`` giây đồng hồ thực.
+
+        Request chạy trong thread nền (daemon); luồng gọi chỉ chờ ``limit`` giây
+        rồi ném :class:`_RequestExpired`. Thread nền đọc body theo khối và tự dừng,
+        đóng kết nối, ngay khối kế tiếp sau thời hạn; nếu máy chủ im lặng thì
+        timeout đọc của ``requests`` (cũng bằng ``limit``) kết thúc nó.
+        Trả ``(status, data)``; ``data`` là JSON đã parse khi status < 400.
+        """
+        deadline = time.monotonic() + limit
+        cancel = threading.Event()
+        done = threading.Event()
+        box: dict = {}
+
+        def work() -> None:
+            resp = None
+            try:
+                resp = self._requests.post(
+                    url, headers=headers, json=payload, timeout=limit, stream=True
+                )
+                status = int(getattr(resp, "status_code", 0) or 0)
+                box["status"] = status
+                if status < 400:
+                    try:
+                        box["data"] = _read_json_before(resp, deadline, cancel)
+                    except _RequestExpired:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - body hỏng
+                        box["bad_body"] = type(exc).__name__
+            except BaseException as exc:  # noqa: BLE001 - chuyển sang luồng gọi
+                box["exc"] = exc
+            finally:
+                close = getattr(resp, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except Exception:  # noqa: BLE001
+                        pass
+                done.set()
+
+        threading.Thread(target=work, name="llm-request", daemon=True).start()
+        if not done.wait(max(0.0, limit)):
+            cancel.set()
+            raise _RequestExpired()
+        if "exc" in box:
+            raise box["exc"]
+        if "bad_body" in box:
+            raise LLMError(f"Phản hồi LLM không hợp lệ: {box['bad_body']}")
+        return box["status"], box.get("data")
+
     def chat(self, system: str, user: str) -> str:
         if self.config_error:
             raise LLMConfigError(self.config_error)
@@ -153,13 +230,12 @@ class OpenAICompatibleClient:
                 )
             req_timeout = min(self.timeout, remaining)
             try:
-                resp = self._requests.post(
-                    f"{self.base_url}/chat/completions",
-                    headers=headers,
-                    json=payload,
-                    timeout=req_timeout,
+                status, data = self._send(
+                    f"{self.base_url}/chat/completions", headers, payload, req_timeout
                 )
-            except timeout_types:
+            except LLMError:
+                raise
+            except (_RequestExpired, *timeout_types):
                 last_err = LLMTimeoutError(f"Hết thời gian chờ LLM sau {req_timeout:.1f} s")
                 logger.warning("Gọi LLM thất bại (lần %d): %s", attempt + 1, safe_error_summary(last_err))
             except Exception as exc:  # noqa: BLE001 - lỗi mạng/transport
@@ -167,10 +243,8 @@ class OpenAICompatibleClient:
                 last_err = LLMConnectionError(f"Không kết nối được LLM ({type(exc).__name__})")
                 logger.warning("Gọi LLM thất bại (lần %d): %s", attempt + 1, safe_error_summary(last_err))
             else:
-                status = int(getattr(resp, "status_code", 0) or 0)
                 if status < 400:
                     try:
-                        data = resp.json()
                         return data["choices"][0]["message"]["content"].strip()
                     except Exception as exc:  # noqa: BLE001
                         raise LLMError(f"Phản hồi LLM không hợp lệ: {type(exc).__name__}") from None

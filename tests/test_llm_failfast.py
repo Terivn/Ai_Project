@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import threading
 import time
 
 import pytest
@@ -220,4 +222,78 @@ def test_loi_ket_noi_khong_mang_thong_bao_goc(no_sleep, caplog):
         client.chat("s", "u")
     assert "SECRET-BODY" not in str(err.value) and "SECRET-BODY" not in caplog.text
     assert "ConnectionError" in str(err.value)
+
+
+# ----------------------------------------- review #35 (B) R-01: deadline tổng thật sự
+class _Drip:
+    """HTTP 200 với body nhỏ giọt: mỗi khối đến trước read timeout của requests,
+    nhưng cả body kéo dài ``n * gap`` giây (requests không tự cắt trường hợp này)."""
+
+    status_code = 200
+
+    def __init__(self, n: int, gap: float):
+        self.n, self.gap = n, gap
+        self.sent = 0
+        self.closed = False
+
+    def iter_content(self, chunk_size=8192):
+        for _ in range(self.n):
+            threading.Event().wait(self.gap)
+            self.sent += 1
+            yield b" "  # khoảng trắng hợp lệ trước JSON
+        yield json.dumps({"choices": [{"message": {"content": "x [S1]"}}]}).encode("utf-8")
+
+    def close(self):
+        self.closed = True
+
+
+class _Hang(_Transport):
+    """Máy chủ nhận kết nối rồi treo: post() không trả về trong 3 s."""
+
+    def post(self, url, **kwargs):
+        self.calls += 1
+        self.timeouts.append(kwargs.get("timeout"))
+        threading.Event().wait(3)
+        return _Resp(200)
+
+
+def test_r01_body_nho_giot_khong_vuot_tong_ngan_sach(no_sleep):
+    drip = _Drip(n=200, gap=0.02)  # ~4 s nếu đọc hết
+    client = _client(_Transport(drip, drip), timeout=10, total_budget=0.3, max_retries=1)
+    t0 = time.perf_counter()
+    with pytest.raises((LLMTimeoutError, LLMBudgetExceeded)):
+        client.chat("s", "u")
+    assert time.perf_counter() - t0 < 0.3 + 0.5
+    # Thread nền dừng đọc và đóng kết nối ngay sau hạn, không đọc hết 4 s.
+    threading.Event().wait(0.2)
+    assert drip.closed and drip.sent < 200
+
+
+def test_r01_request_treo_khong_vuot_tong_ngan_sach(no_sleep):
+    transport = _Hang()
+    client = _client(transport, timeout=10, total_budget=0.3, max_retries=2)
+    t0 = time.perf_counter()
+    with pytest.raises((LLMTimeoutError, LLMBudgetExceeded)):
+        client.chat("s", "u")
+    assert time.perf_counter() - t0 < 0.3 + 0.5
+    assert transport.calls == 1 and transport.timeouts == [pytest.approx(0.3, abs=0.05)]
+
+
+def test_r01_answerer_fallback_extractive_khi_het_han(mini_rag, no_sleep):
+    settings, index = mini_rag
+    answerer = RAGAnswerer(settings, index=index)
+    answerer.llm = _client(_Hang(), timeout=10, total_budget=0.3, max_retries=1)
+    t0 = time.perf_counter()
+    ans = answerer.ask("Lao động nữ được nghỉ thai sản bao lâu?")
+    assert time.perf_counter() - t0 < 0.3 + 1.0
+    assert ans.mode == "extractive" and ans.llm_fallback is True
+    assert ans.llm_error_type in {"timeout", "budget"}
+    assert ans.evidence_sufficient and "06 tháng" in ans.answer
+
+
+def test_r01_body_doc_theo_khoi_van_tra_loi_binh_thuong(no_sleep):
+    resp = _Drip(n=3, gap=0.0)
+    transport = _Transport(resp)
+    assert _client(transport).chat("s", "u") == "x [S1]"
+    assert resp.closed and transport.calls == 1
 

@@ -330,7 +330,9 @@ từ chối thay vì đưa ra câu trả lời thiếu căn cứ.
   (`LLMConfigError`); 408/429/5xx, timeout, lỗi mạng thử lại tối đa
   `llm_max_retries` lần (mặc định 1) với backoff `llm_retry_backoff`
   (0,5 s). Tổng thời gian kể cả thử lại không vượt `llm_total_budget`
-  (25 s): timeout của request cuối được cắt theo thời gian còn lại. Endpoint
+  (25 s): timeout của request cuối được cắt theo thời gian còn lại, và mỗi
+  request bị giới hạn theo đồng hồ thực (thread nền + đọc body theo khối), nên
+  phản hồi nhỏ giọt hay máy chủ treo cũng không kéo dài quá hạn (#35 R-01). Endpoint
   cloud thiếu key thì báo lỗi ngay, không gửi request. Thông báo lỗi được lọc
   để không chứa API key.
 - `Answer` ghi `llm_error_type` (config/timeout/rate_limit/server/connection/
