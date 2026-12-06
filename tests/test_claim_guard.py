@@ -135,9 +135,122 @@ def test_unsupported_sentence_is_removed_but_llm_answer_kept(mini_rag):
 
 
 def test_llm_refusal_is_kept_without_fallback(mini_rag):
-    ans = _answerer(mini_rag, "Không tìm thấy đủ căn cứ trong ngữ liệu để trả lời câu hỏi này.").ask(QUESTION)
+    refusal = "Không tìm thấy đủ căn cứ trong ngữ liệu để trả lời câu hỏi này."
+    ans = _answerer(mini_rag, refusal).ask(QUESTION)
     assert ans.claim_guard == "refusal"
     assert ans.llm_fallback is False and ans.evidence_sufficient is False
+    # Refusal thuần túy được giữ nguyên văn, không bị guard can thiệp.
+    assert ans.answer == refusal and ans.mode == "llm:scripted"
+    assert not any(CLAIM_GUARD_WARNING in w for w in ans.warnings)
+
+
+# ------------------------------------------- #36 R-01: refusal không miễn guard
+@pytest.mark.parametrize(
+    "template",
+    [
+        # Ví dụ của reviewer: câu từ chối + một câu sai số liệu (nguồn: 06 tháng).
+        (
+            "Không tìm thấy đủ căn cứ để trả lời câu hỏi này. "
+            "Tuy nhiên, lao động nữ được nghỉ thai sản 12 tháng [S{i}]."
+        ),
+        # Gộp vào cùng một câu: cụm từ chối không được che claim sai.
+        "Không tìm thấy đủ căn cứ, tuy nhiên lao động nữ được nghỉ thai sản 12 tháng [S{i}].",
+        # Claim sai Điều đi kèm lời từ chối.
+        (
+            "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có. "
+            "Theo Điều 140, lao động nữ được nghỉ 06 tháng [S{i}]."
+        ),
+    ],
+)
+def test_refusal_with_flagged_claim_is_not_returned_verbatim(mini_rag, template):
+    from legal_rag.generate.postprocess import is_refusal
+    from legal_rag.generate.prompts import refusal_message
+
+    ans = _answerer(mini_rag, template).ask(QUESTION)
+    assert "12 tháng" not in ans.answer and "Điều 140" not in ans.answer
+    # Vẫn là từ chối (không lật sang trả lời extractive), không tính là fallback.
+    assert ans.answer == refusal_message() and is_refusal(ans.answer)
+    assert ans.mode == "llm:scripted" and ans.llm_fallback is False
+    assert ans.claim_guard == "filtered" and ans.evidence_sufficient is False
+    assert not ans.citations
+    assert any(CLAIM_GUARD_WARNING in w and "từ chối" in w for w in ans.warnings)
+
+
+def test_refusal_with_supported_explanation_is_kept(mini_rag):
+    """Refusal kèm câu giải thích được nguồn hỗ trợ: mọi câu đã qua verifier → giữ."""
+    template = (
+        "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. "
+        "Ngữ liệu chỉ quy định lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng [S{i}]."
+    )
+    ans = _answerer(mini_rag, template).ask(QUESTION)
+    assert ans.claim_guard == "refusal" and ans.llm_fallback is False
+    assert "06 tháng" in ans.answer and ans.citations
+    assert ans.evidence_sufficient is False
+
+
+# -------------------------- #36 R-02: claim bị gắn cờ không được đi qua guard
+R02_TEMPLATE = (
+    "Theo quy định:\n"
+    "- Theo Điều 1, lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng [S{i}].\n"
+    "- Thời gian nghỉ trước khi sinh không quá 02 tháng [S{i}].\n"
+    "- Theo Điều 140, thời gian nghỉ thai sản là 06 tháng [S{i}].\n"
+    "- Lao động nữ được nghỉ thai sản 06 tháng [S{i}]."
+)
+
+
+SRC_1 = SourceInfo(  # giống Điều 1 của chỉ mục mini (tests/conftest.py)
+    text="Luật Lao động 2019 Điều 1. Nghỉ thai sản 1. Lao động nữ được nghỉ thai sản "
+    "trước và sau khi sinh con là 06 tháng; thời gian nghỉ trước khi sinh không quá 02 tháng.",
+    article_no="1",
+    clause="1",
+)
+
+
+def test_r02_aggregate_passes_but_wrong_article_is_flagged():
+    text = R02_TEMPLATE.replace("{i}", "1")
+    rep = verify_claims(text, {1: SRC_1})
+    # 3 claim đúng + 1 claim sai Điều: tổng vẫn đạt ngưỡng, guard tổng không kích hoạt.
+    assert rep.claim_support == pytest.approx(0.75)
+    assert not rep.number_mismatch and rep.invalid_marker_ratio == 0.0
+    assert not rep.needs_guard
+    assert [c.text for c in rep.flagged_claims] == ["- Theo Điều 140, thời gian nghỉ thai sản là 06 tháng [S1]."]
+    kept = rep.without_flagged(text)
+    assert "Điều 140" not in kept
+    assert kept.splitlines() == [
+        "Theo quy định:",
+        "- Theo Điều 1, lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng [S1].",
+        "- Thời gian nghỉ trước khi sinh không quá 02 tháng [S1].",
+        "- Lao động nữ được nghỉ thai sản 06 tháng [S1].",
+    ]
+
+
+def test_without_flagged_inline_sentence_keeps_spacing():
+    text = "Được nghỉ 06 tháng [S1]. Theo Điều 140, nghỉ 06 tháng [S1]. Trước sinh không quá 02 tháng [S1]."
+    rep = verify_claims(text, {1: SRC_139})
+    assert rep.without_flagged(text) == "Được nghỉ 06 tháng [S1]. Trước sinh không quá 02 tháng [S1]."
+
+
+def test_r02_wrong_article_claim_removed_from_llm_answer(mini_rag):
+    ans = _answerer(mini_rag, R02_TEMPLATE).ask(QUESTION)
+    assert ans.mode == "llm:scripted" and ans.llm_fallback is False
+    assert ans.claim_guard == "filtered"
+    assert "Điều 140" not in ans.answer
+    assert "02 tháng" in ans.answer and ans.answer.count("06 tháng") == 2
+    assert "\n- " in ans.answer  # giữ bố cục gạch đầu dòng
+    # Metric giữ nguyên công thức: claim_support tính trên đầu ra LLM gốc.
+    assert ans.claim_support == pytest.approx(0.75)
+    assert any(CLAIM_GUARD_WARNING in w and "Điều 140" in w for w in ans.warnings)
+
+
+def test_r02_filtered_is_not_counted_as_fallback(mini_rag):
+    settings, index = mini_rag
+    ev = Evaluator(settings, index=index)
+    ev.answerer.llm = _ScriptedLLM(R02_TEMPLATE)
+    rows = [{"id": "q1", "question": QUESTION, "doc_id": index.docs[0].doc_id,
+             "gold_articles": ["1"], "answer_contains": ["06 tháng"]}]
+    report = ev.evaluate(rows, progress=False)
+    assert report["claims"]["guard"] == {"filtered": 1}
+    assert report["generation"]["llm_fallback_count"] == 0
 
 
 def test_no_answer_cites_missing_chunk_or_wrong_number(mini_rag):
