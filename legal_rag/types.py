@@ -136,6 +136,13 @@ class Answer:
     llm_fallback: bool = False
     retrieval: RetrievalTrace = field(default_factory=RetrievalTrace)
     latency_ms: float = 0.0
+    # Tách thời gian để báo cáo eval không gộp truy hồi với sinh câu trả lời (#1).
+    retrieval_ms: float = 0.0
+    generation_ms: float = 0.0
+    # ``llm_used`` = câu trả lời thực sự do LLM sinh; ``llm_error`` = loại + mô tả
+    # ngắn của lỗi LLM khi phải fallback (không bao giờ chứa API key).
+    llm_used: bool = False
+    llm_error: str = ""
     warnings: list[str] = field(default_factory=list)
     debug: dict[str, Any] = field(default_factory=dict)
 
@@ -148,8 +155,12 @@ class Answer:
             "evidence_sufficient": self.evidence_sufficient,
             "mode": self.mode,
             "llm_fallback": self.llm_fallback,
+            "llm_used": self.llm_used,
+            "llm_error": self.llm_error,
             "retrieval": self.retrieval.to_dict(),
             "latency_ms": round(float(self.latency_ms), 2),
+            "retrieval_ms": round(float(self.retrieval_ms), 2),
+            "generation_ms": round(float(self.generation_ms), 2),
             "warnings": self.warnings,
             "debug": self.debug,
         }

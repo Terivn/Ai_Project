@@ -7,6 +7,8 @@ import logging
 import os
 import time
 
+from .errors import safe_error_summary
+
 logger = logging.getLogger(__name__)
 
 
@@ -71,7 +73,8 @@ class OpenAICompatibleClient:
                 return data["choices"][0]["message"]["content"].strip()
             except Exception as exc:  # noqa: BLE001
                 last_err = exc
-                logger.warning("Gọi LLM thất bại (lần %d): %s", attempt + 1, exc)
+                # Chỉ log tên lớp + mã HTTP, không log body phản hồi (#33 R-01).
+                logger.warning("Gọi LLM thất bại (lần %d): %s", attempt + 1, safe_error_summary(exc))
                 if attempt < self.max_retries:
                     time.sleep(1.5 * (attempt + 1))
         raise LLMError(f"Không gọi được LLM: {last_err}")

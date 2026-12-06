@@ -118,8 +118,49 @@ Chạy lại:
 
 ```powershell
 cd E:\Ai_Project
-& $PY -m legal_rag eval
+& $PY -m legal_rag eval --warmup 3
 ```
+
+Từ #1 (W1-C1), lệnh `eval`:
+
+- mặc định chạy **extractive**, bỏ qua `LEGAL_RAG_LLM_PROVIDER` trong `.env`;
+  thêm `--llm` để đo chế độ LLM, `--no-llm` để ép extractive;
+- chạy `--warmup N` câu đầu (mặc định 3) để nạp model/cache, không tính điểm
+  và không tính độ trễ;
+- `--out <thư mục>` để ghi báo cáo ra chỗ khác, không ghi đè bản chính.
+  `data/eval/results.json|md` là nguồn số chính thức: chỉ **lệnh chuẩn** (bộ
+  `data/eval/questions.jsonl`, extractive, `k=10`, embedder/reranker mặc định)
+  được ghi vào đó khi không có `--out`. Run khác chuẩn (`--llm`, `--questions`
+  khác, `--k` khác, `--embedder`/`--reranker`) mà thiếu `--out` sẽ bị từ chối
+  (mã thoát 2); muốn thay báo cáo chính thức có chủ đích thì truyền
+  `--out data/eval`. Kiểm tra theo **cấu hình hiệu lực**: biến môi trường
+  `LEGAL_RAG_*` đổi một tham số quyết định kết quả (chỉ mục, embedder, reranker,
+  fusion, các `top_k_*`, `article_ranking`, `expand_parent`, `min_confidence`, …;
+  danh sách ở `legal_rag/eval/protocol.py`) khỏi mặc định của `Settings` cũng tính
+  là khác chuẩn, ví dụ `LEGAL_RAG_RERANKER=none` (#33 R-04a);
+- ghi thêm vào báo cáo: `settings.mode` (chế độ **cấu hình**), `settings.method`,
+  `warmup` (số lượt **thực sự** chạy) và `warmup_requested`,
+  `index_manifest_hash`, `git` (`commit` đầy đủ, `state` = clean | dirty |
+  unknown), `provenance_warnings`, `generation` (số câu theo chế độ,
+  `mode_effective` = chế độ **thực tế** suy từ từng câu, `llm_used`,
+  `llm_fallback`, lỗi LLM theo loại) và `latency_ms.retrieval` /
+  `latency_ms.generation`; mỗi câu có `answer_mode`, `llm_used`, `llm_fallback`,
+  `llm_error`, `retrieval_ms`, `generation_ms`. `generation_ms` là phần thời
+  gian còn lại sau truy hồi (gồm sinh câu trả lời và hậu xử lý);
+- sha256 bộ câu hỏi và `index_manifest_hash` lấy **lúc nạp** (bộ câu hỏi đọc
+  một lần, hash trên đúng byte đã chấm); nếu file trên đĩa đổi trong lúc chạy,
+  báo cáo giữ định danh lúc nạp và ghi vào `provenance_warnings`. Evaluator và
+  `/health` dùng chung một contract manifest (`legal_rag/index/manifest.py`):
+  object JSON có `n_chunks`, `n_docs`, `n_parents` là số nguyên; manifest sai
+  contract thì `/health` báo degraded và báo cáo eval có hash rỗng (#33 R-02).
+  Kiểm tra provenance đầy đủ của chỉ mục vẫn là `scripts/verify_index.py` (B3);
+- `llm_error`, cảnh báo và log chỉ ghi **mã lỗi an toàn** (tên lớp, loại lỗi,
+  mã HTTP, ví dụ `LLMError: HTTP 401`), không bao giờ ghi nội dung phản hồi của
+  nhà cung cấp.
+- `index_manifest_hash` là sha256 của **nội dung** `manifest.json` đã chuẩn hoá
+  JSON (`sort_keys`), nên checkout CRLF (Windows, git autocrlf) hay LF cho cùng
+  giá trị; 12 ký tự đầu trùng `index_version` của `/health`. Giá trị này khác
+  sha256 tính theo byte của file (byte phụ thuộc CRLF/LF của checkout).
 
 hoặc:
 
@@ -163,15 +204,23 @@ Citation F1 0,907; contains_rate 0,92 (artifact gốc **NOT_AVAILABLE** — số
 `settings` để tái lập đúng snapshot. Không trộn số giữa các lần chạy khác cấu
 hình.
 
+**Báo cáo chính thức theo quy ước #1:** [`data/eval/results.md`](../data/eval/results.md)
+và `data/eval/results.json`, sinh ngày 06/12/2026 bằng lệnh chuẩn
+`python -m legal_rag eval --warmup 3` trên commit `7a33a40` (git clean, MiniLM,
+dense bật, extractive, Windows 11 chỉ CPU). Bộ câu hỏi được đọc đúng byte trong
+git (LF), nên sha256 trong báo cáo (`f2dbc8c6…`) khớp file trong repo. Số của
+lần chạy đó xem trong chính báo cáo; bảng trên là snapshot cũ sau #12.
+
 **Provenance của bảng trên:** artifact đầy đủ (per-question, `git_commit`,
 `dataset.sha256`, `index.stats()`, `settings`, `generated_at`) được lưu tại
 [`docs/eval/w1-a1-results.json`](eval/w1-a1-results.json) và bảng tóm tắt tại
 [`docs/eval/w1-a1-results.md`](eval/w1-a1-results.md). Đây là bản chạy trên
 đúng head của nhánh `feat/w1-a1-article-ranking`; commit/trạng thái dirty và
-định danh index được ghi trong file. `data/eval/results.json` vẫn bị
-`.gitignore` (output tạm), nên artifact trong `docs/eval/` mới là bản được
-đính kèm để review. Baseline trước #12 không còn artifact gốc — ghi
-`NOT_AVAILABLE` thay vì dựng lại số.
+định danh index được ghi trong file. Từ #1 (W1-C1), `data/eval/results.json|md`
+không còn bị `.gitignore` và là nguồn số chính thức của lần chạy chuẩn
+(`python -m legal_rag eval --warmup 3`); artifact trong `docs/eval/` là snapshot
+lịch sử của #12, giữ nguyên để đối chiếu. Baseline trước #12 không còn artifact
+gốc — ghi `NOT_AVAILABLE` thay vì dựng lại số.
 
 Độ trễ trung bình bị kéo lên bởi câu đầu tiên (nạp model embedding); p50 phản
 ánh tốt hơn tốc độ ổn định sau khi model đã sẵn sàng.

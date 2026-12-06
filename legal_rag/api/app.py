@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import collections
 import copy
-import hashlib
 import json
 import logging
 import subprocess
@@ -38,6 +37,7 @@ from pydantic import BaseModel, Field
 from .. import __version__
 from ..config import Settings, default_settings
 from ..generate.llm import effective_api_key, effective_base_url
+from ..index.manifest import MANIFEST_REQUIRED_NUMERIC, manifest_identity, read_index_manifest
 
 logger = logging.getLogger(__name__)
 
@@ -160,51 +160,19 @@ class _State:
         return self._offline_answerer
 
 
-_MANIFEST_REQUIRED_NUMERIC = ("n_chunks", "n_docs", "n_parents")
+# Contract manifest và định danh dùng chung với evaluator (#33 R-02):
+# ``legal_rag/index/manifest.py``. Giữ tên cũ để không đổi chỗ gọi.
+_MANIFEST_REQUIRED_NUMERIC = MANIFEST_REQUIRED_NUMERIC
 
 
 def _read_index_manifest(settings: Settings) -> dict:
-    """Đọc manifest chỉ mục và validate contract tối thiểu.
-
-    - File không tồn tại, IO/parse lỗi → trả {} (health báo degraded).
-    - JSON là array/scalar (ví dụ ``[1]``) → trả {} + warning, tránh gọi
-      ``manifest.get()`` trên list và gây HTTP 500 (R-03a).
-    - Object thiếu trường số bắt buộc / sai kiểu → trả {} + warning.
-    """
-    path = settings.index_dir / "manifest.json"
-    if not path.exists():
-        return {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError, ValueError):
-        return {}
-    if not isinstance(data, dict):
-        logger.warning(
-            "manifest.json là %s, trả {} (health báo degraded, không cấp identity)",
-            type(data).__name__,
-        )
-        return {}
-    invalid = [
-        key
-        for key in _MANIFEST_REQUIRED_NUMERIC
-        if not isinstance(data.get(key), int) or isinstance(data.get(key), bool)
-    ]
-    if invalid:
-        logger.warning(
-            "manifest.json thiếu/sai kiểu trường %s, trả {} "
-            "(health báo degraded, không cấp identity)",
-            ", ".join(invalid),
-        )
-        return {}
-    return data
+    """Đọc manifest chỉ mục; ``{}`` khi thiếu/hỏng/sai contract (health báo degraded)."""
+    return read_index_manifest(settings.index_dir)
 
 
 def _identity_from_manifest(manifest: dict) -> str:
-    """Băm manifest chuẩn hoá (không phụ thuộc thứ tự key)."""
-    if not manifest:
-        return ""
-    canonical = json.dumps(manifest, sort_keys=True, ensure_ascii=False)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+    """12 ký tự đầu sha256 của manifest chuẩn hoá (không phụ thuộc thứ tự key)."""
+    return manifest_identity(manifest, 12)
 
 
 # ---------------------------------------------------------------- LRU cache

@@ -215,12 +215,63 @@ def cmd_eval(args: argparse.Namespace) -> int:
     from .eval import Evaluator
 
     settings = _settings_from_args(args)
-    questions = Path(args.questions) if args.questions else settings.eval_dir / "questions.jsonl"
+    offline_aliases = {"extractive", "offline", "none", ""}
+    provider = (settings.llm_provider or "").lower()
+    if getattr(args, "llm", False):
+        if provider in offline_aliases:
+            print(
+                "--llm cần LEGAL_RAG_LLM_PROVIDER khác 'extractive' (ví dụ openai/ollama).",
+                file=sys.stderr,
+            )
+            return 2
+    else:
+        # Eval mặc định extractive: không để .env bật LLM ngầm (sự cố 30/30 câu
+        # 401 → fallback). Muốn đo LLM phải truyền --llm rõ ràng.
+        if provider not in offline_aliases:
+            print(
+                f"• Bỏ qua LEGAL_RAG_LLM_PROVIDER={settings.llm_provider}: eval mặc định "
+                "chạy extractive. Thêm --llm để đo chế độ LLM.",
+                file=sys.stderr,
+            )
+        settings.llm_provider = "extractive"
+    official_questions = settings.eval_dir / "questions.jsonl"
+    questions = Path(args.questions) if args.questions else official_questions
     if not questions.exists():
         print(f"Không tìm thấy bộ câu hỏi: {questions}", file=sys.stderr)
         return 2
+    # data/eval/results.json|md là nguồn số chính thức (README trỏ tới). Chỉ lệnh
+    # chuẩn mới được ghi vào đó khi không có --out; run khác chuẩn (LLM, bộ câu
+    # khác, k khác, embedder/reranker khác) phải ghi ra chỗ khác (#33 R-04).
+    # Kiểm tra cả cấu hình hiệu lực từ biến môi trường LEGAL_RAG_* (#33 R-04a).
+    from .eval.protocol import env_deviations
+
+    deviations = []
+    if questions.resolve() != official_questions.resolve():
+        deviations.append(f"--questions {questions}")
+    if getattr(args, "llm", False):
+        deviations.append("--llm")
+    if args.k != 10:
+        deviations.append(f"--k {args.k}")
+    for name in ("embedder", "reranker"):
+        if getattr(args, name, None) is not None:
+            deviations.append(f"--{name} {getattr(args, name)}")
+    deviations += env_deviations(settings)
+    if deviations and not getattr(args, "out", None):
+        print(
+            "Lần chạy này khác lệnh eval chuẩn ("
+            + ", ".join(deviations)
+            + ") nên không ghi đè báo cáo chính thức "
+            f"{settings.eval_dir / 'results.json'}.\n"
+            "Thêm --out <thư mục> để ghi ra chỗ khác (truyền --out "
+            f"{settings.eval_dir} nếu thật sự muốn thay báo cáo chính thức).",
+            file=sys.stderr,
+        )
+        return 2
     index = _load_index(settings)
-    report = Evaluator(settings, index=index).run(questions, k=args.k)
+    out_dir = Path(args.out) if getattr(args, "out", None) else settings.eval_dir
+    report = Evaluator(settings, index=index).run(
+        questions, k=args.k, out_dir=out_dir, warmup=args.warmup
+    )
     print()
     _dump(
         {
@@ -230,9 +281,11 @@ def cmd_eval(args: argparse.Namespace) -> int:
             "answers": report["answers"],
             "refusal": report["refusal"],
             "latency_ms": report["latency_ms"],
+            "generation": report.get("generation", {}),
+            "settings": {"mode": report["settings"].get("mode"), "warmup": report.get("warmup")},
         }
     )
-    print(f"\nBáo cáo: {settings.eval_dir / 'results.md'}")
+    print(f"\nBáo cáo: {out_dir / 'results.md'}")
     return 0
 
 
@@ -338,6 +391,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval = sub.add_parser("eval", help="chạy đánh giá trên bộ câu hỏi vàng")
     p_eval.add_argument("--questions", default=None)
     p_eval.add_argument("--k", type=int, default=10)
+    p_eval.add_argument(
+        "--warmup", type=int, default=3,
+        help="số câu chạy trước để nạp model/cache, không tính điểm (mặc định 3)",
+    )
+    p_eval.add_argument("--out", default=None, help="thư mục ghi results.json/results.md")
+    llm_group = p_eval.add_mutually_exclusive_group()
+    llm_group.add_argument(
+        "--llm", dest="llm", action="store_true",
+        help="đo chế độ LLM theo LEGAL_RAG_LLM_PROVIDER (mặc định: extractive)",
+    )
+    llm_group.add_argument(
+        "--no-llm", dest="llm", action="store_false", help="ép chế độ extractive (mặc định)"
+    )
+    p_eval.set_defaults(llm=False)
     add_common(p_eval)
     p_eval.set_defaults(func=cmd_eval)
 

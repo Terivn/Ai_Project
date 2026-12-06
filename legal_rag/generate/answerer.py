@@ -11,6 +11,7 @@ from ..ingest.token_counter import TokenizerUnavailableError, load_sentence_tran
 from ..index.retriever import LegalIndex, SearchResult
 from ..types import Answer, Citation
 from . import extractive
+from .errors import safe_error_summary
 from .llm import LLMError, build_llm
 from .postprocess import is_refusal, rewrite_citation_markers
 from .prompts import SYSTEM_PROMPT, build_context, build_user_prompt, refusal_message
@@ -49,6 +50,38 @@ class RAGAnswerer:
         reranker: str | None = None,
         expand_parent: bool | None = None,
     ) -> Answer:
+        """Trả lời câu hỏi; đo riêng thời gian truy hồi và sinh câu trả lời."""
+        timing: dict[str, float] = {}
+        t0 = time.perf_counter()
+        answer = self._ask(
+            question,
+            top_k=top_k,
+            doc_ids=doc_ids,
+            doc_type=doc_type,
+            method=method,
+            reranker=reranker,
+            expand_parent=expand_parent,
+            timing=timing,
+        )
+        total_ms = (time.perf_counter() - t0) * 1000
+        answer.latency_ms = total_ms
+        answer.retrieval_ms = timing.get("retrieval_ms", 0.0)
+        answer.generation_ms = max(0.0, total_ms - answer.retrieval_ms)
+        answer.llm_used = answer.mode.startswith("llm:")
+        return answer
+
+    def _ask(
+        self,
+        question: str,
+        *,
+        top_k: int | None = None,
+        doc_ids: list[str] | None = None,
+        doc_type: str | None = None,
+        method: str = "hybrid",
+        reranker: str | None = None,
+        expand_parent: bool | None = None,
+        timing: dict[str, float] | None = None,
+    ) -> Answer:
         t0 = time.perf_counter()
         question = (question or "").strip()
         if not question:
@@ -72,6 +105,8 @@ class RAGAnswerer:
             # ``or article_ranking`` khiến ablation không tách được hai yếu tố.
             expand_parent=expand_parent if expand_parent is not None else self.settings.expand_parent,
         )
+        if timing is not None:
+            timing["retrieval_ms"] = (time.perf_counter() - t0) * 1000
         chunks = result.chunks
         trace = result.trace
         analysis = result.analysis
@@ -155,6 +190,7 @@ class RAGAnswerer:
 
         warnings: list[str] = []
         llm_fallback = False
+        llm_error = ""
         if self.llm is not None:
             try:
                 token_count = None
@@ -215,8 +251,11 @@ class RAGAnswerer:
                 warnings.append(f"Tokenizer không khả dụng ({exc}); đã dùng trích xuất offline.")
                 llm_fallback = True
             except LLMError as exc:
-                logger.warning("LLM lỗi, chuyển sang extractive: %s", exc)
-                warnings.append(f"LLM không khả dụng ({exc}); đã dùng trích xuất offline.")
+                # Không đưa thông báo gốc (có thể chứa body của nhà cung cấp) ra
+                # API/báo cáo/log: chỉ tên lớp, loại lỗi và mã HTTP (#33 R-01).
+                llm_error = safe_error_summary(exc)
+                logger.warning("LLM lỗi, chuyển sang extractive: %s", llm_error)
+                warnings.append(f"LLM không khả dụng ({llm_error}); đã dùng trích xuất offline.")
                 llm_fallback = True
 
         # --- Extractive offline
@@ -247,6 +286,7 @@ class RAGAnswerer:
             evidence_sufficient=sufficient,
             mode="extractive",
             llm_fallback=llm_fallback,
+            llm_error=llm_error,
             retrieval=trace,
             latency_ms=(time.perf_counter() - t0) * 1000,
             warnings=warnings,

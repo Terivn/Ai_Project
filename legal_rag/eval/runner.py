@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..config import Settings
 from ..generate.answerer import RAGAnswerer
+from ..index.manifest import manifest_identity, read_index_manifest
 from ..index.retriever import LegalIndex
 from .metrics import (
     QuestionResult,
@@ -28,27 +29,54 @@ from .metrics import (
 )
 
 
+def _parse_questions(text: str) -> list[dict]:
+    return [json.loads(line) for line in (raw.strip() for raw in text.splitlines()) if line]
+
+
 def load_questions(path: str | Path) -> list[dict]:
-    rows: list[dict] = []
-    with Path(path).open(encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if line:
-                rows.append(json.loads(line))
-    return rows
+    return _parse_questions(Path(path).read_text(encoding="utf-8"))
 
 
-def _git_commit() -> str:
-    """SHA ngắn của commit hiện tại (rỗng nếu không chạy trong git repo)."""
-    try:
+def _git_info() -> dict[str, str]:
+    """``commit`` (SHA đầy đủ), ``short`` và ``state``: clean | dirty | unknown.
+
+    Không lấy được trạng thái thì ghi ``unknown``, không mặc định là clean
+    (#33 R-02). ``dirty`` chỉ xét file đã được git theo dõi.
+    """
+    root = Path(__file__).resolve().parents[2]
+
+    def run(*args: str) -> str:
         return subprocess.check_output(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=Path(__file__).resolve().parents[2],
-            text=True,
-            stderr=subprocess.DEVNULL,
+            ["git", *args], cwd=root, text=True, stderr=subprocess.DEVNULL
         ).strip()
+
+    try:
+        full = run("rev-parse", "HEAD")
     except Exception:  # pragma: no cover - môi trường không có git
-        return ""
+        return {"commit": "", "short": "", "state": "unknown"}
+    try:
+        state = "dirty" if run("status", "--porcelain", "--untracked-files=no") else "clean"
+    except Exception:  # pragma: no cover
+        state = "unknown"
+    return {"commit": full, "short": full[:7], "state": state}
+
+
+def _git_commit(info: dict[str, str] | None = None) -> str:
+    """SHA ngắn, thêm ``+dirty`` nếu có thay đổi chưa commit (rỗng nếu không có git)."""
+    info = info or _git_info()
+    short = info.get("short", "")
+    return f"{short}+dirty" if short and info.get("state") == "dirty" else short
+
+
+def _manifest_hash(index_dir: str | Path) -> str:
+    """sha256 đầy đủ của ``manifest.json`` chuẩn hoá — định danh chỉ mục đã dùng để đo.
+
+    Dùng đúng contract và cách băm của ``/health`` (``legal_rag/index/manifest.py``,
+    #33 R-02): manifest không phải object, hoặc thiếu/sai kiểu ``n_chunks``,
+    ``n_docs``, ``n_parents`` thì không có hash, như ``/health`` báo degraded. Băm
+    JSON chuẩn hoá nên CRLF/LF cho cùng giá trị; 12 ký tự đầu là ``index_version``.
+    """
+    return manifest_identity(read_index_manifest(index_dir), None)
 
 
 def _retrieved_keys(debug: dict) -> list[tuple[str, str]]:
@@ -68,6 +96,9 @@ class Evaluator:
     ) -> None:
         self.settings = settings
         self.index = index or LegalIndex.load(settings)
+        # Định danh chỉ mục lấy **lúc nạp**, không phải lúc ghi báo cáo, để báo
+        # cáo không nhận nhầm manifest bị thay trong lúc chạy (#33 R-02).
+        self.index_manifest_hash = _manifest_hash(settings.index_dir)
         self.answerer = answerer or RAGAnswerer(settings, index=self.index)
 
     def evaluate(
@@ -79,9 +110,23 @@ class Evaluator:
         method: str = "hybrid",
         reranker: str | None = None,
         expand_parent: bool | None = None,
+        warmup: int = 0,
     ) -> dict:
         results: list[QuestionResult] = []
         total = len(questions)
+        # Warmup: chạy vài câu đầu (không tính điểm, không tính độ trễ) để nạp
+        # model/cache trước khi đo — tránh câu đầu tiên làm lệch p95.
+        warmup_requested = max(0, int(warmup or 0))
+        warmup_rows = questions[:warmup_requested]
+        for row in warmup_rows:
+            self.answerer.ask(
+                str(row.get("question", "")).strip(),
+                top_k=k,
+                method=method,
+                reranker=reranker,
+                expand_parent=expand_parent,
+            )
+        warmup = len(warmup_rows)  # số lượt thực sự chạy (#33 R-03)
         for i, row in enumerate(questions, start=1):
             qid = str(row.get("id") or f"q{i:02d}")
             question = str(row.get("question", "")).strip()
@@ -101,6 +146,7 @@ class Evaluator:
                 expand_parent=expand_parent,
             )
             latency = (time.perf_counter() - t0) * 1000
+            retrieval_ms = float(getattr(ans, "retrieval_ms", 0.0) or 0.0)
 
             retrieved = _retrieved_keys(ans.debug)
             citations = [
@@ -124,8 +170,13 @@ class Evaluator:
                 answer=ans.answer,
                 confidence=ans.confidence,
                 evidence_sufficient=ans.evidence_sufficient,
-                answer_mode=ans.mode,
                 latency_ms=latency,
+                retrieval_ms=retrieval_ms,
+                generation_ms=max(0.0, latency - retrieval_ms),
+                answer_mode=ans.mode,
+                llm_used=bool(getattr(ans, "llm_used", ans.mode.startswith("llm:"))),
+                llm_fallback=bool(ans.llm_fallback),
+                llm_error=str(getattr(ans, "llm_error", "") or ""),
                 warnings=list(ans.warnings),
             )
 
@@ -171,16 +222,33 @@ class Evaluator:
                 print(f"[{i:02d}/{total}] {qid}: {status} ({latency:.0f} ms)")
 
         report = aggregate(results, k=k)
+        report["warmup"] = warmup
+        report["warmup_requested"] = warmup_requested
+        llm = getattr(self.answerer, "llm", None)
         report["settings"] = {
+            # Chế độ **cấu hình** của answerer (có client LLM hay không), không
+            # phải giá trị trong .env. Chế độ thực tế từng câu nằm ở
+            # ``generation.mode_counts`` / ``generation.mode_effective``.
+            "mode": f"llm:{llm.name}" if llm is not None else "extractive",
+            # method/reranker/expand_parent: giá trị thực sự truyền cho ``ask``
+            # (tham số của evaluate(), #28); None nghĩa là lấy từ settings.
+            "method": method,
+            "llm": (
+                f"{self.settings.llm_provider} / {self.settings.llm_model}"
+                if llm is not None
+                else "không dùng"
+            ),
             "embedder": self.settings.embedder,
-            "reranker": self.settings.reranker,
+            "reranker": reranker if reranker is not None else self.settings.reranker,
             "llm_provider": self.settings.llm_provider,
             "min_confidence": self.settings.min_confidence,
             "fusion": self.settings.fusion,
             "top_k_final": self.settings.top_k_final,
             # Các cờ quyết định kết quả truy hồi — phải ghi để tái lập (#12/R-07).
             "article_ranking": self.settings.article_ranking,
-            "expand_parent": self.settings.expand_parent,
+            "expand_parent": (
+                expand_parent if expand_parent is not None else self.settings.expand_parent
+            ),
             "allow_soft_filter": self.settings.allow_soft_filter,
             "query_expansion": self.settings.query_expansion,
         }
@@ -194,17 +262,50 @@ class Evaluator:
         out_dir: str | Path | None = None,
         k: int = 10,
         progress: bool = True,
+        warmup: int = 0,
     ) -> dict:
         questions_path = Path(questions_path)
-        questions = load_questions(questions_path)
-        report = self.evaluate(questions, k=k, progress=progress)
+        # Đọc bộ câu hỏi **một lần**: sha256 tính trên đúng byte đã dùng để chấm,
+        # không đọc lại file sau khi chạy (#33 R-02).
+        raw = questions_path.read_bytes()
+        dataset_sha = hashlib.sha256(raw).hexdigest()
+        questions = _parse_questions(raw.decode("utf-8"))
+        git = _git_info()
+        report = self.evaluate(questions, k=k, progress=progress, warmup=warmup)
         # Provenance: cùng dataset/sha256 + commit + cấu hình mới so sánh được.
+        try:
+            shown_path = questions_path.resolve().relative_to(Path(self.settings.root_dir).resolve())
+        except ValueError:
+            shown_path = questions_path
         report["dataset"] = {
-            "path": str(questions_path),
-            "sha256": hashlib.sha256(questions_path.read_bytes()).hexdigest(),
+            "path": shown_path.as_posix(),
+            "sha256": dataset_sha,
             "n_questions": len(questions),
         }
-        report["git_commit"] = _git_commit()
+        report["git"] = git
+        report["git_commit"] = _git_commit(git)
+        report["index_manifest_hash"] = self.index_manifest_hash
+        # File trên đĩa đổi trong lúc chạy: giữ định danh lúc nạp, ghi cảnh báo.
+        provenance_warnings = []
+        try:
+            now_sha = hashlib.sha256(questions_path.read_bytes()).hexdigest()
+        except OSError:
+            now_sha = ""
+        if now_sha != dataset_sha:
+            provenance_warnings.append(
+                "Bộ câu hỏi trên đĩa đã thay đổi trong lúc chạy; sha256 trong báo cáo "
+                "là của bản đã dùng để chấm."
+            )
+        if _manifest_hash(self.settings.index_dir) != self.index_manifest_hash:
+            provenance_warnings.append(
+                "manifest.json của chỉ mục đã thay đổi sau khi nạp; hash trong báo cáo "
+                "là của bản lúc nạp."
+            )
+        if git.get("state") != "clean":
+            provenance_warnings.append(
+                f"Trạng thái git: {git.get('state')} — số liệu có thể không ứng đúng commit."
+            )
+        report["provenance_warnings"] = provenance_warnings
         report["generated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         out_dir = Path(out_dir or self.settings.eval_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
