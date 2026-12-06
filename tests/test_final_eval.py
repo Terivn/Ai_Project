@@ -68,6 +68,9 @@ def test_one_command_writes_all_reports(mini_rag, tmp_path):
     assert (out / "results.json").exists() and (out / "final" / "ood_hard" / "results.json").exists()
     summary = fe.summarize(reports)
     assert summary["snapshot"]["mode"] == "extractive"
+    # Embedder của chỉ mục đã nạp (không phải giá trị cấu hình "auto").
+    assert summary["snapshot"]["embedder"].startswith("hashing")
+    assert summary["snapshot"]["dense"] is not None and summary["snapshot"]["git_state"]
     assert summary["sets"]["ood_hard"]["retrieval"] is None  # không có câu có đáp án
     assert "refuse" in summary["sets"]["ood_hard"]["behavior"]
     md = fe.to_markdown(summary)
@@ -108,4 +111,20 @@ def test_run_khac_chuan_khong_ghi_de_bao_cao_chinh_thuc(capsys):
     for argv in (["--llm"], ["--k", "5"]):
         assert fe.main(argv) == 2
         assert "--out" in capsys.readouterr().err
+
+
+def test_bien_moi_truong_khac_chuan_cung_khong_ghi_de(capsys, monkeypatch, tmp_path):
+    """Review #33 R-04a áp dụng cho cả lệnh báo cáo cuối: LEGAL_RAG_* đổi tham số
+    quyết định kết quả mà thiếu --out thì dừng trước khi chạy gì."""
+    monkeypatch.setenv("LEGAL_RAG_EVAL_DIR", str(tmp_path))  # lỡ chạy cũng không đụng data/eval
+    monkeypatch.setenv("LEGAL_RAG_RERANKER", "none")
+
+    def _must_not_run(*a, **kw):
+        raise AssertionError("không được chạy eval khi khác chuẩn mà thiếu --out")
+
+    monkeypatch.setattr(fe, "run", _must_not_run)
+    assert fe.main([]) == 2
+    err = capsys.readouterr().err
+    assert "LEGAL_RAG_RERANKER=none" in err and "--out" in err
+    assert list(tmp_path.iterdir()) == []
 

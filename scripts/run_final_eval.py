@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 from legal_rag.config import default_settings  # noqa: E402
 from legal_rag.eval import Evaluator  # noqa: E402
 from legal_rag.eval.analysis import classify, error_table  # noqa: E402
+from legal_rag.eval.protocol import env_deviations  # noqa: E402
 from legal_rag.index import LegalIndex  # noqa: E402
 
 SETS = ("questions", "ood_hard", "robustness", "ambiguous", "demo_questions")
@@ -90,8 +91,13 @@ def summarize(reports: dict[str, dict], k: int = 10, skipped: dict[str, str] | N
             "generated_at": dev.get("generated_at"),
             "git_commit": dev.get("git_commit"),
             "index_manifest_hash": dev.get("index_manifest_hash"),
+            "git_state": (dev.get("git") or {}).get("state"),
             "mode": (dev.get("settings") or {}).get("mode"),
-            "embedder": (dev.get("settings") or {}).get("embedder"),
+            # Embedder của chỉ mục **đã nạp** (cấu hình "auto" có thể rơi về hashing),
+            # kèm dense bật/tắt — cùng cách ghi với results.md của #1 (review #33 R-03).
+            "embedder": (dev.get("index") or {}).get("embedder")
+            or (dev.get("settings") or {}).get("embedder"),
+            "dense": (dev.get("index") or {}).get("dense"),
             "llm": (dev.get("settings") or {}).get("llm"),
             "warmup": dev.get("warmup"),
             "n_chunks": (dev.get("index") or {}).get("chunks"),
@@ -132,8 +138,10 @@ def to_markdown(summary: dict, k: int = 10) -> str:
     ]
     for key, label in (
         ("generated_at", "Thời điểm chạy (UTC)"), ("git_commit", "Git commit"),
+        ("git_state", "Trạng thái git"),
         ("index_manifest_hash", "sha256 manifest chỉ mục"), ("n_chunks", "Số chunk"),
-        ("embedder", "Embedder"), ("mode", "Chế độ trả lời"), ("llm", "LLM"), ("warmup", "Warmup"),
+        ("embedder", "Embedder của chỉ mục đã nạp"), ("dense", "Dense search"),
+        ("mode", "Chế độ trả lời"), ("llm", "LLM"), ("warmup", "Warmup"),
     ):
         value = snap.get(key)
         if key == "index_manifest_hash" and value:
@@ -201,10 +209,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--llm", action="store_true", help="đo chế độ LLM theo LEGAL_RAG_LLM_PROVIDER")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
-    # Cùng quy ước với `python -m legal_rag eval` (#1, review #33 R-04): chỉ lần
-    # chạy chuẩn (extractive, k=10) mới ghi vào data/eval/ chính thức khi không
-    # có --out.
+    settings = default_settings()
+    # Cùng quy ước với `python -m legal_rag eval` (#1, review #33 R-04/R-04a): chỉ
+    # lần chạy chuẩn (extractive, k=10, không biến LEGAL_RAG_* nào đổi tham số quyết
+    # định kết quả) mới ghi vào data/eval/ chính thức khi không có --out.
     deviations = [flag for flag, on in (("--llm", args.llm), (f"--k {args.k}", args.k != 10)) if on]
+    deviations += env_deviations(settings)
     if deviations and not args.out:
         print(
             "Lần chạy này khác lệnh chuẩn (" + ", ".join(deviations) + ") nên không ghi đè "
@@ -212,7 +222,6 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    settings = default_settings()
     if not args.llm:
         settings.llm_provider = "extractive"
     eval_dir = settings.eval_dir

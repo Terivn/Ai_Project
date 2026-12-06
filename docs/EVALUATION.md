@@ -291,10 +291,14 @@ dẫn: lệnh bỏ qua cả bộ và ghi lý do ở mục "Bộ bị bỏ qua" c
 
 Số chính thức phải chạy trên máy có PyTorch + MiniLM với đúng chỉ mục
 `data/index` trên `main` (3.281 chunk, `index_version` `8ea5b356f433`). Việc chốt
-và kiểm tra chỉ mục thuộc B3 (#9, PR #32 chưa gộp): khi #32 vào `main`, đối chiếu
-`docs/BASELINE.md` và chạy `python scripts/verify_index.py` trước khi chạy eval
-cuối. Báo cáo ghi commit và `index_manifest_hash` (12 ký tự đầu = `index_version`)
-để đối chiếu. Số chạy bằng embedder hashing chỉ để kiểm tra pipeline.
+và kiểm tra chỉ mục thuộc B3 (#9, đã vào `main` qua #39): trước khi chạy eval cuối,
+chạy `python scripts/verify_index.py` và đối chiếu `docs/BASELINE.md`. Frozen
+baseline 3.281 được báo **LEGACY/UNVERIFIED** vì metadata build lịch sử thiếu
+(`--strict` không chấp nhận) — đó là trạng thái đã ghi trong `docs/BASELINE.md`,
+không phải lỗi mới. Báo cáo ghi commit và `index_manifest_hash` (12 ký tự đầu =
+`index_version`) để đối chiếu. Số chạy bằng embedder hashing chỉ để kiểm tra pipeline.
+Lệnh này dùng cùng quy ước "lệnh chuẩn" với `python -m legal_rag eval`, kể cả kiểm
+tra biến môi trường `LEGAL_RAG_*` (#33 R-04a).
 
 Nhóm **không có bộ test độc lập**: mọi bộ trên đều do nhóm soạn, và bộ ngoài
 YuITC/BKAI chưa xác minh được quyền sử dụng nên không dùng (B5, #19 —
