@@ -204,6 +204,13 @@ Citation F1 0,907; contains_rate 0,92 (artifact gốc **NOT_AVAILABLE** — số
 `settings` để tái lập đúng snapshot. Không trộn số giữa các lần chạy khác cấu
 hình.
 
+**Báo cáo chính thức theo quy ước #1:** [`data/eval/results.md`](../data/eval/results.md)
+và `data/eval/results.json`, sinh ngày 06/12/2026 bằng lệnh chuẩn
+`python -m legal_rag eval --warmup 3` trên commit `7a33a40` (git clean, MiniLM,
+dense bật, extractive, Windows 11 chỉ CPU). Bộ câu hỏi được đọc đúng byte trong
+git (LF), nên sha256 trong báo cáo (`f2dbc8c6…`) khớp file trong repo. Số của
+lần chạy đó xem trong chính báo cáo; bảng trên là snapshot cũ sau #12.
+
 **Provenance của bảng trên:** artifact đầy đủ (per-question, `git_commit`,
 `dataset.sha256`, `index.stats()`, `settings`, `generated_at`) được lưu tại
 [`docs/eval/w1-a1-results.json`](eval/w1-a1-results.json) và bảng tóm tắt tại
