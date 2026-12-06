@@ -72,6 +72,7 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 0.0000 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 0.0000 |
 | Số câu ngoài miền từ chối đúng | 0 |
+| Câu vẫn trả lời dù `evidence_sufficient = false` (tính là trả lời) | 0 |
 | Độ trễ trung bình (ms) | 143.9 |
 | Độ trễ p50 / p95 (ms) | 139.1 / 184.4 |
 | Độ trễ truy hồi trung bình / p50 / p95 (ms) | 137.4 / 132.9 / 174.7 |
@@ -94,15 +95,15 @@
 
 ## Chi tiết theo câu hỏi
 
-| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy |
-|---|---|:---:|---:|---:|---:|:---:|
-| a01 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a02 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a03 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a04 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a05 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a06 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a07 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✗ |
-| a08 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a09 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
-| a10 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ |
+| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy | Hành vi (mong đợi → thực tế) |
+|---|---|:---:|---:|---:|---:|:---:|---|
+| a01 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a02 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a03 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a04 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a05 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a06 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a07 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✗ | clarify → refuse |
+| a08 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a09 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |
+| a10 | mo-ho | — | 0.00 | 0.00 | 0.00 | ✓ | clarify → answer |

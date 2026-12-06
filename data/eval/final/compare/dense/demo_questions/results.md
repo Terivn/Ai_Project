@@ -76,6 +76,7 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 0.0909 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 1.0000 |
 | Số câu ngoài miền từ chối đúng | 2 |
+| Câu vẫn trả lời dù `evidence_sufficient = false` (tính là trả lời) | 0 |
 | Độ trễ trung bình (ms) | 154.5 |
 | Độ trễ p50 / p95 (ms) | 151.2 / 168.9 |
 | Độ trễ truy hồi trung bình / p50 / p95 (ms) | 148.6 / 148.3 / 163.6 |
@@ -100,19 +101,19 @@
 
 ## Chi tiết theo câu hỏi
 
-| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy |
-|---|---|:---:|---:|---:|---:|:---:|
-| d01 | single | ✗ | 0.00 | 0.00 | 0.00 | ✗ |
-| d02 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
-| d03 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
-| d04 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
-| d05 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
-| d06 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
-| d07 | single | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| d08 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
-| d09 | multi-article | ✗ | 1.00 | 0.50 | 0.00 | ✗ |
-| d10 | multi-article | ✗ | 1.00 | 0.17 | 0.00 | ✗ |
-| d11 | hard-ood | — | 0.00 | 0.00 | 0.00 | ✗ |
-| d12 | in-domain-unanswerable | — | 0.00 | 0.00 | 0.00 | ✗ |
-| d13 | no-diacritics | ✗ | 0.00 | 0.00 | 0.00 | ✗ |
-| d14 | ambiguous | — | 0.00 | 0.00 | 0.00 | ✗ |
+| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy | Hành vi (mong đợi → thực tế) |
+|---|---|:---:|---:|---:|---:|:---:|---|
+| d01 | single | ✗ | 0.00 | 0.00 | 0.00 | ✗ | answer → refuse |
+| d02 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |
+| d03 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |
+| d04 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |
+| d05 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |
+| d06 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |
+| d07 | single | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| d08 | single | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |
+| d09 | multi-article | ✗ | 1.00 | 0.50 | 0.00 | ✗ | answer → refuse |
+| d10 | multi-article | ✗ | 1.00 | 0.17 | 0.00 | ✗ | answer → refuse |
+| d11 | hard-ood | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| d12 | in-domain-unanswerable | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| d13 | no-diacritics | ✗ | 0.00 | 0.00 | 0.00 | ✗ | answer → refuse |
+| d14 | ambiguous | — | 0.00 | 0.00 | 0.00 | ✗ | clarify → refuse |

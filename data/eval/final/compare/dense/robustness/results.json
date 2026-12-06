@@ -104,7 +104,8 @@
     "answer_rate": 0.0,
     "n_refuse": 0,
     "refusal_accuracy": 0.0,
-    "correct_refusals": 0
+    "correct_refusals": 0,
+    "answered_while_insufficient": 0
   },
   "latency_ms": {
     "mean": 149.87,
@@ -228,6 +229,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -318,6 +320,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -408,6 +411,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -498,6 +502,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -588,6 +593,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -678,6 +684,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -769,6 +776,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -860,6 +868,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -950,6 +959,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -1040,6 +1050,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1130,6 +1141,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -1220,6 +1232,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -1310,6 +1323,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1400,6 +1414,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -1490,6 +1505,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 0.0,
         "full_recall@10": 0.0,
@@ -1581,6 +1597,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 0.5,
@@ -1671,6 +1688,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1761,6 +1779,7 @@
       "claim_support": null,
       "claim_guard": "",
       "expected_behavior": "answer",
+      "observed_behavior": "refuse",
       "metrics": {
         "recall@10": 1.0,
         "full_recall@10": 1.0,
@@ -1874,5 +1893,15 @@
   "git_commit": "29224ae",
   "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
   "provenance_warnings": [],
-  "generated_at": "2026-12-06T13:20:48+00:00"
+  "generated_at": "2026-12-06T13:20:48+00:00",
+  "rescored": {
+    "at": "2026-12-06T15:03:44+00:00",
+    "git_commit": "71c4c060b3375c6345a1deb5b7e76e9bc01d9830",
+    "git_state": "clean",
+    "command": "python scripts/run_final_eval.py --rescore --candidate-label B2 --candidate-ref-corpus-sha256 fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059 --candidate-ref-doc \"docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)\"",
+    "source_git_commit": "29224ae",
+    "source_generated_at": "2026-12-06T13:20:17+00:00",
+    "reason": "Chấm lại hành vi answer/refuse/clarify theo câu trả lời thực tế thay vì evidence_sufficient (review #38 R-01); không chạy lại truy hồi/sinh",
+    "changed_ids": []
+  }
 }

@@ -78,6 +78,7 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 1.0000 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 1.0000 |
 | Số câu ngoài miền từ chối đúng | 5 |
+| Câu vẫn trả lời dù `evidence_sufficient = false` (tính là trả lời) | 0 |
 | Độ trễ trung bình (ms) | 163.4 |
 | Độ trễ p50 / p95 (ms) | 162.6 / 193.3 |
 | Độ trễ truy hồi trung bình / p50 / p95 (ms) | 158.7 / 157.8 / 184.8 |
@@ -101,35 +102,35 @@
 
 ## Chi tiết theo câu hỏi
 
-| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy |
-|---|---|:---:|---:|---:|---:|:---:|
-| q01 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q02 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q03 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q04 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q05 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q06 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q07 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q08 | hon-nhan | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q09 | hon-nhan | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q10 | hon-nhan | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q11 | can-cuoc | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q12 | can-cuoc | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q13 | can-cuoc | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q14 | dat-dai | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q15 | dat-dai | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q16 | dat-dai | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q17 | nha-o | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q18 | nha-o | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q19 | nha-o | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q20 | bhxh | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q21 | bhxh | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q22 | bhxh | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q23 | doanh-nghiep | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q24 | doanh-nghiep | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| q25 | doanh-nghiep | ✗ | 1.00 | 0.33 | 0.00 | ✓ |
-| u01 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ |
-| u02 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ |
-| u03 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ |
-| u04 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ |
-| u05 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ |
+| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy | Hành vi (mong đợi → thực tế) |
+|---|---|:---:|---:|---:|---:|:---:|---|
+| q01 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q02 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q03 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q04 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q05 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q06 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q07 | lao-dong | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q08 | hon-nhan | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q09 | hon-nhan | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q10 | hon-nhan | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q11 | can-cuoc | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q12 | can-cuoc | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q13 | can-cuoc | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q14 | dat-dai | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q15 | dat-dai | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q16 | dat-dai | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q17 | nha-o | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q18 | nha-o | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q19 | nha-o | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q20 | bhxh | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q21 | bhxh | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q22 | bhxh | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q23 | doanh-nghiep | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q24 | doanh-nghiep | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| q25 | doanh-nghiep | ✗ | 1.00 | 0.33 | 0.00 | ✓ | answer → answer |
+| u01 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| u02 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| u03 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| u04 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| u05 | ngoai-mien | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |

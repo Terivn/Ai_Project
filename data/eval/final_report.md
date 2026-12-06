@@ -2,6 +2,8 @@
 
 Sinh bởi `python scripts/run_final_eval.py --warmup 3 --out /kaggle/working/ket_qua/final_out --candidate-index /kaggle/working/b2/index --with-llm --gpu-usd-per-hour 0.35 --gpu-label "Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; cloud.google.com/compute/gpus-pricing, tra 06/12/2026"`; mọi số đọc từ `results.json` của cùng lần chạy (`results.json` cho dev, `final/<bộ>/results.json` cho các bộ khác, `final/compare|candidate|llm/...` cho các so sánh).
 
+> **Chấm lại hành vi (#38 R-01).** Chấm lại hành vi answer/refuse/clarify theo câu trả lời thực tế thay vì evidence_sufficient (review #38 R-01); không chạy lại truy hồi/sinh. Lệnh `python scripts/run_final_eval.py --rescore --candidate-label B2 --candidate-ref-corpus-sha256 fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059 --candidate-ref-doc "docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)"` tại commit `71c4c060b337` (git clean), 2026-12-06T15:03:44+00:00. Snapshot dưới đây là của lần chạy gốc (`29224ae`, 2026-12-06T13:20:17+00:00). Câu đổi kết quả hành vi: `final/llm/ambiguous/results.json`: a07.
+
 ## Snapshot
 
 | Mục | Giá trị |
@@ -136,8 +138,9 @@ Cùng bộ câu hỏi và cùng lần chạy; mỗi dòng đổi đúng một y�
 
 ### Chỉ mục baseline vs candidate
 
-- Baseline `data/index`: 3281 chunk, manifest `8ea5b356f4333b59`.
-- Candidate `index`: 6981 chunk, 1216 parent, manifest `9843277a2c8e7d26`, corpus `97b96ddc2032184a`, embedder `st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, build tại commit `29224ae8536c`.
+- Baseline `data/index`: 3281 chunk; định danh manifest `8ea5b356f4333b59` (chuẩn hoá, như `/health` và `results.json`), sha256 file `manifest.json` `2ea8e68f3b5ff735`.
+- Candidate **B2** (`index`): 6981 chunk, 1216 parent; định danh manifest `e92db880601a73ec` (chuẩn hoá, như `/health` và `results.json`), sha256 file `manifest.json` `9843277a2c8e7d26`; corpus `97b96ddc2032184a`; embedder `st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`; build tại commit `29224ae8536c`.
+- **Candidate là chỉ mục dựng lại theo cấu hình, chưa xác minh đồng nhất với artifact gốc:** corpus sha256 `97b96ddc2032184a` khác sha256 của artifact tham chiếu `fd9fcdcf81d4de7b` (tham chiếu: docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)). Kết quả của artifact gốc xem tài liệu đó; không gộp với số dưới đây.
 
 | Bộ | Chỉ mục | Recall@10 | MRR@10 | Hit@1 | Citation F1 | joint_strict | Hành vi đúng | p50 / p95 (ms) |
 |---|---|---:|---:|---:|---:|---:|---|---|
@@ -165,7 +168,7 @@ LLM: `ollama / qwen2.5:14b`. Cùng chỉ mục và cấu hình truy hồi; truy 
 | robustness | extractive | 0.944 | 0.630 | 0.389 | — | answer 8/18 | 0 / 0 | 157 / 189 |
 | robustness | llm | 0.944 | 0.732 | 0.500 | 0.843 | answer 11/18 | 17 / 1 | 7422 / 14387 |
 | ambiguous | extractive | — | — | — | — | clarify 1/10 | 0 / 0 | 141 / 186 |
-| ambiguous | llm | — | — | — | 0.650 | clarify 3/10 | 8 / 2 | 13297 / 41862 |
+| ambiguous | llm | — | — | — | 0.650 | clarify 2/10 | 8 / 2 | 13297 / 41862 |
 | demo_questions | extractive | 1.000 | 0.758 | 0.818 | — | answer 9/11; refuse 1/2; clarify 0/1 | 0 / 0 | 172 / 196 |
 | demo_questions | llm | 1.000 | 0.788 | 0.727 | 0.500 | answer 8/11; refuse 2/2; clarify 0/1 | 10 / 4 | 8172 / 11572 |
 

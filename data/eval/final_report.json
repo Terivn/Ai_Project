@@ -1105,13 +1105,13 @@
     "candidate": {
       "baseline": {
         "path": "data/index",
-        "manifest_sha256": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
         "n_chunks": 3281,
-        "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+        "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "manifest_file_sha256": "2ea8e68f3b5ff735f6daa7d16f2b10ed004c395b4cc6b2fc891a73d5b42a88aa",
+        "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341"
       },
       "candidate": {
         "path": "index",
-        "manifest_sha256": "9843277a2c8e7d2665152ba332e1b65e1743ed559f915908ad600c5450cb731c",
         "n_chunks": 6981,
         "n_docs": 7,
         "n_parents": 1216,
@@ -1139,7 +1139,10 @@
           "doc2query": false,
           "document_prefix": "",
           "runtime_token_limit": 128
-        }
+        },
+        "manifest_file_sha256": "9843277a2c8e7d2665152ba332e1b65e1743ed559f915908ad600c5450cb731c",
+        "index_manifest_hash": "e92db880601a73ec1903b385c0725676b98f54a8c82896e03b638a4c585f1a4b",
+        "label": "B2"
       },
       "rows": [
         {
@@ -1322,7 +1325,19 @@
           "p50": 151.36,
           "p95": 182.02
         }
-      ]
+      ],
+      "verification": {
+        "reference": {
+          "corpus_sha256": "fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059",
+          "doc": "docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)"
+        },
+        "corpus_status": "không khớp",
+        "verified_identical": false,
+        "results_index_manifest_hash": [
+          "e92db880601a73ec1903b385c0725676b98f54a8c82896e03b638a4c585f1a4b"
+        ],
+        "manifest_identity_consistent": true
+      }
     },
     "llm": {
       "llm": "ollama / qwen2.5:14b",
@@ -1462,8 +1477,8 @@
           "hit1": null,
           "citation_f1": null,
           "joint_strict": null,
-          "behavior": "clarify 3/10",
-          "behavior_correct": 3,
+          "behavior": "clarify 2/10",
+          "behavior_correct": 2,
           "behavior_n": 10,
           "claim_support": 0.65,
           "llm_used": 8,
@@ -1551,5 +1566,48 @@
     },
     "api_usd_per_1000": null,
     "gpu_usd_per_1000": 0.9203
+  },
+  "rescored": {
+    "at": "2026-12-06T15:03:44+00:00",
+    "git_commit": "71c4c060b3375c6345a1deb5b7e76e9bc01d9830",
+    "git_state": "clean",
+    "command": "python scripts/run_final_eval.py --rescore --candidate-label B2 --candidate-ref-corpus-sha256 fd9fcdcf81d4de7b2ea9898568863287baff7d17bdc3b895b3d09d6afb44f059 --candidate-ref-doc \"docs/BASELINE.md (sha256 corpus B2 gốc), docs/experiments/W1-B2-CANDIDATE-INDEX-EVALUATION-2026-12-03.md (kết quả B2 gốc)\"",
+    "source_git_commit": "29224ae",
+    "source_generated_at": "2026-12-06T13:20:17+00:00",
+    "reason": "Chấm lại hành vi answer/refuse/clarify theo câu trả lời thực tế thay vì evidence_sufficient (review #38 R-01); không chạy lại truy hồi/sinh",
+    "changed": {
+      "results.json": [],
+      "final/ood_hard/results.json": [],
+      "final/robustness/results.json": [],
+      "final/ambiguous/results.json": [],
+      "final/demo_questions/results.json": [],
+      "final/compare/bm25/questions/results.json": [],
+      "final/compare/bm25/ood_hard/results.json": [],
+      "final/compare/bm25/robustness/results.json": [],
+      "final/compare/bm25/ambiguous/results.json": [],
+      "final/compare/bm25/demo_questions/results.json": [],
+      "final/compare/dense/questions/results.json": [],
+      "final/compare/dense/ood_hard/results.json": [],
+      "final/compare/dense/robustness/results.json": [],
+      "final/compare/dense/ambiguous/results.json": [],
+      "final/compare/dense/demo_questions/results.json": [],
+      "final/compare/hybrid_no_article/questions/results.json": [],
+      "final/compare/hybrid_no_article/ood_hard/results.json": [],
+      "final/compare/hybrid_no_article/robustness/results.json": [],
+      "final/compare/hybrid_no_article/ambiguous/results.json": [],
+      "final/compare/hybrid_no_article/demo_questions/results.json": [],
+      "final/candidate/questions/results.json": [],
+      "final/candidate/ood_hard/results.json": [],
+      "final/candidate/robustness/results.json": [],
+      "final/candidate/ambiguous/results.json": [],
+      "final/candidate/demo_questions/results.json": [],
+      "final/llm/questions/results.json": [],
+      "final/llm/ood_hard/results.json": [],
+      "final/llm/robustness/results.json": [],
+      "final/llm/ambiguous/results.json": [
+        "a07"
+      ],
+      "final/llm/demo_questions/results.json": []
+    }
   }
 }

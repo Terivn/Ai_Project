@@ -75,6 +75,7 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 0.7778 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 0.0000 |
 | Số câu ngoài miền từ chối đúng | 0 |
+| Câu vẫn trả lời dù `evidence_sufficient = false` (tính là trả lời) | 0 |
 | Độ trễ trung bình (ms) | 163.1 |
 | Độ trễ p50 / p95 (ms) | 158.7 / 190.3 |
 | Độ trễ truy hồi trung bình / p50 / p95 (ms) | 158.8 / 156.2 / 184.8 |
@@ -97,23 +98,23 @@
 
 ## Chi tiết theo câu hỏi
 
-| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy |
-|---|---|:---:|---:|---:|---:|:---:|
-| r01 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r02 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r03 | viet-tat | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r04 | viet-tat | ✗ | 1.00 | 0.50 | 0.00 | ✓ |
-| r05 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r06 | tu-nhien | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
-| r07 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r08 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r09 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r10 | tu-nhien | ✗ | 1.00 | 0.33 | 0.00 | ✗ |
-| r11 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r12 | tu-nhien | ✗ | 1.00 | 0.10 | 0.00 | ✓ |
-| r13 | viet-tat | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r14 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r15 | telex | ✗ | 1.00 | 0.33 | 0.00 | ✗ |
-| r16 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r17 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
-| r18 | tu-nhien | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
+| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy | Hành vi (mong đợi → thực tế) |
+|---|---|:---:|---:|---:|---:|:---:|---|
+| r01 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r02 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r03 | viet-tat | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r04 | viet-tat | ✗ | 1.00 | 0.50 | 0.00 | ✓ | answer → answer |
+| r05 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r06 | tu-nhien | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |
+| r07 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r08 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r09 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r10 | tu-nhien | ✗ | 1.00 | 0.33 | 0.00 | ✗ | answer → refuse |
+| r11 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r12 | tu-nhien | ✗ | 1.00 | 0.10 | 0.00 | ✓ | answer → answer |
+| r13 | viet-tat | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r14 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r15 | telex | ✗ | 1.00 | 0.33 | 0.00 | ✗ | answer → refuse |
+| r16 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r17 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ | answer → answer |
+| r18 | tu-nhien | ✓ | 1.00 | 1.00 | 0.00 | ✗ | answer → refuse |

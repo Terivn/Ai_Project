@@ -75,6 +75,7 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 0.0000 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 0.2222 |
 | Số câu ngoài miền từ chối đúng | 6 |
+| Câu vẫn trả lời dù `evidence_sufficient = false` (tính là trả lời) | 0 |
 | Độ trễ trung bình (ms) | 122.2 |
 | Độ trễ p50 / p95 (ms) | 146.4 / 198.9 |
 | Độ trễ truy hồi trung bình / p50 / p95 (ms) | 115.9 / 142.1 / 188.5 |
@@ -97,32 +98,32 @@
 
 ## Chi tiết theo câu hỏi
 
-| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy |
-|---|---|:---:|---:|---:|---:|:---:|
-| o01 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ |
-| o02 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ |
-| o03 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o04 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ |
-| o05 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o06 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o07 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ |
-| o08 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o09 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o10 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o11 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o12 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o13 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o14 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o15 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o16 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o17 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✗ |
-| o18 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✗ |
-| o19 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o20 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o21 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o22 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o23 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o24 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o25 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o26 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ |
-| o27 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ |
+| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy | Hành vi (mong đợi → thực tế) |
+|---|---|:---:|---:|---:|---:|:---:|---|
+| o01 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| o02 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| o03 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o04 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| o05 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o06 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o07 | ngoai-corpus | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| o08 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o09 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o10 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o11 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o12 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o13 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o14 | het-hieu-luc | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o15 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o16 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o17 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| o18 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✗ | refuse → refuse |
+| o19 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o20 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o21 | thieu-du-kien | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o22 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o23 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o24 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o25 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o26 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |
+| o27 | trong-mien-khong-co | — | 0.00 | 0.00 | 0.00 | ✓ | refuse → answer |

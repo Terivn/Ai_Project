@@ -1,6 +1,6 @@
 # Kết quả đánh giá — bảng 1 trang
 
-Commit `29224ae` · chỉ mục `8ea5b356f433` (3281 chunk, st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) · 2026-12-06T13:20:17+00:00 · nguồn: `final_report.json`.
+Commit `29224ae` · chỉ mục `8ea5b356f433` (3281 chunk, st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) · 2026-12-06T13:20:17+00:00 · chấm lại hành vi tại `71c4c060b337` (#38 R-01) · nguồn: `final_report.json`.
 
 | Bộ | n | Hit@1 | Citation F1 | joint_strict | Hành vi đúng |
 |---|---:|---:|---:|---:|---|
@@ -13,7 +13,7 @@ Commit `29224ae` · chỉ mục `8ea5b356f433` (3281 chunk, st-sentence-transfor
 **So sánh trên bộ dev** (joint_strict · Hit@1):
 
 - Truy hồi: Hybrid + article-level (mặc định) 0.880 · 0.960; BM25 + article-level 0.720 · 0.880; Dense + article-level 0.440 · 0.800; Hybrid, tắt article-level 0.840 · 0.920.
-- Chỉ mục: baseline 0.880 · 0.960; candidate `index` 0.800 · 0.920.
+- Chỉ mục: baseline 0.880 · 0.960; candidate B2 (dựng lại, chưa xác minh đồng nhất với artifact gốc: corpus khác) 0.800 · 0.920.
 - Sinh: extractive 0.880 (p50 163 ms); LLM 0.840 (p50 6087 ms, fallback 5).
 - Chi phí LLM ước tính / 1.000 câu: tự host ≈ 0.92 USD; extractive không tốn token.
 
