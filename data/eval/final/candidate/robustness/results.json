@@ -1,0 +1,1928 @@
+{
+  "k": 10,
+  "n_questions": 18,
+  "n_answerable": 18,
+  "n_unanswerable": 0,
+  "retrieval": {
+    "recall@10": 1.0,
+    "full_recall@10": 0.9722,
+    "mrr@10": 0.8565,
+    "ndcg@10": 0.8747,
+    "hit@1": 0.7778
+  },
+  "citations": {
+    "precision": 0.5,
+    "recall": 0.4722,
+    "f1": 0.4815
+  },
+  "answers": {
+    "contains_rate": 0.3611,
+    "all_rate": 0.3333,
+    "answer_rate": 0.5556,
+    "false_refusal_rate": 0.4444,
+    "answer_count": 18,
+    "false_refusal_count": 8
+  },
+  "joint": {
+    "joint_proxy": 0.2778,
+    "joint_strict": 0.2778
+  },
+  "ci95": {
+    "recall@10": [
+      1.0,
+      1.0
+    ],
+    "mrr@10": [
+      0.7222,
+      0.9722
+    ],
+    "hit@1": [
+      0.5556,
+      0.9444
+    ],
+    "citation_f1": [
+      0.2593,
+      0.7037
+    ],
+    "joint_proxy": [
+      0.1111,
+      0.5
+    ],
+    "joint_strict": [
+      0.1111,
+      0.5
+    ]
+  },
+  "by_category": {
+    "hai-dieu": {
+      "n": 3,
+      "hit@1": 0.6667,
+      "recall@10": 1.0,
+      "citation_f1": 0.2222,
+      "contains_all": 0.3333,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    },
+    "khong-dau": {
+      "n": 7,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 1.0,
+      "contains_all": 0.5714,
+      "joint_proxy": 0.5714,
+      "joint_strict": 0.5714
+    },
+    "telex": {
+      "n": 1,
+      "hit@1": 0.0,
+      "recall@10": 1.0,
+      "citation_f1": 0.0,
+      "contains_all": 0.0,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    },
+    "tu-nhien": {
+      "n": 4,
+      "hit@1": 0.5,
+      "recall@10": 1.0,
+      "citation_f1": 0.0,
+      "contains_all": 0.0,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    },
+    "viet-tat": {
+      "n": 3,
+      "hit@1": 1.0,
+      "recall@10": 1.0,
+      "citation_f1": 0.3333,
+      "contains_all": 0.3333,
+      "joint_proxy": 0.3333,
+      "joint_strict": 0.3333
+    }
+  },
+  "refusal": {
+    "answer_rate": 0.5556,
+    "n_refuse": 0,
+    "refusal_accuracy": 0.0,
+    "correct_refusals": 0
+  },
+  "latency_ms": {
+    "mean": 154.82,
+    "p50": 147.15,
+    "p95": 180.95,
+    "retrieval": {
+      "mean": 150.95,
+      "p50": 145.85,
+      "p95": 171.71
+    },
+    "generation": {
+      "mean": 3.86,
+      "p50": 3.01,
+      "p95": 7.98
+    }
+  },
+  "generation": {
+    "mode_counts": {
+      "extractive": 18
+    },
+    "mode_effective": "extractive",
+    "llm_used": 0,
+    "llm_fallback": 0,
+    "llm_errors": {},
+    "llm_fallback_count": 0,
+    "llm_error_type": {},
+    "llm_total_ms": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "llm_tokens": {
+      "n_calls": 0,
+      "n_calls_without_usage": 0,
+      "prompt_total": 0,
+      "completion_total": 0,
+      "prompt_mean": 0.0,
+      "completion_mean": 0.0
+    }
+  },
+  "claims": {
+    "n_llm_outputs": 0,
+    "citation_faithfulness": null,
+    "claim_support": null,
+    "guard": {}
+  },
+  "behavior": {
+    "answer": {
+      "n": 18,
+      "correct": 6,
+      "accuracy": 0.3333
+    }
+  },
+  "per_question": [
+    {
+      "id": "r01",
+      "question": "nguoi lao dong ket hon duoc nghi may ngay ma van huong nguyen luong?",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "115"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "16"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "14"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "130"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "15"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "8"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "13"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "9"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "115"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 115. Nghỉ việc riêng, nghỉ không hưởng lương – Bộ luật Lao động 2019 [1]:\n- 2. Người lao động được nghỉ không hưởng lương 01 ngày và phải thông báo với người sử dụng lao động khi ông nội, bà nội, ông ngoại, bà ngoại, anh, chị, em ruột chết; cha hoặc mẹ kết hôn; anh, chị, em ruột kết hôn.\n- 1. Người lao động được nghỉ việc riêng mà vẫn hưởng nguyên lương và phải thông báo với người sử dụng lao động trong trường hợp sau đây:\n- b) Con đẻ, con nuôi kết hôn: nghỉ 01 ngày;\n- c) Cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi; cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi của vợ hoặc chồng; vợ hoặc chồng; con đẻ, con nuôi chết: nghỉ 03 ngày.\n- 3. Ngoài quy định tại khoản 1 và khoản 2 Điều này, người lao động có thể thỏa thuận với người sử dụng lao động để nghỉ không hưởng lương.\n- a) Kết hôn: nghỉ 03 ngày;",
+      "confidence": 0.7836,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 142.05,
+      "retrieval_ms": 139.75,
+      "generation_ms": 2.3,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 1.0,
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r02",
+      "question": "cong ty quy dinh thoi gio lam viec theo ngay thi thoi gio lam viec binh thuong toi da bao nhieu gio mot ngay",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "105"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "107"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "116"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "146"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "109"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "32"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "139"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "106"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "220"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 105. Thời giờ làm việc bình thường – Bộ luật Lao động 2019 [1]:\n- 1. Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.\n- 2. Người sử dụng lao động có quyền quy định thời giờ làm việc theo ngày hoặc tuần nhưng phải thông báo cho người lao động biết; trường hợp theo tuần thì thời giờ làm việc bình thường không quá 10 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.\n- Nhà nước khuyến khích người sử dụng lao động thực hiện tuần làm việc 40 giờ đối với người lao động.\n- 3. Người sử dụng lao động có trách nhiệm bảo đảm giới hạn thời gian làm việc tiếp xúc với yếu tố nguy hiểm, yếu tố có hại đúng theo quy chuẩn kỹ thuật quốc gia và pháp luật có liên quan.",
+      "confidence": 0.7403,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 148.31,
+      "retrieval_ms": 146.3,
+      "generation_ms": 2.01,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 1.0,
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r03",
+      "question": "NLĐ làm HĐLĐ không xác định thời hạn muốn nghỉ việc thì phải báo trước bao nhiêu ngày?",
+      "category": "viet-tat",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "35"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "35"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "36"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "31"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "205"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "123"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "128"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "53"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "139"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4411,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 180.95,
+      "retrieval_ms": 170.8,
+      "generation_ms": 10.16,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.44 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r04",
+      "question": "HĐLĐ xác định thời hạn được ký tối đa bao nhiêu tháng?",
+      "category": "viet-tat",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "20"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "123"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "36"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "155"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "35"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "190"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "43"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "18"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "44"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.5907,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 151.2,
+      "retrieval_ms": 147.78,
+      "generation_ms": 3.42,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.59 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r05",
+      "question": "tet am lich nguoi lao dong duoc nghi bao nhieu ngay",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "112"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "112"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "111"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "220"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "89"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "112"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 112. Nghỉ lễ, tết – Bộ luật Lao động 2019 [1]:\n- 2. Lao động là người nước ngoài làm việc tại Việt Nam ngoài các ngày nghỉ theo quy định tại khoản 1 Điều này còn được nghỉ thêm 01 ngày Tết cổ truyền dân tộc và 01 ngày Quốc khánh của nước họ.\n- 1. Người lao động được nghỉ làm việc, hưởng nguyên lương trong những ngày lễ, tết sau đây:\n- a) Tết Dương lịch:\n- Nhiệm vụ thông báo cụ thể ngày nghỉ lễ, tết hằng năm theo quy định tại khoản 3 Điều 112 của Bộ luật Lao động do Bộ trưởng Bộ Nội vụ thực hiện theo hướng dẫn tại khoản 2 Điều 7 Nghị định 128/2025/NĐ-CP, áp dụng từ ngày 01/7/2025 đến hết ngày 28/02/2027.\n- 01 ngày (ngày 10 tháng 3 âm lịch).",
+      "confidence": 0.7875,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 135.02,
+      "retrieval_ms": 132.01,
+      "generation_ms": 3.01,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r06",
+      "question": "Đi thử việc thì công ty phải trả ít nhất bao nhiêu phần trăm lương?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "26"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "97"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "84"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "100"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4211,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 146.21,
+      "retrieval_ms": 145.39,
+      "generation_ms": 0.81,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.42 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r07",
+      "question": "Công việc cần bằng cao đẳng thì thử việc tối đa bao lâu và lương thử việc tối thiểu là bao nhiêu?",
+      "category": "hai-dieu",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "25",
+        "26"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "24"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "91"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "110"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "32"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.5841,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 143.98,
+      "retrieval_ms": 141.8,
+      "generation_ms": 2.18,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.58 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r08",
+      "question": "Chủ sở hữu cty TNHH 1 thành viên và cổ đông công ty cổ phần phải góp, thanh toán đủ vốn trong bao lâu kể từ khi được cấp giấy chứng nhận đăng ký doanh nghiệp?",
+      "category": "hai-dieu",
+      "answerable": true,
+      "doc_id": "luat-doanh-nghiep-2020",
+      "gold_articles": [
+        "75",
+        "113"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "203"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "75"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "204"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "112"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "78"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "202"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "178"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "52"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 47. Góp vốn thành lập công ty và cấp giấy chứng nhận phần vốn góp – Luật Doanh nghiệp 2020 [1]:\n- 2. Thành viên phải góp vốn cho công ty đủ và đúng loại tài sản đã cam kết khi đăng ký thành lập doanh nghiệp trong thời hạn 90 ngày kể từ ngày được cấp Giấy chứng nhận đăng ký doanh nghiệp, không kể thời gian vận chuyển, nhập khẩu tài sản góp vốn, thực hiện thủ tục hành chính để chuyển quyền sở hữu tài sản.\n- 4. Trường hợp có thành viên chưa góp vốn hoặc chưa góp đủ số vốn đã cam kết, công ty phải đăng ký thay đổi vốn điều lệ, tỷ lệ phần vốn góp của các thành viên bằng số vốn đã góp trong thời hạn 30 ngày kể từ ngày cuối cùng phải góp đủ phần vốn góp theo quy định tại khoản 2 Điều này.\n- 1. Vốn điều lệ của công ty trách nhiệm hữu hạn hai thành viên trở lên khi đăng ký thành lập doanh nghiệp là tổng giá trị phần vốn góp của các thành viên cam kết góp và ghi trong Điều lệ công ty.\n- 5. Trừ trường hợp quy định tại khoản 2 Điều này, người góp vốn trở thành thành viên của công ty kể từ thời điểm đã thanh toán phần vốn góp và những thông tin về người góp vốn quy định tại các điểm b, c và đ khoản 2 Điều 48 của Luật này được ghi đầy đủ vào sổ đăng ký thành viên.",
+      "confidence": 0.7465,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 211.56,
+      "retrieval_ms": 203.59,
+      "generation_ms": 7.98,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.3333,
+        "ndcg@10": 0.5706,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 1.0,
+        "contains_rate": 1.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r09",
+      "question": "truong hop thong thuong, khong thuoc nganh nghe duoc lam them den 300 gio, thi lam them gio toi da bao nhieu gio trong mot nam",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "107"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "107"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "108"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "158"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "146"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "220"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "107"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 107. Làm thêm giờ – Bộ luật Lao động 2019 [1]:\n- 3. Người sử dụng lao động được sử dụng người lao động làm thêm không quá 300 giờ trong 01 năm trong một số ngành, nghề, công việc hoặc trường hợp sau đây:\n- a) Sản xuất, gia công xuất khẩu sản phẩm hàng dệt, may, da, giày, điện, điện tử, chế biến nông, lâm, diêm nghiệp, thủy sản;\n- b) Sản xuất, cung cấp điện, viễn thông, lọc dầu; cấp, thoát nước;\n- b) Bảo đảm số giờ làm thêm của người lao động không quá 50% số giờ làm việc bình thường trong 01 ngày; trường hợp áp dụng quy định thời giờ làm việc bình thường theo tuần thì tổng số giờ làm việc bình thường và số giờ làm thêm không quá 12 giờ trong 01 ngày; không quá 40 giờ trong 01 tháng;\n- c) Bảo đảm số giờ làm thêm của người lao động không quá 200 giờ trong 01 năm, trừ trường hợp quy định tại khoản 3 Điều này.\n- 4. Khi tổ chức làm thêm giờ theo quy định tại khoản 3 Điều này, người sử dụng lao động phải thông báo bằng văn bản cho cơ quan chuyên môn về lao động thuộc Ủy ban nhân dân cấp tỉnh.",
+      "confidence": 0.7191,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 140.34,
+      "retrieval_ms": 136.03,
+      "generation_ms": 4.31,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 1.0,
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r10",
+      "question": "Con tôi 12 tuổi có làm được thẻ căn cước không?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "luat-can-cuoc-2023",
+      "gold_articles": [
+        "19"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "19"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "22"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "24"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4535,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 147.15,
+      "retrieval_ms": 145.85,
+      "generation_ms": 1.31,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.3333,
+        "ndcg@10": 0.5,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.45 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r11",
+      "question": "ca nhan nuoc ngoai khong ket hon voi nguoi viet nam thi duoc so huu nha o tai viet nam toi da bao nhieu nam ke tu ngay duoc cap giay chung nhan, chua tinh gia han",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "luat-nha-o-2023",
+      "gold_articles": [
+        "20"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "8"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "16"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "130"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "14"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "22"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "16"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "20"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 20. Quyền của chủ sở hữu nhà ở là tổ chức, cá nhân nước ngoài – Luật Nhà ở 2023 [1]:\n- d) Đối với tổ chức nước ngoài thì được sở hữu nhà ở theo thỏa thuận trong giao dịch mua bán, thuê mua, tặng cho, nhận thừa kế nhà ở nhưng không quá thời hạn ghi trong giấy chứng nhận đầu tư cấp cho tổ chức đó, bao gồm cả thời gian được gia hạn; thời hạn sở hữu nhà ở được tính từ ngày tổ chức được cấp Giấy chứng nhận và được ghi rõ trong Giấy chứng nhận này;\n- Trường hợp cá nhân nước ngoài kết hôn với người Việt Nam định cư ở nước ngoài được phép nhập cảnh vào Việt Nam thì được sở hữu nhà ở và có quyền của chủ sở hữu nhà ở như người Việt Nam định cư ở nước ngoài;\n- Trường hợp cá nhân nước ngoài kết hôn với công dân Việt Nam đang sinh sống tại Việt Nam thì được sở hữu nhà ở và có quyền của chủ sở hữu nhà ở như công dân Việt Nam.\n- a) Chỉ được mua, thuê mua, nhận tặng cho, nhận thừa kế và sở hữu nhà ở theo đúng số lượng quy định tại Điều 19 của Luật này và được cấp Giấy chứng nhận đối với nhà ở đó;",
+      "confidence": 0.625,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 177.55,
+      "retrieval_ms": 171.71,
+      "generation_ms": 5.85,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r12",
+      "question": "Vợ đang mang thai thì chồng có được nộp đơn ly hôn không?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+      "gold_articles": [
+        "51"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "96"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "51"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "95"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "67"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "63"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "53"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4243,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 146.87,
+      "retrieval_ms": 142.2,
+      "generation_ms": 4.67,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.4307,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.42 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r13",
+      "question": "NLĐ làm việc trong đk bình thường, đóng BHXH bắt buộc dưới 15 năm thì nghỉ ốm tối đa bao nhiêu ngày một năm?",
+      "category": "viet-tat",
+      "answerable": true,
+      "doc_id": "luat-bao-hiem-xa-hoi-2024",
+      "gold_articles": [
+        "43"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "43"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "219"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "119"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "43"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 43. Thời gian hưởng chế độ ốm đau – Luật Bảo hiểm xã hội 2024 [1]:\n- a) Làm việc trong điều kiện bình thường thì được hưởng 30 ngày nếu đã đóng bảo hiểm xã hội bắt buộc dưới 15 năm;\n- b) Làm nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành hoặc làm việc ở vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn thì được hưởng 40 ngày nếu đã đóng bảo hiểm xã hội bắt buộc dưới 15 năm;\n- 1. Thời gian tối đa hưởng chế độ ốm đau trong một năm (từ ngày 01 tháng 01 đến ngày 31 tháng 12) đối với đối tượng quy định tại các điểm a, b, c, i, k, l, m và n khoản 1 và khoản 2 Điều 2 của Luật này tính theo ngày làm việc không kể ngày nghỉ lễ, tết, ngày nghỉ hằng tuần và được quy định như sau:\n- 40 ngày nếu đã đóng từ đủ 15 năm đến dưới 30 năm;",
+      "confidence": 0.6467,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 160.58,
+      "retrieval_ms": 156.17,
+      "generation_ms": 4.41,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 1.0,
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r14",
+      "question": "han muc nhan chuyen quyen su dung dat nong nghiep cua ca nhan la bao nhieu",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "luat-dat-dai-2024",
+      "gold_articles": [
+        "177"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "177"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "176"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "174"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "37"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "13"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "178"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "96"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "181"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "177"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 177. Hạn mức nhận chuyển quyền sử dụng đất nông nghiệp của cá nhân – Luật Đất đai 2024 [1]:\n- 1. Hạn mức nhận chuyển quyền sử dụng đất nông nghiệp của cá nhân không quá 15 lần hạn mức giao đất nông nghiệp của cá nhân đối với mỗi loại đất quy định tại các khoản 1, 2 và 3 Điều 176 của Luật này.\n- 3. Ủy ban nhân dân cấp tỉnh, căn cứ quy định tại khoản 1 và khoản 2 Điều này, quy định hạn mức nhận chuyển quyền sử dụng đất nông nghiệp của cá nhân phù hợp với điều kiện cụ thể của địa phương.\n- 2. Việc xác định hạn mức nhận chuyển quyền sử dụng đất nông nghiệp quy định tại khoản 1 Điều này phải căn cứ vào các yếu tố sau đây:\n- b) Chuyển dịch lực lượng lao động, cơ cấu kinh tế; quá trình đô thị hóa.\n- a) Điều kiện về đất đai và công nghệ sản xuất;",
+      "confidence": 0.967,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 158.02,
+      "retrieval_ms": 155.73,
+      "generation_ms": 2.29,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 1.0,
+        "contains_rate": 1.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 1.0,
+        "joint_strict": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r15",
+      "question": "coong ty tnhh hai thanhf vieen trowr leen dduwowcj cos toois ddaa bao nhieeu thanhf vieen",
+      "category": "telex",
+      "answerable": true,
+      "doc_id": "luat-doanh-nghiep-2020",
+      "gold_articles": [
+        "46"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "204"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "74"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "79"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "205"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "203"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "85"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "202"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.2917,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 151.3,
+      "retrieval_ms": 146.17,
+      "generation_ms": 5.13,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.29 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r16",
+      "question": "Tôi làm công việc trong điều kiện bình thường và đã làm đủ 12 tháng cho công ty. Tôi sắp cưới thì được nghỉ mấy ngày có lương, và mỗi năm được nghỉ phép bao nhiêu ngày?",
+      "category": "hai-dieu",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "115",
+        "113"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "114"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "111"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "169"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "112"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "109"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 113. Nghỉ hằng năm – Bộ luật Lao động 2019 [1]:\n- a) 12 ngày làm việc đối với người làm công việc trong điều kiện bình thường;\n- 2. Người lao động làm việc chưa đủ 12 tháng cho một người sử dụng lao động thì số ngày nghỉ hằng năm theo tỷ lệ tương ứng với số tháng làm việc.\n- b) 14 ngày làm việc đối với người lao động chưa thành niên, lao động là người khuyết tật, người làm nghề, công việc nặng nhọc, độc hại, nguy hiểm;\n- 1. Người lao động làm việc đủ 12 tháng cho một người sử dụng lao động thì được nghỉ hằng năm, hưởng nguyên lương theo hợp đồng lao động như sau:\n- c) 16 ngày làm việc đối với người làm nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm.\n- 6. Khi nghỉ hằng năm, nếu người lao động đi bằng các phương tiện đường bộ, đường sắt, đường thủy mà số ngày đi đường cả đi và về trên 02 ngày thì từ ngày thứ 03 trở đi được tính thêm thời gian đi đường ngoài ngày nghỉ hằng năm và chỉ được tính cho 01 lần nghỉ trong năm.\n- Người lao động có thể thỏa thuận với người sử dụng lao động để nghỉ hằng năm thành nhiều lần hoặc nghỉ gộp tối đa 03 năm một lần.\n- 3. Trường hợp do thôi việc, bị mất việc làm mà chưa nghỉ hằng năm hoặc chưa nghỉ hết số ngày nghỉ hằng năm thì được người sử dụng lao động thanh toán tiền lương cho những ngày chưa nghỉ.\n- 5. Khi nghỉ hằng năm mà chưa đến kỳ trả lương, người lao động được tạm ứng tiền lương theo quy định tại khoản 3 Điều 101 của Bộ luật này.\n- 4. Người sử dụng lao động có trách nhiệm quy định lịch nghỉ hằng năm sau khi tham khảo ý kiến của người lao động và phải thông báo trước cho người lao động biết.\n- 7. Chính phủ quy định chi tiết điều này.",
+      "confidence": 0.682,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 167.39,
+      "retrieval_ms": 162.88,
+      "generation_ms": 4.51,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 0.5,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.6131,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 0.5,
+        "citation_f1": 0.6667,
+        "contains_all": 0.0,
+        "contains_rate": 0.5,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 0.5,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r17",
+      "question": "quoc khanh nguoi lao dong duoc nghi may ngay",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "112"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "112"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "111"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "220"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "230"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "5"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "112"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 112. Nghỉ lễ, tết – Bộ luật Lao động 2019 [1]:\n- 2. Lao động là người nước ngoài làm việc tại Việt Nam ngoài các ngày nghỉ theo quy định tại khoản 1 Điều này còn được nghỉ thêm 01 ngày Tết cổ truyền dân tộc và 01 ngày Quốc khánh của nước họ.\n- 1. Người lao động được nghỉ làm việc, hưởng nguyên lương trong những ngày lễ, tết sau đây:\n- a) Tết Dương lịch:\n- Nhiệm vụ thông báo cụ thể ngày nghỉ lễ, tết hằng năm theo quy định tại khoản 3 Điều 112 của Bộ luật Lao động do Bộ trưởng Bộ Nội vụ thực hiện theo hướng dẫn tại khoản 2 Điều 7 Nghị định 128/2025/NĐ-CP, áp dụng từ ngày 01/7/2025 đến hết ngày 28/02/2027.\n- d) Ngày Quốc tế lao động:",
+      "confidence": 0.7437,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 137.1,
+      "retrieval_ms": 134.21,
+      "generation_ms": 2.89,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "citation_f1": 1.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "r18",
+      "question": "Ly hôn rồi thì con chưa đầy 3 tuổi sẽ giao cho ai nuôi?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+      "gold_articles": [
+        "81"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "84"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "82"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "83"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "51"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "87"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "78"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "76"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4748,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 141.12,
+      "retrieval_ms": 138.81,
+      "generation_ms": 2.31,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.47 thấp hơn ngưỡng 0.60."
+      ]
+    }
+  ],
+  "warmup": 3,
+  "warmup_requested": 3,
+  "settings": {
+    "mode": "extractive",
+    "method": "hybrid",
+    "llm": "không dùng",
+    "embedder": "auto",
+    "reranker": "heuristic",
+    "llm_provider": "extractive",
+    "min_confidence": 0.6,
+    "fusion": "rrf",
+    "top_k_final": 6,
+    "article_ranking": true,
+    "expand_parent": true,
+    "allow_soft_filter": true,
+    "query_expansion": true
+  },
+  "index": {
+    "documents": 7,
+    "chunks": 6981,
+    "parents": 1216,
+    "bm25_vocab": 30924,
+    "avgdl": 196.68,
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "dim": 384,
+    "docs": [
+      {
+        "doc_id": "luat-dat-dai-2024",
+        "title": "Luật Đất đai 2024",
+        "doc_number": "31/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 2184
+      },
+      {
+        "doc_id": "bo-luat-lao-dong-2019",
+        "title": "Bộ luật Lao động 2019",
+        "doc_number": "45/2019/QH14",
+        "doc_type": "Bộ luật",
+        "chunks": 817
+      },
+      {
+        "doc_id": "luat-nha-o-2023",
+        "title": "Luật Nhà ở 2023",
+        "doc_number": "27/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 1317
+      },
+      {
+        "doc_id": "luat-can-cuoc-2023",
+        "title": "Luật Căn cước 2023",
+        "doc_number": "26/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 255
+      },
+      {
+        "doc_id": "luat-bao-hiem-xa-hoi-2024",
+        "title": "Luật Bảo hiểm xã hội 2024",
+        "doc_number": "41/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 773
+      },
+      {
+        "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+        "title": "Luật Hôn nhân và gia đình 2014",
+        "doc_number": "52/2014/QH13",
+        "doc_type": "Luật",
+        "chunks": 383
+      },
+      {
+        "doc_id": "luat-doanh-nghiep-2020",
+        "title": "Luật Doanh nghiệp 2020",
+        "doc_number": "59/2020/QH14",
+        "doc_type": "Luật",
+        "chunks": 1252
+      }
+    ]
+  },
+  "dataset": {
+    "path": "data/eval/robustness.jsonl",
+    "sha256": "3fa08b19f60a54a7d9540e423451f5149b5b066e0db218060c2503fe83d06f63",
+    "n_questions": 18
+  },
+  "git": {
+    "commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+    "short": "29224ae",
+    "state": "clean"
+  },
+  "git_commit": "29224ae",
+  "index_manifest_hash": "e92db880601a73ec1903b385c0725676b98f54a8c82896e03b638a4c585f1a4b",
+  "provenance_warnings": [],
+  "generated_at": "2026-12-06T13:21:26+00:00"
+}

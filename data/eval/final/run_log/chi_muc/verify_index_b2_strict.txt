@@ -1,0 +1,4 @@
+$ /usr/bin/python3 scripts/verify_index.py --corpus-dir /kaggle/working/b2/corpus --index-dir /kaggle/working/b2/index --strict
+PASS structural integrity and build provenance
+
+(mã thoát 0)

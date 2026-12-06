@@ -7,8 +7,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Thời điểm chạy (UTC) | `2026-12-06T08:18:20+00:00` |
-| Git commit | `40a42c15f33c7c9b9f430f923a6918ba57506864` |
+| Thời điểm chạy (UTC) | `2026-12-06T13:20:24+00:00` |
+| Git commit | `29224ae8536c7a6df95521e3dc67e47279da2fa0` |
 | Trạng thái git | `clean` |
 | Bộ câu hỏi | `data/eval/robustness.jsonl` |
 | sha256 bộ câu hỏi | `3fa08b19f60a54a7` |
@@ -75,10 +75,10 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 0.8333 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 0.0000 |
 | Số câu ngoài miền từ chối đúng | 0 |
-| Độ trễ trung bình (ms) | 97.9 |
-| Độ trễ p50 / p95 (ms) | 94.1 / 138.7 |
-| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 94.8 / 92.4 / 135.4 |
-| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 3.0 / 2.3 / 7.6 |
+| Độ trễ trung bình (ms) | 163.2 |
+| Độ trễ p50 / p95 (ms) | 157.0 / 188.8 |
+| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 158.1 / 152.8 / 181.3 |
+| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 5.1 / 3.7 / 12.8 |
 
 ## Chế độ sinh câu trả lời
 

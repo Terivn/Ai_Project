@@ -331,11 +331,64 @@ không phải lỗi mới. Báo cáo ghi commit và `index_manifest_hash` (12 k�
 Lệnh này dùng cùng quy ước "lệnh chuẩn" với `python -m legal_rag eval`, kể cả kiểm
 tra biến môi trường `LEGAL_RAG_*` (#33 R-04a).
 
-**Lần chạy chính thức:** 06/12/2026, commit `40a42c1` (git clean), Windows 11,
-i9-13900H, chỉ CPU, Python 3.13.12, torch 2.15.0+cpu, sentence-transformers 5.7.0;
-`verify_index.py`: PASS cấu trúc, provenance LEGACY/UNVERIFIED như `docs/BASELINE.md`.
-Kết quả: [`data/eval/final_report.md`](../data/eval/final_report.md) (5 bộ, 99
-câu, không bộ nào bị bỏ qua) và `data/eval/final/<bộ>/results.*`.
+**Lần chạy chính thức (bản cuối):** 06/12/2026, một lệnh trên commit `29224ae` (git
+clean), trong notebook Kaggle: GPU Tesla T4, 4 vCPU, Python 3.13.16, torch
+2.11.0+cu130, sentence-transformers 5.7.0, MiniLM revision `e8f8c211…`:
+
+```text
+python scripts/run_final_eval.py --warmup 3 --out <ngoài repo> \
+    --candidate-index <b2/index> --with-llm \
+    --gpu-usd-per-hour 0.35 --gpu-label "Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; …, tra 06/12/2026"
+```
+
+- `verify_index.py` trên `data/index`: PASS cấu trúc, provenance LEGACY/UNVERIFIED
+  như `docs/BASELINE.md`. Mọi bộ câu hỏi đúng byte trong git.
+- Kết quả: [`data/eval/final_report.md`](../data/eval/final_report.md),
+  [`data/eval/slide_table.md`](../data/eval/slide_table.md) (bảng 1 trang),
+  `data/eval/results.*` (dev), `data/eval/final/<bộ>/`, `final/compare/`,
+  `final/candidate/`, `final/llm/`. Không bộ nào bị bỏ qua.
+- Bằng chứng lần chạy trong `data/eval/final/run_log/`: cấu hình, môi trường, log
+  lệnh, log dựng và kiểm tra chỉ mục candidate, kết quả kiểm tra độc lập câu LLM
+  của từng bộ. Log Ollama (776 KB) giữ ngoài repo; cả 110 request đều có
+  `truncated = 0`, prompt dài nhất dưới ngữ cảnh 16.384 token.
+- **Tái lập giữa hai môi trường:** chế độ extractive trên Kaggle cho kết quả
+  **giống hệt 99/99 câu** với lần chạy trước trên Windows 11 chỉ CPU (commit
+  `40a42c1`, commit artifact `471ae95`): cùng danh sách truy hồi, trích dẫn, câu trả
+  lời và mọi metric. Chỉ độ trễ khác (p50 khoảng 140–170 ms trên Kaggle so với
+  75–114 ms trên i9-13900H).
+
+### Kết luận từ báo cáo cuối
+
+Số dưới đây đọc từ `final_report.json` của lần chạy trên; mỗi so sánh chỉ đổi một
+yếu tố, chạy một lần.
+
+- **Truy hồi:** cấu hình mặc định (hybrid + article-level) tốt nhất hoặc bằng trên
+  mọi bộ có đáp án. Bộ dev, joint_strict · Hit@1: mặc định 0,880 · 0,960; BM25
+  0,720 · 0,880; dense 0,440 · 0,800; tắt article-level 0,840 · 0,920. Dense
+  đơn lẻ có tỷ lệ từ chối/hỏi lại cao (ood 19/27, ambiguous 8/10) chỉ vì nó từ
+  chối cả câu có đáp án (dev 11/25), không phải ưu điểm.
+- **Chỉ mục B2 dựng lại** (6.981 chunk, 1.216 parent, trung bình 93,98 token,
+  tối đa 120; `verify_index.py --strict` PASS) **thấp hơn baseline** dưới cùng
+  cấu hình tích hợp và protocol C6: dev joint_strict 0,800 so với 0,880,
+  robustness 0,278 so với 0,389, demo 0,636 so với 0,818; ood/ambiguous như nhau.
+  Kết luận giống báo cáo B2 (2026-12-03): giữ `data/index` làm chỉ mục mặc định.
+  sha256 corpus dựng lại (`97b96ddc…`) **khác** số B2 đã ghi (`fd9fcdcf…`) dù số
+  chunk/parent/token trùng; chưa xác định được nguyên nhân vì không có file
+  corpus của B để so.
+- **Extractive vs LLM** (`qwen2.5:14b` qua Ollama, cùng truy hồi ở 99/99 câu): LLM
+  từ chối đúng nhiều hơn hẳn ở `ood_hard` (21/27 so với 6/27) và tốt hơn ở
+  robustness (trả lời đúng 11/18 so với 8/18, joint_strict 0,500 so với 0,389),
+  hỏi lại câu mơ hồ 3/10 so với 1/10; nhưng bộ dev joint_strict 0,840 so với
+  0,880 và demo 0,727 so với 0,818. Độ trễ p50 5,4–13,3 s so với khoảng 0,15 s.
+  Kiểm tra độc lập (không dùng `claims.py`) trên 81 câu do LLM trả lời: 0 marker
+  sai, 0 số liệu lệch nguồn, 0 Điều ngoài nguồn. So với lần đo #36 trên dev
+  (`5a92688`): `u01`, `u03` nay thành thông báo từ chối chuẩn do bản sửa R-01
+  (vẫn đúng); joint_strict giảm 0,88 → 0,84 chỉ do `q23`, nơi LLM sinh khác đi
+  (marker dạng `[Điều 17 khoản 1]`, thiếu cụm đáp án), không liên quan claim guard.
+- **Chi phí ước tính:** 93 lần gọi LLM cho 99 câu, trung bình 1.184,5 token vào và
+  123,3 token ra mỗi lần (đo từ `usage`); 9,47 s LLM mỗi câu trên T4. Theo đơn giá
+  GPU giả định 0,35 USD/giờ (chỉ GPU, một luồng, không batch): khoảng 0,92 USD cho
+  1.000 câu. Extractive không gọi LLM.
 
 Nhóm **không có bộ test độc lập**: mọi bộ trên đều do nhóm soạn, và bộ ngoài
 YuITC/BKAI chưa xác minh được quyền sử dụng nên không dùng (B5, #19 —
@@ -379,9 +432,10 @@ hình.
 và `data/eval/results.json` cho bộ dev, cùng
 [`data/eval/final_report.md`](../data/eval/final_report.md) và
 `data/eval/final/<bộ>/results.*` cho các bộ khác, sinh ngày 06/12/2026 trong
-cùng một lần chạy `python scripts/run_final_eval.py --warmup 3` trên commit
-`40a42c1` (git clean, MiniLM, dense bật, extractive, Windows 11 chỉ CPU). Bộ dev
-chạy đúng như lệnh chuẩn `python -m legal_rag eval --warmup 3`. Bộ câu hỏi được
+cùng một lần chạy `python scripts/run_final_eval.py` trên commit `29224ae` (git
+clean, MiniLM, dense bật, extractive cho lần chạy chính; Kaggle T4, xem mục báo
+cáo cuối ở trên). Bộ dev chạy đúng như lệnh chuẩn `python -m legal_rag eval
+--warmup 3`. Bộ câu hỏi được
 đọc đúng byte trong git (LF), nên sha256 trong báo cáo khớp file trong repo. Số
 của lần chạy đó xem trong chính báo cáo; bảng trên là snapshot cũ sau #12. (Ở PR
 #33, artifact của C1 sinh trên commit `7a33a40`; ở nhánh này nó được thay bằng
@@ -418,6 +472,11 @@ Sau #12, q20 đã được sửa cả truy hồi **và** citation (Điều 64); 
 Điều 204 trên Điều 47. Phân tích dưới đây giữ làm hồ sơ lỗi và trạng thái xử lý.
 
 ### Ablation thành phần truy hồi (A2 / #13)
+
+> So sánh BM25/dense/hybrid và article-level theo thước đo hiện tại (C2/C5), trên
+> cả 5 bộ, nằm trong báo cáo cuối (mục "Báo cáo cuối" ở trên và
+> `data/eval/final/compare/`). Phần dưới đây là ablation lịch sử của A2 trên bộ dev,
+> giữ nguyên để đối chiếu.
 
 Một lệnh tái lập (luôn ghi vào thư mục run mới):
 
@@ -540,10 +599,13 @@ cross-encoder. A2 (#13) sẽ đo on/off article-level và các cấu hình liên
 
 Để tránh hiểu nhầm về mức độ hoàn thiện:
 
-- **Ablation mới phủ truy hồi** (BM25/dense/hybrid, rerank, article-level,
-  `expand_parent`) trên 25 câu dev; chưa ablation cho focus chunk, chọn câu,
-  query expansion hay trọng số RRF, và chưa có tập test độc lập.
-- **Chưa đánh giá chế độ LLM** (không có API key trong môi trường phát triển).
+- **Ablation mới phủ truy hồi** (BM25/dense/hybrid, article-level trên cả 5 bộ
+  trong báo cáo cuối; rerank, `expand_parent` trên 25 câu dev ở ablation A2);
+  chưa ablation cho focus chunk, chọn câu, query expansion hay trọng số RRF, và
+  chưa có tập test độc lập.
+- **Chế độ LLM mới đo một lần, một model** (`qwen2.5:14b` qua Ollama trên GPU T4
+  của Kaggle, xem báo cáo cuối); chưa so nhiều model, chưa đo độ dao động giữa các
+  lần sinh, và chưa có người chấm câu trả lời LLM (rubric của C7, #18).
 - **Chưa đo** độ chính xác thực tế của câu trả lời do con người chấm (chỉ kiểm
   tra chuỗi con).
 - **Chưa đo** trên câu hỏi đa ý, câu hỏi mơ hồ, câu hỏi cần tính toán, hoặc văn

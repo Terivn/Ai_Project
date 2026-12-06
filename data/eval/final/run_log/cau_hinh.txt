@@ -1,0 +1,12 @@
+commit: 29224ae8536c7a6df95521e3dc67e47279da2fa0
+noi_chay: Kaggle notebook
+ollama_context_length: 16384
+minilm_revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+gpu_usd_per_hour: 0.35
+gpu_label: Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; cloud.google.com/compute/gpus-pricing, tra 06/12/2026
+LEGAL_RAG_LLM_MAX_RETRIES=1
+LEGAL_RAG_LLM_MODEL=qwen2.5:14b
+LEGAL_RAG_LLM_PROVIDER=ollama
+LEGAL_RAG_LLM_RETRY_BACKOFF=2
+LEGAL_RAG_LLM_TIMEOUT=120
+LEGAL_RAG_LLM_TOTAL_BUDGET=150

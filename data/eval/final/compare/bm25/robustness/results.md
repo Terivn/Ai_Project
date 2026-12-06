@@ -1,0 +1,119 @@
+# Kết quả đánh giá Legal-RAG
+
+- Số câu hỏi: **18** (18 trả lời được, 0 ngoài miền)
+- Chỉ mục: top-k = **10**
+
+## Cấu hình chạy
+
+| Mục | Giá trị |
+|---|---|
+| Thời điểm chạy (UTC) | `2026-12-06T13:20:34+00:00` |
+| Git commit | `29224ae8536c7a6df95521e3dc67e47279da2fa0` |
+| Trạng thái git | `clean` |
+| Bộ câu hỏi | `data/eval/robustness.jsonl` |
+| sha256 bộ câu hỏi | `3fa08b19f60a54a7` |
+| Chế độ trả lời (cấu hình) | `extractive` |
+| Chế độ trả lời (thực tế) | `extractive` |
+| Phương thức truy hồi | `bm25` |
+| Embedder (cấu hình) | `auto` |
+| Embedder (chỉ mục đã nạp) | `st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
+| Reranker | `heuristic` |
+| LLM provider / model | `không dùng` |
+| Warmup (câu đã chạy, không tính điểm) | `3` |
+| sha256 manifest chỉ mục | `8ea5b356f4333b59` |
+| Số chunk trong chỉ mục | `3281` |
+
+## Truy hồi
+
+| Thước đo | Giá trị |
+|---|---:|
+| Recall@10 | 0.9444 |
+| Full recall@10 | 0.9167 |
+| MRR@10 | 0.8148 |
+| nDCG@10 | 0.8278 |
+| Hit@1 | 0.7222 |
+
+## Trích dẫn và câu trả lời
+
+| Thước đo | Giá trị |
+|---|---:|
+| Citation precision | 0.6667 |
+| Citation recall | 0.6111 |
+| Citation F1 | 0.6296 |
+| Tỷ lệ chứa thông tin vàng | 0.4444 |
+| Tỷ lệ chứa đủ thông tin vàng | 0.3889 |
+| Tỷ lệ trả lời câu hỏi có đáp án | 0.7222 |
+| Tỷ lệ từ chối sai trên câu có đáp án | 0.2778 |
+| joint_proxy (proxy, **không** phải đúng tuyệt đối) | 0.3889 |
+| joint_strict (đủ Điều vàng + trích dẫn đủ + đủ thông tin) | 0.3889 |
+
+## Khoảng tin cậy 95% (bootstrap 1.000 lần, câu có đáp án)
+
+| Thước đo | Giá trị | CI 95% |
+|---|---:|---|
+| recall@10 | 0.9444 | [0.8333, 1.0000] |
+| mrr@10 | 0.8148 | [0.6667, 0.9444] |
+| hit@1 | 0.7222 | [0.5000, 0.8889] |
+| citation_f1 | 0.6296 | [0.4074, 0.8333] |
+| joint_proxy | 0.3889 | [0.1667, 0.6111] |
+| joint_strict | 0.3889 | [0.1667, 0.6111] |
+
+## Theo nhóm câu hỏi
+
+| Nhóm | n | Hit@1 | Citation F1 | joint_strict | Từ chối đúng |
+|---|---:|---:|---:|---:|---:|
+| hai-dieu | 3 | 0.67 | 0.44 | 0.00 | — |
+| khong-dau | 7 | 1.00 | 1.00 | 0.57 | — |
+| telex | 1 | 0.00 | 0.00 | 0.00 | — |
+| tu-nhien | 4 | 0.25 | 0.00 | 0.00 | — |
+| viet-tat | 3 | 1.00 | 1.00 | 1.00 | — |
+
+## Từ chối và độ trễ
+
+| Thước đo | Giá trị |
+|---|---:|
+| Tỷ lệ trả lời câu hỏi có đáp án | 0.7222 |
+| Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 0.0000 |
+| Số câu ngoài miền từ chối đúng | 0 |
+| Độ trễ trung bình (ms) | 62.1 |
+| Độ trễ p50 / p95 (ms) | 57.1 / 83.2 |
+| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 59.8 / 53.7 / 79.7 |
+| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 2.3 / 2.2 / 4.3 |
+
+## Chế độ sinh câu trả lời
+
+| Thước đo | Giá trị |
+|---|---|
+| Số câu theo chế độ | extractive: 18 |
+| Số câu LLM thực sự trả lời | 0 |
+| Số câu LLM lỗi → fallback extractive | 0 |
+| Lỗi LLM theo loại | không có |
+
+## Theo hành vi mong đợi (báo cáo riêng, không gộp)
+
+| Hành vi mong đợi | n | Đúng | Tỷ lệ |
+|---|---:|---:|---:|
+| Trả lời đúng (có căn cứ + chứa đủ thông tin vàng) | 18 | 7 | 0.3889 |
+
+## Chi tiết theo câu hỏi
+
+| ID | Loại | Đúng Điều@1 | Recall@10 | MRR | Trích dẫn P | Đủ tin cậy |
+|---|---|:---:|---:|---:|---:|:---:|
+| r01 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r02 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r03 | viet-tat | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r04 | viet-tat | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r05 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r06 | tu-nhien | ✓ | 1.00 | 1.00 | 0.00 | ✗ |
+| r07 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r08 | hai-dieu | ✗ | 1.00 | 0.33 | 0.00 | ✓ |
+| r09 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r10 | tu-nhien | ✗ | 1.00 | 0.33 | 0.00 | ✗ |
+| r11 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r12 | tu-nhien | ✗ | 0.00 | 0.00 | 0.00 | ✗ |
+| r13 | viet-tat | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r14 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r15 | telex | ✗ | 1.00 | 0.50 | 0.00 | ✗ |
+| r16 | hai-dieu | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r17 | khong-dau | ✓ | 1.00 | 1.00 | 1.00 | ✓ |
+| r18 | tu-nhien | ✗ | 1.00 | 0.50 | 0.00 | ✗ |

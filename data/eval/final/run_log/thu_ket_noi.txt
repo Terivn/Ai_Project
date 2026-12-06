@@ -1,0 +1,5 @@
+$ /usr/bin/python3 /kaggle/working/kiem_tra_llm.py smoke
+Gọi LLM thất bại (lần 1): LLMTimeoutError: timeout
+OK: qwen2.5:14b trả lời 2 ký tự ('OK').
+
+(mã thoát 0)

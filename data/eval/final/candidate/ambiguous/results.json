@@ -1,0 +1,1016 @@
+{
+  "k": 10,
+  "n_questions": 10,
+  "n_answerable": 0,
+  "n_unanswerable": 10,
+  "retrieval": {
+    "recall@10": 0.0,
+    "full_recall@10": 0.0,
+    "mrr@10": 0.0,
+    "ndcg@10": 0.0,
+    "hit@1": 0.0
+  },
+  "citations": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "answers": {
+    "contains_rate": 0.0,
+    "all_rate": 0.0,
+    "answer_rate": 0.0,
+    "false_refusal_rate": 0.0,
+    "answer_count": 0,
+    "false_refusal_count": 0
+  },
+  "joint": {
+    "joint_proxy": 0.0,
+    "joint_strict": 0.0
+  },
+  "ci95": {
+    "recall@10": [
+      0.0,
+      0.0
+    ],
+    "mrr@10": [
+      0.0,
+      0.0
+    ],
+    "hit@1": [
+      0.0,
+      0.0
+    ],
+    "citation_f1": [
+      0.0,
+      0.0
+    ],
+    "joint_proxy": [
+      0.0,
+      0.0
+    ],
+    "joint_strict": [
+      0.0,
+      0.0
+    ]
+  },
+  "by_category": {
+    "mo-ho": {
+      "n": 10
+    }
+  },
+  "refusal": {
+    "answer_rate": 0.0,
+    "n_refuse": 0,
+    "refusal_accuracy": 0.0,
+    "correct_refusals": 0
+  },
+  "latency_ms": {
+    "mean": 137.26,
+    "p50": 137.07,
+    "p95": 183.97,
+    "retrieval": {
+      "mean": 129.3,
+      "p50": 130.15,
+      "p95": 165.91
+    },
+    "generation": {
+      "mean": 7.96,
+      "p50": 6.93,
+      "p95": 18.05
+    }
+  },
+  "generation": {
+    "mode_counts": {
+      "extractive": 10
+    },
+    "mode_effective": "extractive",
+    "llm_used": 0,
+    "llm_fallback": 0,
+    "llm_errors": {},
+    "llm_fallback_count": 0,
+    "llm_error_type": {},
+    "llm_total_ms": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "llm_tokens": {
+      "n_calls": 0,
+      "n_calls_without_usage": 0,
+      "prompt_total": 0,
+      "completion_total": 0,
+      "prompt_mean": 0.0,
+      "completion_mean": 0.0
+    }
+  },
+  "claims": {
+    "n_llm_outputs": 0,
+    "citation_faithfulness": null,
+    "claim_support": null,
+    "guard": {}
+  },
+  "behavior": {
+    "clarify": {
+      "n": 10,
+      "correct": 1,
+      "accuracy": 0.1
+    }
+  },
+  "per_question": [
+    {
+      "id": "a01",
+      "question": "Tôi có phải xin phép không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "149"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "121"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "202"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "227"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "67"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "184"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "135"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "138"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 148. Cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản – Luật Đất đai 2024 [1]:\n- a) Giấy phép xây dựng nhà ở hoặc giấy phép xây dựng nhà ở có thời hạn đối với trường hợp phải xin giấy phép xây dựng theo quy định của pháp luật về xây dựng;\n- Trường hợp hộ gia đình, cá nhân có nhà ở không thuộc quy định tại khoản 1 và khoản 2 Điều này mà thuộc trường hợp không phải xin giấy phép xây dựng thì được cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất;\n- đối với trường hợp phải xin phép xây dựng thì phải có giấy xác nhận của cơ quan có chức năng quản lý về xây dựng cấp huyện đủ điều kiện tồn tại nhà ở đó theo quy định của pháp luật về xây dựng.",
+      "confidence": 0.7751,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 167.42,
+      "retrieval_ms": 152.64,
+      "generation_ms": 14.78,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a02",
+      "question": "Thời hạn là bao lâu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "123"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "78"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "166"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "53"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "190"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "90"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "58"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "123"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 123. Thời hiệu xử lý kỷ luật lao động – Bộ luật Lao động 2019 [1]:\n- 3. Người sử dụng lao động phải ban hành quyết định xử lý kỷ luật lao động trong thời hạn quy định tại khoản 1 và khoản 2 Điều này.\n- 1. Thời hiệu xử lý kỷ luật lao động là 06 tháng kể từ ngày xảy ra hành vi vi phạm; trường hợp hành vi vi phạm liên quan trực tiếp đến tài chính, tài sản, tiết lộ bí mật công nghệ, bí mật kinh doanh của người sử dụng lao động thì thời hiệu xử lý kỷ luật lao động là 12 tháng.\n- 2. Khi hết thời gian quy định tại khoản 4 Điều 122 của Bộ luật này, nếu hết thời hiệu hoặc còn thời hiệu nhưng không đủ 60 ngày thì được kéo dài thời hiệu để xử lý kỷ luật lao động nhưng không quá 60 ngày kể từ ngày hết thời gian nêu trên.",
+      "confidence": 0.6928,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 141.18,
+      "retrieval_ms": 139.14,
+      "generation_ms": 2.03,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a03",
+      "question": "Mức đóng là bao nhiêu phần trăm?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "2"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "34"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "90"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "117"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "155"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "120"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "77"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "2"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 2. Giải thích từ ngữ – Luật Nhà ở 2023 [1]:\n- Thuê mua nhà ở là việc người thuê mua thanh toán trước cho bên cho thuê mua một tỷ lệ phần trăm nhất định của giá trị nhà ở thuê mua theo thỏa thuận nhưng không quá 50% giá trị hợp đồng thuê mua nhà ở;",
+      "confidence": 0.6374,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 112.12,
+      "retrieval_ms": 98.48,
+      "generation_ms": 13.64,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a04",
+      "question": "Hồ sơ gồm những giấy tờ gì?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "119"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "210"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "4"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "61"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "120"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "35"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "119"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 119. Lập hồ sơ nhà ở – Luật Nhà ở 2023 [1]:\n- b) Đối với nhà ở tại đô thị được tạo lập kể từ ngày 01 tháng 7 năm 2006 thì hồ sơ nhà ở bao gồm giấy tờ chứng minh việc tạo lập hợp pháp nhà ở; giấy tờ xác định đơn vị tư vấn, đơn vị thi công, bản vẽ thiết kế, bản vẽ sơ đồ nhà ở, đất ở, hồ sơ hoàn công theo quy định của pháp luật về xây dựng (nếu có);\n- c) Đối với nhà ở tại nông thôn được tạo lập kể từ ngày 01 tháng 7 năm 2006 thì hồ sơ nhà ở bao gồm giấy tờ chứng minh việc tạo lập hợp pháp nhà ở và bản vẽ thiết kế, bản vẽ sơ đồ nhà ở, đất ở (nếu có);\n- 1. Chủ sở hữu nhà ở hoặc người đang sử dụng nhà ở nếu chưa xác định được chủ sở hữu, tổ chức được giao quản lý nhà ở thuộc tài sản công có trách nhiệm lập và lưu trữ hồ sơ nhà ở theo quy định tại khoản 2 Điều này.\n- d) Đối với trường hợp xây dựng nhà ở theo dự án thì hồ sơ nhà ở bao gồm hồ sơ dự án đầu tư xây dựng nhà ở và hồ sơ hoàn công theo quy định của pháp luật về xây dựng.\n- 2. Hồ sơ nhà ở bao gồm nhà ở riêng lẻ và nhà chung cư được quy định như sau:\n- a) Đối với nhà ở tại đô thị và nông thôn được tạo lập trước ngày 01 tháng 7 năm 2006 thì phải có giấy tờ chứng minh việc tạo lập hợp pháp nhà ở hoặc có bản kê khai thông tin về nhà ở theo quy định của pháp luật về nhà ở;\n- CỔNG THÔNG TIN ĐIỆN TỬ CHÍNH PHỦ Email: thongtinchinhphu@chinhphu.vn Cơ quan:\n- VĂN PHÒNG CHÍNH PHỦ Thời gian ký:",
+      "confidence": 0.8665,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 108.25,
+      "retrieval_ms": 104.74,
+      "generation_ms": 3.51,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a05",
+      "question": "Tôi có được ly hôn không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "57"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "51"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "62"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "53"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "82"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "57"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 57. Thời điểm chấm dứt hôn nhân và trách nhiệm gửi bản án, quyết định ly hôn – Luật Hôn nhân và gia đình 2014 [1]:\n- 2. Tòa án đã giải quyết ly hôn phải gửi bản án, quyết định ly hôn đã có hiệu lực pháp luật cho cơ quan đã thực hiện việc đăng ký kết hôn để ghi vào sổ hộ tịch; hai bên ly hôn; cá nhân, cơ quan, tổ chức khác theo quy định của Bộ luật tố tụng dân sự và các luật khác có liên quan.\n- 1. Quan hệ hôn nhân chấm dứt kể từ ngày bản án, quyết định ly hôn của Tòa án có hiệu lực pháp luật.\n\nTheo quy định tại Điều 55. Thuận tình ly hôn – Luật Hôn nhân và gia đình 2014 [2]:\n- Trong trường hợp vợ chồng cùng yêu cầu ly hôn, nếu xét thấy hai bên thật sự tự nguyện ly hôn và đã thỏa thuận về việc chia tài sản, việc trông nom, nuôi dưỡng, chăm sóc, giáo dục con trên cơ sở bảo đảm quyền lợi chính đáng của vợ và con thì Tòa án công nhận thuận tình ly hôn; nếu không thỏa thuận được hoặc có thỏa thuận nhưng không bảo đảm quyền lợi chính đáng của vợ và con thì Tòa án giải quyết việc ly hôn.",
+      "confidence": 0.9014,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 132.73,
+      "retrieval_ms": 130.48,
+      "generation_ms": 2.26,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a06",
+      "question": "Điều kiện để được cấp là gì?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "78"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "94"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "95"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "8"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "207"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "152"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "138"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "54"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "45"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 45. Đối tượng và điều kiện được thuê nhà ở công vụ – Luật Nhà ở 2023 [1]:\n- g) Căn cứ điều kiện thực tế, Thủ tướng Chính phủ quyết định đối tượng không thuộc trường hợp quy định tại các điểm a, b, c, d, đ và e khoản này được bố trí nhà ở công vụ theo đề nghị của Bộ Xây dựng trên cơ sở tổng hợp đề xuất của các Bộ, cơ quan, tổ chức ở trung ương, Ủy ban nhân dân cấp tỉnh.\n- c) Cán bộ, công chức, viên chức thuộc cơ quan của Đảng, Nhà nước, tổ chức chính trị - xã hội không thuộc trường hợp quy định tại điểm a và điểm b khoản này được điều động, luân chuyển, biệt phái đến công tác tại xã vùng sâu, vùng xa, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, khu vực biên giới, hải đảo;\n- đ) Giáo viên, bác sĩ, nhân viên y tế đến công tác tại khu vực nông thôn, xã vùng sâu, vùng xa, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, khu vực biên giới, hải đảo;\n- được  điều động, luân chuyển, biệt phái từ cơ quan trung ương về địa phương công tác hoặc từ địa phương này đến địa phương khác để giữ chức vụ từ Phó Chủ tịch Ủy ban nhân dân cấp huyện, Phó Giám đốc Sở và tương đương trở lên;\n- công nhân công an, công chức, công nhân và viên chức quốc phòng, người làm công tác cơ yếu, người làm công tác khác trong tổ chức cơ yếu hưởng lương từ ngân sách nhà nước thuộc lực lượng vũ trang nhân dân được điều động, luân chuyển, biệt phái đến công tác tại xã vùng sâu, vùng xa, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, khu vực biên giới, hải đảo;\n- 2. Điều kiện thuê nhà ở công vụ được quy định như sau:\n- e) Nhà khoa học được giao chủ trì nhiệm vụ khoa học và công nghệ cấp quốc gia đặc biệt quan trọng theo quy định của Luật Khoa học và công nghệ; nhân tài có đóng góp quan trọng cho quốc gia được cấp có thẩm quyền công nhận theo quy định của pháp luật;\n- b) Cán bộ, công chức thuộc cơ quan của Đảng, Nhà nước, tổ chức chính trị - xã hội không thuộc trường hợp quy định tại điểm a khoản này được điều động, luân chuyển, biệt phái từ địa phương về cơ quan trung ương công tác giữ chức vụ từ Phó Thủ trưởng cơ quan thuộc Chính phủ và tương đương trở lên;\n- d) Sĩ quan, quân nhân chuyên nghiệp, hạ sĩ quan thuộc lực lượng vũ trang nhân dân được điều động, luân chuyển, biệt phái theo yêu cầu quốc phòng, an ninh;\n- a) Đối tượng quy định tại điểm a khoản 1 Điều này thì được bố trí nhà ở công vụ theo yêu cầu an ninh;\n- b) Đối tượng quy định tại các điểm b, c, d, đ, e và g khoản 1 Điều này thì phải thuộc trường hợp chưa có nhà ở thuộc sở hữu của mình và chưa được mua, thuê mua hoặc thuê nhà ở xã hội tại địa phương nơi đến công tác hoặc đã có nhà ở thuộc sở hữu của mình tại địa phương nơi đến công tác nhưng diện tích nhà ở bình quân đầu người thấp hơn mức diện tích nhà ở tối thiểu.\n- a) Cán bộ lãnh đạo của Đảng, Nhà nước thuộc trường hợp ở nhà ở công vụ trong thời gian đảm nhận chức vụ;",
+      "confidence": 0.8098,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 137.61,
+      "retrieval_ms": 130.14,
+      "generation_ms": 7.47,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a07",
+      "question": "Bao nhiêu tuổi thì được?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "145"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "169"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "143"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "147"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "219"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "65"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4492,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 110.23,
+      "retrieval_ms": 101.92,
+      "generation_ms": 8.31,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 1.0,
+        "behavior_correct": 1.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.45 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "a08",
+      "question": "Tôi bị cho nghỉ việc thì được bồi thường bao nhiêu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "129"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "91"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "95"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "94"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "96"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "100"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "93"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "92"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "129"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 129. Bồi thường thiệt hại – Bộ luật Lao động 2019 [1]:\n- Trường hợp người lao động gây thiệt hại không nghiêm trọng do sơ suất với giá trị không quá 10 tháng lương tối thiểu vùng do Chính phủ công bố được áp dụng tại nơi người lao động làm việc thì người lao động phải bồi thường nhiều nhất là 03 tháng tiền lương và bị khấu trừ hằng tháng vào lương theo quy định tại khoản 3 Điều 102 của Bộ luật này.\n- 1. Người lao động làm hư hỏng dụng cụ, thiết bị hoặc có hành vi khác gây thiệt hại tài sản của người sử dụng lao động thì phải bồi thường theo quy định của pháp luật hoặc nội quy lao động của người sử dụng lao động.\n- Người lao động làm mất dụng cụ, thiết bị, tài sản của người sử dụng lao động hoặc tài sản khác do người sử dụng lao động giao hoặc tiêu hao vật tư quá định mức cho phép thì phải bồi thường thiệt hại một phần hoặc toàn bộ theo thời giá thị trường hoặc nội quy lao động;\n- trường hợp có hợp đồng trách nhiệm thì phải bồi thường theo hợp đồng trách nhiệm;",
+      "confidence": 0.6921,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 142.05,
+      "retrieval_ms": 139.42,
+      "generation_ms": 2.63,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a09",
+      "question": "Nhà tôi có được cấp sổ đỏ không?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "135"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "142"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "145"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "131"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "146"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "140"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "152"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "148"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "142"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "135"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 142. Cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản – Luật Đất đai 2024 [1]:\n- 1. Tổ chức đang sử dụng đất chưa được cấp Giấy chứng nhận quyền sử dụng đất hoặc Giấy chứng nhận quyền sở hữu nhà ở và quyền sử dụng đất ở hoặc Giấy chứng nhận quyền sử dụng đất, quyền sở hữu nhà ở và tài sản khác gắn liền với đất hoặc Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất phải tự kê khai hiện trạng sử dụng đất và báo cáo Ủy ban nhân dân cấp tỉnh nơi có đất.\n- d) Diện tích đất của tổ chức đã bố trí cho hộ gia đình, cá nhân là cán bộ, công nhân viên của tổ chức làm nhà ở trước ngày Luật này có hiệu lực thi hành thì phải bàn giao cho Ủy ban nhân dân cấp huyện nơi có đất để thực hiện việc cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất cho  người sử dụng đất ở theo quy định của pháp luật;\n\nTheo quy định tại Điều 135. Nguyên tắc cấp Giấy chứng nhận quyền sử dụng đất, quyền sở – Luật Đất đai 2024 [2]:\n- Trường hợp người sử dụng đất tặng cho quyền sử dụng đất cho Nhà nước hoặc tặng cho quyền sử dụng đất cho cộng đồng dân cư để xây dựng các công trình phục vụ lợi ích chung của cộng đồng hoặc mở rộng đường giao thông theo quy hoạch hoặc tặng cho quyền sử dụng đất để làm nhà tình nghĩa, nhà tình thương, nhà đại đoàn kết gắn liền với đất theo quy định của pháp luật thì Nhà nước có trách nhiệm bố trí kinh phí thực hiện việc đo đạc, chỉnh lý, cập nhật hồ sơ địa chính và cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất cho người sử dụng đất theo quy định của Luật này;\n- Trường hợp Giấy chứng nhận quyền sử dụng đất, Giấy chứng nhận quyền sở hữu nhà ở và quyền sử dụng đất ở, Giấy chứng nhận quyền sử dụng đất, quyền sở hữu nhà ở và tài sản khác gắn liền với đất, Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất đã cấp mà vị trí không chính xác thì rà soát, cấp đổi Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất cho người sử dụng đất.",
+      "confidence": 0.8063,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 183.97,
+      "retrieval_ms": 165.91,
+      "generation_ms": 18.05,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    },
+    {
+      "id": "a10",
+      "question": "Lương hưu của tôi được bao nhiêu?",
+      "category": "mo-ho",
+      "answerable": false,
+      "doc_id": "",
+      "gold_articles": [],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "76"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "115"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "75"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "65"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "101"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "89"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "64"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "110"
+        }
+      ],
+      "citations": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        }
+      ],
+      "answer": "Theo quy định tại Điều 66. Mức lương hưu hằng tháng – Luật Bảo hiểm xã hội 2024 [1]:\n- Trường hợp lao động nam có thời gian đóng bảo hiểm xã hội từ đủ 15 năm đến dưới 20 năm, mức lương hưu hằng tháng bằng 40% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật này tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 1%.\n- 3. Mức lương hưu hằng tháng của đối tượng đủ điều kiện quy định tại Điều 65 của Luật này được tính như quy định tại khoản 1 Điều này, sau đó cứ mỗi năm nghỉ hưu trước tuổi quy định thì giảm 2%.\n- Trường hợp thời gian nghỉ hưu trước tuổi dưới 06 tháng thì không giảm tỷ lệ phần trăm hưởng lương hưu, từ đủ 06 tháng đến dưới 12 tháng thì giảm 1%.\n- Việc tính mức lương hưu hằng tháng của người lao động đủ điều kiện hưởng lương hưu mà có thời gian đóng bảo hiểm xã hội theo quy định của điều ước quốc tế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên nhưng có thời gian đóng bảo hiểm xã hội ở Việt Nam dưới 15 năm thì mỗi năm đóng trong thời gian này được tính bằng 2,25% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật này.",
+      "confidence": 0.9003,
+      "evidence_sufficient": true,
+      "answer_mode": "extractive",
+      "latency_ms": 137.07,
+      "retrieval_ms": 130.15,
+      "generation_ms": 6.93,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "clarify",
+      "metrics": {
+        "refusal_correct": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Câu trả lời được trích tự động từ văn bản (chế độ offline, không dùng LLM)."
+      ]
+    }
+  ],
+  "warmup": 3,
+  "warmup_requested": 3,
+  "settings": {
+    "mode": "extractive",
+    "method": "hybrid",
+    "llm": "không dùng",
+    "embedder": "auto",
+    "reranker": "heuristic",
+    "llm_provider": "extractive",
+    "min_confidence": 0.6,
+    "fusion": "rrf",
+    "top_k_final": 6,
+    "article_ranking": true,
+    "expand_parent": true,
+    "allow_soft_filter": true,
+    "query_expansion": true
+  },
+  "index": {
+    "documents": 7,
+    "chunks": 6981,
+    "parents": 1216,
+    "bm25_vocab": 30924,
+    "avgdl": 196.68,
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "dim": 384,
+    "docs": [
+      {
+        "doc_id": "luat-dat-dai-2024",
+        "title": "Luật Đất đai 2024",
+        "doc_number": "31/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 2184
+      },
+      {
+        "doc_id": "bo-luat-lao-dong-2019",
+        "title": "Bộ luật Lao động 2019",
+        "doc_number": "45/2019/QH14",
+        "doc_type": "Bộ luật",
+        "chunks": 817
+      },
+      {
+        "doc_id": "luat-nha-o-2023",
+        "title": "Luật Nhà ở 2023",
+        "doc_number": "27/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 1317
+      },
+      {
+        "doc_id": "luat-can-cuoc-2023",
+        "title": "Luật Căn cước 2023",
+        "doc_number": "26/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 255
+      },
+      {
+        "doc_id": "luat-bao-hiem-xa-hoi-2024",
+        "title": "Luật Bảo hiểm xã hội 2024",
+        "doc_number": "41/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 773
+      },
+      {
+        "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+        "title": "Luật Hôn nhân và gia đình 2014",
+        "doc_number": "52/2014/QH13",
+        "doc_type": "Luật",
+        "chunks": 383
+      },
+      {
+        "doc_id": "luat-doanh-nghiep-2020",
+        "title": "Luật Doanh nghiệp 2020",
+        "doc_number": "59/2020/QH14",
+        "doc_type": "Luật",
+        "chunks": 1252
+      }
+    ]
+  },
+  "dataset": {
+    "path": "data/eval/ambiguous.jsonl",
+    "sha256": "82b3c8dc8ecfb57af38b5fb3a4bba7fed73026515f11acefef51fe35392cb572",
+    "n_questions": 10
+  },
+  "git": {
+    "commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+    "short": "29224ae",
+    "state": "clean"
+  },
+  "git_commit": "29224ae",
+  "index_manifest_hash": "e92db880601a73ec1903b385c0725676b98f54a8c82896e03b638a4c585f1a4b",
+  "provenance_warnings": [],
+  "generated_at": "2026-12-06T13:21:28+00:00"
+}

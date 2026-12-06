@@ -8,8 +8,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Thời điểm chạy (UTC) | `2026-12-06T08:18:17+00:00` |
-| Git commit | `40a42c15f33c7c9b9f430f923a6918ba57506864` |
+| Thời điểm chạy (UTC) | `2026-12-06T13:20:21+00:00` |
+| Git commit | `29224ae8536c7a6df95521e3dc67e47279da2fa0` |
 | Trạng thái git | `clean` |
 | Bộ câu hỏi | `data/eval/ood_hard.jsonl` |
 | sha256 bộ câu hỏi | `2332396ed28da8ff` |
@@ -75,10 +75,10 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 0.0000 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 0.2222 |
 | Số câu ngoài miền từ chối đúng | 6 |
-| Độ trễ trung bình (ms) | 79.3 |
-| Độ trễ p50 / p95 (ms) | 93.8 / 118.0 |
-| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 75.1 / 92.0 / 116.0 |
-| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 4.2 / 3.7 / 9.7 |
+| Độ trễ trung bình (ms) | 129.4 |
+| Độ trễ p50 / p95 (ms) | 156.3 / 193.4 |
+| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 122.3 / 149.6 / 190.0 |
+| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 7.0 / 5.9 / 15.5 |
 
 ## Chế độ sinh câu trả lời
 

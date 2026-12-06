@@ -1,21 +1,24 @@
 # Báo cáo đánh giá cuối (W1-C6)
 
-Sinh bởi `python scripts/run_final_eval.py`; mọi số đọc từ `data/eval/results.json` và `data/eval/final/<bộ>/results.json` của cùng lần chạy.
+Sinh bởi `python scripts/run_final_eval.py --warmup 3 --out /kaggle/working/ket_qua/final_out --candidate-index /kaggle/working/b2/index --with-llm --gpu-usd-per-hour 0.35 --gpu-label "Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; cloud.google.com/compute/gpus-pricing, tra 06/12/2026"`; mọi số đọc từ `results.json` của cùng lần chạy (`results.json` cho dev, `final/<bộ>/results.json` cho các bộ khác, `final/compare|candidate|llm/...` cho các so sánh).
 
 ## Snapshot
 
 | Mục | Giá trị |
 |---|---|
-| Thời điểm chạy (UTC) | `2026-12-06T08:18:15+00:00` |
-| Git commit | `40a42c1` |
+| Thời điểm chạy (UTC) | `2026-12-06T13:20:17+00:00` |
+| Git commit | `29224ae` |
 | Trạng thái git | `clean` |
 | sha256 manifest chỉ mục | `8ea5b356f4333b59` |
 | Số chunk | `3281` |
+| sha256 corpus (`chunks.jsonl`) | `28c9e380a73b12de` |
 | Embedder của chỉ mục đã nạp | `st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
 | Dense search | `True` |
 | Chế độ trả lời | `extractive` |
 | LLM | `không dùng` |
 | Warmup | `3` |
+| Cấu hình | `method=hybrid, embedder=auto, reranker=heuristic, llm_provider=extractive, min_confidence=0.6, fusion=rrf, top_k_final=6, article_ranking=True, expand_parent=True, allow_soft_filter=True, query_expansion=True` |
+| Môi trường | `python=3.13.16, platform=Linux-6.18.55+-x86_64-with-glibc2.39, cpu_count=4, torch=2.11.0+cu130, cuda=True, gpu=Tesla T4` |
 
 ## Truy hồi và trích dẫn (câu có đáp án)
 
@@ -44,11 +47,11 @@ CI 95% (bootstrap, bộ dev): recall@10 [1.000, 1.000]; mrr@10 [0.920, 1.000]; h
 
 | Bộ | p50 / p95 tổng (ms) | p95 truy hồi (ms) | p95 sinh (ms) | LLM dùng | Fallback |
 |---|---|---:|---:|---:|---:|
-| questions | 89.6 / 140.5 | 135.6 | 6.2 | 0 | 0 |
-| ood_hard | 93.8 / 118.0 | 116.0 | 9.7 | 0 | 0 |
-| robustness | 94.1 / 138.7 | 135.4 | 7.6 | 0 | 0 |
-| ambiguous | 75.5 / 106.9 | 101.5 | 9.2 | 0 | 0 |
-| demo_questions | 114.3 / 154.5 | 150.6 | 6.9 | 0 | 0 |
+| questions | 162.6 / 193.3 | 184.8 | 9.6 | 0 | 0 |
+| ood_hard | 156.3 / 193.4 | 190.0 | 15.5 | 0 | 0 |
+| robustness | 157.0 / 188.8 | 181.3 | 12.8 | 0 | 0 |
+| ambiguous | 141.0 / 186.2 | 176.4 | 16.5 | 0 | 0 |
+| demo_questions | 172.2 / 196.1 | 190.2 | 10.4 | 0 | 0 |
 
 ## Phân loại lỗi (50 câu sai trên mọi bộ)
 
@@ -99,9 +102,94 @@ CI 95% (bootstrap, bộ dev): recall@10 [1.000, 1.000]; mrr@10 [0.920, 1.000]; h
 
 > Theo quy định tại Điều 68. Trợ cấp một lần khi nghỉ hưu – Luật Bảo hiểm xã hội 2024 [1]: - 1. Lao động nam có thời gian đóng bảo hiểm xã hội cao hơn 35 năm, lao động nữ có thời gian đóng bảo hiểm xã hội cao hơn 30 năm thì khi nghỉ hưu, ngoài lương hưu còn được hưởng trợ cấp một lần. - Trường hợp ngư
 
+
+## So sánh
+
+Cùng bộ câu hỏi và cùng lần chạy; mỗi dòng đổi đúng một yếu tố so với cấu hình mặc định.
+
+### BM25 / dense / hybrid và article-level tắt/bật
+
+Độ trễ các cấu hình đo tuần tự trong cùng tiến trình (model đã nạp).
+
+| Bộ | Cấu hình | Recall@10 | MRR@10 | Hit@1 | Citation F1 | joint_strict | Hành vi đúng | p50 / p95 (ms) |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| questions | Hybrid + article-level (mặc định) | 1.000 | 0.973 | 0.960 | 0.933 | 0.880 | answer 24/25; refuse 5/5 | 163 / 193 |
+| questions | BM25 + article-level | 1.000 | 0.921 | 0.880 | 0.773 | 0.720 | answer 20/25; refuse 5/5 | 64 / 82 |
+| questions | Dense + article-level | 1.000 | 0.893 | 0.800 | 0.440 | 0.440 | answer 11/25; refuse 5/5 | 145 / 191 |
+| questions | Hybrid, tắt article-level | 1.000 | 0.938 | 0.920 | 0.893 | 0.840 | answer 24/25; refuse 5/5 | 159 / 186 |
+| ood_hard | Hybrid + article-level (mặc định) | — | — | — | — | — | refuse 6/27 | 156 / 193 |
+| ood_hard | BM25 + article-level | — | — | — | — | — | refuse 6/27 | 59 / 77 |
+| ood_hard | Dense + article-level | — | — | — | — | — | refuse 19/27 | 142 / 168 |
+| ood_hard | Hybrid, tắt article-level | — | — | — | — | — | refuse 6/27 | 156 / 198 |
+| robustness | Hybrid + article-level (mặc định) | 0.944 | 0.880 | 0.833 | 0.630 | 0.389 | answer 8/18 | 157 / 189 |
+| robustness | BM25 + article-level | 0.944 | 0.815 | 0.722 | 0.630 | 0.389 | answer 7/18 | 57 / 83 |
+| robustness | Dense + article-level | 0.556 | 0.405 | 0.333 | 0.000 | 0.000 | answer 0/18 | 151 / 167 |
+| robustness | Hybrid, tắt article-level | 1.000 | 0.848 | 0.778 | 0.611 | 0.333 | answer 7/18 | 159 / 190 |
+| ambiguous | Hybrid + article-level (mặc định) | — | — | — | — | — | clarify 1/10 | 141 / 186 |
+| ambiguous | BM25 + article-level | — | — | — | — | — | clarify 1/10 | 51 / 95 |
+| ambiguous | Dense + article-level | — | — | — | — | — | clarify 8/10 | 135 / 141 |
+| ambiguous | Hybrid, tắt article-level | — | — | — | — | — | clarify 1/10 | 139 / 184 |
+| demo_questions | Hybrid + article-level (mặc định) | 1.000 | 0.808 | 0.727 | 0.758 | 0.818 | answer 9/11; refuse 1/2; clarify 0/1 | 172 / 196 |
+| demo_questions | BM25 + article-level | 1.000 | 0.828 | 0.727 | 0.849 | 0.818 | answer 9/11; refuse 1/2; clarify 0/1 | 71 / 86 |
+| demo_questions | Dense + article-level | 0.818 | 0.697 | 0.636 | 0.091 | 0.091 | answer 1/11; refuse 2/2; clarify 1/1 | 151 / 169 |
+| demo_questions | Hybrid, tắt article-level | 1.000 | 0.909 | 0.818 | 0.788 | 0.727 | answer 8/11; refuse 1/2; clarify 0/1 | 172 / 198 |
+
+### Chỉ mục baseline vs candidate
+
+- Baseline `data/index`: 3281 chunk, manifest `8ea5b356f4333b59`.
+- Candidate `index`: 6981 chunk, 1216 parent, manifest `9843277a2c8e7d26`, corpus `97b96ddc2032184a`, embedder `st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, build tại commit `29224ae8536c`.
+
+| Bộ | Chỉ mục | Recall@10 | MRR@10 | Hit@1 | Citation F1 | joint_strict | Hành vi đúng | p50 / p95 (ms) |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| questions | baseline | 1.000 | 0.973 | 0.960 | 0.933 | 0.880 | answer 24/25; refuse 5/5 | 163 / 193 |
+| questions | candidate | 1.000 | 0.941 | 0.920 | 0.853 | 0.800 | answer 23/25; refuse 5/5 | 148 / 179 |
+| ood_hard | baseline | — | — | — | — | — | refuse 6/27 | 156 / 193 |
+| ood_hard | candidate | — | — | — | — | — | refuse 6/27 | 146 / 199 |
+| robustness | baseline | 0.944 | 0.880 | 0.833 | 0.630 | 0.389 | answer 8/18 | 157 / 189 |
+| robustness | candidate | 1.000 | 0.857 | 0.778 | 0.481 | 0.278 | answer 6/18 | 147 / 181 |
+| ambiguous | baseline | — | — | — | — | — | clarify 1/10 | 141 / 186 |
+| ambiguous | candidate | — | — | — | — | — | clarify 1/10 | 137 / 184 |
+| demo_questions | baseline | 1.000 | 0.808 | 0.727 | 0.758 | 0.818 | answer 9/11; refuse 1/2; clarify 0/1 | 172 / 196 |
+| demo_questions | candidate | 1.000 | 0.894 | 0.818 | 0.697 | 0.636 | answer 7/11; refuse 1/2; clarify 0/1 | 151 / 182 |
+
+### Extractive vs LLM
+
+LLM: `ollama / qwen2.5:14b`. Cùng chỉ mục và cấu hình truy hồi; truy hồi giống hệt ở questions 30/30, ood_hard 27/27, robustness 18/18, ambiguous 10/10, demo_questions 14/14 câu.
+
+| Bộ | Chế độ | Recall@10 | Citation F1 | joint_strict | claim_support TB | Hành vi đúng | LLM trả lời / fallback | p50 / p95 (ms) |
+|---|---|---:|---:|---:|---:|---|---|---|
+| questions | extractive | 1.000 | 0.933 | 0.880 | — | answer 24/25; refuse 5/5 | 0 / 0 | 163 / 193 |
+| questions | llm | 1.000 | 0.907 | 0.840 | 0.667 | answer 23/25; refuse 5/5 | 25 / 5 | 6087 / 36698 |
+| ood_hard | extractive | — | — | — | — | refuse 6/27 | 0 / 0 | 156 / 193 |
+| ood_hard | llm | — | — | — | 0.191 | refuse 21/27 | 21 / 0 | 5426 / 8499 |
+| robustness | extractive | 0.944 | 0.630 | 0.389 | — | answer 8/18 | 0 / 0 | 157 / 189 |
+| robustness | llm | 0.944 | 0.732 | 0.500 | 0.843 | answer 11/18 | 17 / 1 | 7422 / 14387 |
+| ambiguous | extractive | — | — | — | — | clarify 1/10 | 0 / 0 | 141 / 186 |
+| ambiguous | llm | — | — | — | 0.650 | clarify 3/10 | 8 / 2 | 13297 / 41862 |
+| demo_questions | extractive | 1.000 | 0.758 | 0.818 | — | answer 9/11; refuse 1/2; clarify 0/1 | 0 / 0 | 172 / 196 |
+| demo_questions | llm | 1.000 | 0.788 | 0.727 | 0.500 | answer 8/11; refuse 2/2; clarify 0/1 | 10 / 4 | 8172 / 11572 |
+
+## Chi phí ước tính
+
+Token và thời gian là số **đo được** trong lần chạy LLM ở trên; tiền là **ước tính** = số đo × đơn giá nhập ở dòng lệnh, quy về 1.000 câu theo tỷ lệ câu có gọi LLM quan sát được.
+
+| Mục | Giá trị |
+|---|---|
+| Câu hỏi / lần gọi LLM | 99 / 93 |
+| Lần gọi không có `usage` (không đo được token) | 0 |
+| Token vào / ra mỗi lần gọi (TB) | 1184.5 / 123.3 |
+| Token vào / ra tổng | 110162 / 11465 |
+| Thời gian LLM mỗi câu (s, TB) | 9.47 |
+| Extractive: thời gian mỗi câu (ms, TB) | 153.9 |
+| Tự host, GPU 0.35 USD/giờ (Google Cloud Compute Engine, NVIDIA T4 on-demand, chỉ phí GPU; cloud.google.com/compute/gpus-pricing, tra 06/12/2026) | **0.9203 USD / 1.000 câu** |
+
+Giả định: một luồng, không batch; giá GPU chỉ gồm GPU (không gồm VM/CPU/lưu trữ); extractive không gọi LLM nên không có chi phí token.
+
 ## Hạn chế
 
 - Chỉ 7 luật; bộ dev 25 câu có đáp án, vừa dùng chọn cấu hình vừa báo cáo (CI rộng).
 - Không có bộ test độc lập: bộ ngoài YuITC/BKAI chưa xác minh được quyền sử dụng nên không dùng (B5, #19).
 - Bộ OOD/robustness/ambiguous/demo do nhóm tự soạn; chưa có đánh giá thủ công quy mô lớn.
 - Thước đo trích dẫn và claim_support là heuristic; không đo được diễn giải sai về nghĩa.
+- So sánh chỉ là một lần chạy cho mỗi cấu hình; chênh lệch nhỏ trên bộ vài chục câu có thể là nhiễu.
+- Chi phí là ước tính từ token/thời gian đo được × đơn giá giả định, không phải hoá đơn.

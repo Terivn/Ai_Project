@@ -1,0 +1,115 @@
+{
+  "checks": [
+    {
+      "ten": "Chế độ cấu hình là LLM",
+      "dat": true,
+      "gia_tri": "llm:qwen2.5:14b"
+    },
+    {
+      "ten": "Commit trong báo cáo đúng commit đã chọn",
+      "dat": true,
+      "gia_tri": "29224ae8536c7a6df95521e3dc67e47279da2fa0"
+    },
+    {
+      "ten": "Git sạch khi chạy",
+      "dat": true,
+      "gia_tri": "clean"
+    },
+    {
+      "ten": "sha256 bộ câu hỏi khớp file trong git",
+      "dat": true,
+      "gia_tri": "22a343f65765 / 22a343f65765"
+    },
+    {
+      "ten": "Có câu trả lời thật sự do LLM sinh",
+      "dat": true,
+      "gia_tri": "10/14"
+    },
+    {
+      "ten": "Không có marker trỏ citation không tồn tại",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không có số liệu lệch nguồn (câu có trích dẫn)",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không có số liệu lạ ở câu không trích dẫn",
+      "dat": true,
+      "gia_tri": 0
+    },
+    {
+      "ten": "Không nhắc Điều ngoài nguồn",
+      "dat": true,
+      "gia_tri": 0
+    }
+  ],
+  "per_question": [
+    {
+      "n_cau": 4,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "d02",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "d03",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 1,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "d05",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 2,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "d06",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 3,
+      "n_cau_co_marker": 2,
+      "vi_pham": [],
+      "id": "d07",
+      "tu_choi": false
+    },
+    {
+      "n_cau": 3,
+      "n_cau_co_marker": 1,
+      "vi_pham": [],
+      "id": "d09",
+      "tu_choi": false
+    },
+    {
+      "id": "d10",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "d11",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "id": "d12",
+      "tu_choi": true,
+      "vi_pham": []
+    },
+    {
+      "n_cau": 14,
+      "n_cau_co_marker": 7,
+      "vi_pham": [],
+      "id": "d14",
+      "tu_choi": false
+    }
+  ]
+}

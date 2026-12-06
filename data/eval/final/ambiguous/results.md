@@ -8,8 +8,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Thời điểm chạy (UTC) | `2026-12-06T08:18:21+00:00` |
-| Git commit | `40a42c15f33c7c9b9f430f923a6918ba57506864` |
+| Thời điểm chạy (UTC) | `2026-12-06T13:20:26+00:00` |
+| Git commit | `29224ae8536c7a6df95521e3dc67e47279da2fa0` |
 | Trạng thái git | `clean` |
 | Bộ câu hỏi | `data/eval/ambiguous.jsonl` |
 | sha256 bộ câu hỏi | `82b3c8dc8ecfb57a` |
@@ -72,10 +72,10 @@
 | Tỷ lệ trả lời câu hỏi có đáp án | 0.0000 |
 | Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | 0.0000 |
 | Số câu ngoài miền từ chối đúng | 0 |
-| Độ trễ trung bình (ms) | 79.8 |
-| Độ trễ p50 / p95 (ms) | 75.5 / 106.9 |
-| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 75.8 / 72.9 / 101.5 |
-| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 4.0 / 3.3 / 9.2 |
+| Độ trễ trung bình (ms) | 147.9 |
+| Độ trễ p50 / p95 (ms) | 141.0 / 186.2 |
+| Độ trễ truy hồi trung bình / p50 / p95 (ms) | 140.8 / 137.3 / 176.4 |
+| Độ trễ sinh câu trả lời trung bình / p50 / p95 (ms) | 7.0 / 6.3 / 16.5 |
 
 ## Chế độ sinh câu trả lời
 

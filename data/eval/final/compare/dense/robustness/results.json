@@ -1,0 +1,1878 @@
+{
+  "k": 10,
+  "n_questions": 18,
+  "n_answerable": 18,
+  "n_unanswerable": 0,
+  "retrieval": {
+    "recall@10": 0.5556,
+    "full_recall@10": 0.5278,
+    "mrr@10": 0.4046,
+    "ndcg@10": 0.4191,
+    "hit@1": 0.3333
+  },
+  "citations": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "answers": {
+    "contains_rate": 0.0,
+    "all_rate": 0.0,
+    "answer_rate": 0.0,
+    "false_refusal_rate": 1.0,
+    "answer_count": 18,
+    "false_refusal_count": 18
+  },
+  "joint": {
+    "joint_proxy": 0.0,
+    "joint_strict": 0.0
+  },
+  "ci95": {
+    "recall@10": [
+      0.3333,
+      0.7778
+    ],
+    "mrr@10": [
+      0.2167,
+      0.613
+    ],
+    "hit@1": [
+      0.1111,
+      0.5556
+    ],
+    "citation_f1": [
+      0.0,
+      0.0
+    ],
+    "joint_proxy": [
+      0.0,
+      0.0
+    ],
+    "joint_strict": [
+      0.0,
+      0.0
+    ]
+  },
+  "by_category": {
+    "hai-dieu": {
+      "n": 3,
+      "hit@1": 0.6667,
+      "recall@10": 1.0,
+      "citation_f1": 0.0,
+      "contains_all": 0.0,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    },
+    "khong-dau": {
+      "n": 7,
+      "hit@1": 0.1429,
+      "recall@10": 0.2857,
+      "citation_f1": 0.0,
+      "contains_all": 0.0,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    },
+    "telex": {
+      "n": 1,
+      "hit@1": 0.0,
+      "recall@10": 0.0,
+      "citation_f1": 0.0,
+      "contains_all": 0.0,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    },
+    "tu-nhien": {
+      "n": 4,
+      "hit@1": 0.5,
+      "recall@10": 0.75,
+      "citation_f1": 0.0,
+      "contains_all": 0.0,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    },
+    "viet-tat": {
+      "n": 3,
+      "hit@1": 0.3333,
+      "recall@10": 0.6667,
+      "citation_f1": 0.0,
+      "contains_all": 0.0,
+      "joint_proxy": 0.0,
+      "joint_strict": 0.0
+    }
+  },
+  "refusal": {
+    "answer_rate": 0.0,
+    "n_refuse": 0,
+    "refusal_accuracy": 0.0,
+    "correct_refusals": 0
+  },
+  "latency_ms": {
+    "mean": 149.87,
+    "p50": 151.39,
+    "p95": 166.94,
+    "retrieval": {
+      "mean": 141.64,
+      "p50": 142.31,
+      "p95": 158.47
+    },
+    "generation": {
+      "mean": 8.23,
+      "p50": 7.86,
+      "p95": 18.13
+    }
+  },
+  "generation": {
+    "mode_counts": {
+      "extractive": 18
+    },
+    "mode_effective": "extractive",
+    "llm_used": 0,
+    "llm_fallback": 0,
+    "llm_errors": {},
+    "llm_fallback_count": 0,
+    "llm_error_type": {},
+    "llm_total_ms": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "llm_tokens": {
+      "n_calls": 0,
+      "n_calls_without_usage": 0,
+      "prompt_total": 0,
+      "completion_total": 0,
+      "prompt_mean": 0.0,
+      "completion_mean": 0.0
+    }
+  },
+  "claims": {
+    "n_llm_outputs": 0,
+    "citation_faithfulness": null,
+    "claim_support": null,
+    "guard": {}
+  },
+  "behavior": {
+    "answer": {
+      "n": 18,
+      "correct": 0,
+      "accuracy": 0.0
+    }
+  },
+  "per_question": [
+    {
+      "id": "r01",
+      "question": "nguoi lao dong ket hon duoc nghi may ngay ma van huong nguyen luong?",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "115"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "128"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "2"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "151"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.1739,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 160.11,
+      "retrieval_ms": 143.82,
+      "generation_ms": 16.29,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.17 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r02",
+      "question": "cong ty quy dinh thoi gio lam viec theo ngay thi thoi gio lam viec binh thuong toi da bao nhieu gio mot ngay",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "105"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "2"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "139"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "137"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "102"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "157"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "4"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.1728,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 161.1,
+      "retrieval_ms": 142.31,
+      "generation_ms": 18.79,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.17 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r03",
+      "question": "NLĐ làm HĐLĐ không xác định thời hạn muốn nghỉ việc thì phải báo trước bao nhiêu ngày?",
+      "category": "viet-tat",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "35"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "35"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "31"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "109"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "36"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "205"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "202"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3989,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 138.28,
+      "retrieval_ms": 132.63,
+      "generation_ms": 5.65,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.40 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r04",
+      "question": "HĐLĐ xác định thời hạn được ký tối đa bao nhiêu tháng?",
+      "category": "viet-tat",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "20"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "123"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "43"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "36"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "18"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "155"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "135"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "190"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "172"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "175"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "193"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3605,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 139.22,
+      "retrieval_ms": 137.24,
+      "generation_ms": 1.98,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.36 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r05",
+      "question": "tet am lich nguoi lao dong duoc nghi bao nhieu ngay",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "112"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "112"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "128"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "151"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.425,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 151.79,
+      "retrieval_ms": 148.84,
+      "generation_ms": 2.95,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.43 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r06",
+      "question": "Đi thử việc thì công ty phải trả ít nhất bao nhiêu phần trăm lương?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "26"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "97"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "163"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "75"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "99"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "90"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.2344,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 134.95,
+      "retrieval_ms": 134.17,
+      "generation_ms": 0.79,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.23 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r07",
+      "question": "Công việc cần bằng cao đẳng thì thử việc tối đa bao lâu và lương thử việc tối thiểu là bao nhiêu?",
+      "category": "hai-dieu",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "25",
+        "26"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "24"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "97"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "107"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "27"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "155"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3382,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 149.61,
+      "retrieval_ms": 147.4,
+      "generation_ms": 2.21,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9197,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.34 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r08",
+      "question": "Chủ sở hữu cty TNHH 1 thành viên và cổ đông công ty cổ phần phải góp, thanh toán đủ vốn trong bao lâu kể từ khi được cấp giấy chứng nhận đăng ký doanh nghiệp?",
+      "category": "hai-dieu",
+      "answerable": true,
+      "doc_id": "luat-doanh-nghiep-2020",
+      "gold_articles": [
+        "75",
+        "113"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "47"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "75"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "203"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "204"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "52"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "120"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "112"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "202"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "205"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.496,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 169.57,
+      "retrieval_ms": 161.7,
+      "generation_ms": 7.86,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6934,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.50 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r09",
+      "question": "truong hop thong thuong, khong thuoc nganh nghe duoc lam them den 300 gio, thi lam them gio toi da bao nhieu gio trong mot nam",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "107"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "158"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "95"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "4"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.2094,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 144.53,
+      "retrieval_ms": 136.04,
+      "generation_ms": 8.49,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.21 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r10",
+      "question": "Con tôi 12 tuổi có làm được thẻ căn cước không?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "luat-can-cuoc-2023",
+      "gold_articles": [
+        "19"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "23"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "21"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "19"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "29"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "26"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "20"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "77"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "145"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "25"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "22"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.44,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 129.87,
+      "retrieval_ms": 124.01,
+      "generation_ms": 5.87,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.3333,
+        "ndcg@10": 0.5,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.44 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r11",
+      "question": "ca nhan nuoc ngoai khong ket hon voi nguoi viet nam thi duoc so huu nha o tai viet nam toi da bao nhieu nam ke tu ngay duoc cap giay chung nhan, chua tinh gia han",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "luat-nha-o-2023",
+      "gold_articles": [
+        "20"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "12"
+        },
+        {
+          "doc_id": "luat-nha-o-2023",
+          "article_no": "8"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "128"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3852,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 166.94,
+      "retrieval_ms": 158.47,
+      "generation_ms": 8.47,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.39 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r12",
+      "question": "Vợ đang mang thai thì chồng có được nộp đơn ly hôn không?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+      "gold_articles": [
+        "51"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "61"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "95"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "55"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "96"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "58"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "24"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "94"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.261,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 151.39,
+      "retrieval_ms": 138.93,
+      "generation_ms": 12.46,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.26 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r13",
+      "question": "NLĐ làm việc trong đk bình thường, đóng BHXH bắt buộc dưới 15 năm thì nghỉ ốm tối đa bao nhiêu ngày một năm?",
+      "category": "viet-tat",
+      "answerable": true,
+      "doc_id": "luat-bao-hiem-xa-hoi-2024",
+      "gold_articles": [
+        "43"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "33"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "43"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "45"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "146"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "114"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "219"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "145"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4147,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 157.65,
+      "retrieval_ms": 144.1,
+      "generation_ms": 13.54,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.4307,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.41 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r14",
+      "question": "han muc nhan chuyen quyen su dung dat nong nghiep cua ca nhan la bao nhieu",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "luat-dat-dai-2024",
+      "gold_articles": [
+        "177"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "180"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "118"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "255"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "98"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "95"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "100"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "41"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4473,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 156.98,
+      "retrieval_ms": 148.33,
+      "generation_ms": 8.66,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.45 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r15",
+      "question": "coong ty tnhh hai thanhf vieen trowr leen dduwowcj cos toois ddaa bao nhieeu thanhf vieen",
+      "category": "telex",
+      "answerable": true,
+      "doc_id": "luat-doanh-nghiep-2020",
+      "gold_articles": [
+        "46"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "28"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "79"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "158"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "230"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "102"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "255"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "150"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.0576,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 162.22,
+      "retrieval_ms": 144.09,
+      "generation_ms": 18.13,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 0.0,
+        "full_recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 0.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.06 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r16",
+      "question": "Tôi làm công việc trong điều kiện bình thường và đã làm đủ 12 tháng cho công ty. Tôi sắp cưới thì được nghỉ mấy ngày có lương, và mỗi năm được nghỉ phép bao nhiêu ngày?",
+      "category": "hai-dieu",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "115",
+        "113"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "113"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "111"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "46"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "35"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "66"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "105"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "114"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "109"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "97"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "36"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.4356,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 140.93,
+      "retrieval_ms": 136.54,
+      "generation_ms": 4.39,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 0.5,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.6131,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 0.5,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.44 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r17",
+      "question": "quoc khanh nguoi lao dong duoc nghi may ngay",
+      "category": "khong-dau",
+      "answerable": true,
+      "doc_id": "bo-luat-lao-dong-2019",
+      "gold_articles": [
+        "112"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "30"
+        },
+        {
+          "doc_id": "luat-doanh-nghiep-2020",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "150"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "112"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "5"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "128"
+        },
+        {
+          "doc_id": "bo-luat-lao-dong-2019",
+          "article_no": "151"
+        },
+        {
+          "doc_id": "luat-can-cuoc-2023",
+          "article_no": "18"
+        },
+        {
+          "doc_id": "luat-dat-dai-2024",
+          "article_no": "44"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.2106,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 157.33,
+      "retrieval_ms": 147.97,
+      "generation_ms": 9.37,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3869,
+        "hit@1": 0.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 0.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.21 thấp hơn ngưỡng 0.60."
+      ]
+    },
+    {
+      "id": "r18",
+      "question": "Ly hôn rồi thì con chưa đầy 3 tuổi sẽ giao cho ai nuôi?",
+      "category": "tu-nhien",
+      "answerable": true,
+      "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+      "gold_articles": [
+        "81"
+      ],
+      "retrieved": [
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "81"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "84"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "82"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "59"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "3"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "83"
+        },
+        {
+          "doc_id": "luat-bao-hiem-xa-hoi-2024",
+          "article_no": "56"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "87"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "70"
+        },
+        {
+          "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+          "article_no": "76"
+        }
+      ],
+      "citations": [],
+      "answer": "Tôi không tìm thấy đủ căn cứ trong các văn bản hiện có để trả lời câu hỏi này. Bạn có thể nêu rõ tên văn bản/Điều luật, hoặc bổ sung văn bản vào hệ thống để tôi tra cứu chính xác hơn.",
+      "confidence": 0.3022,
+      "evidence_sufficient": false,
+      "answer_mode": "extractive",
+      "latency_ms": 125.17,
+      "retrieval_ms": 122.94,
+      "generation_ms": 2.24,
+      "llm_used": false,
+      "llm_fallback": false,
+      "llm_error": "",
+      "llm_error_type": "",
+      "llm_total_ms": 0.0,
+      "llm_usage": null,
+      "citation_faithfulness": null,
+      "claim_support": null,
+      "claim_guard": "",
+      "expected_behavior": "answer",
+      "metrics": {
+        "recall@10": 1.0,
+        "full_recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hit@1": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "citation_f1": 0.0,
+        "contains_all": 0.0,
+        "contains_rate": 0.0,
+        "article_hit@1": 1.0,
+        "gold_coverage@10": 1.0,
+        "joint_proxy": 0.0,
+        "joint_strict": 0.0,
+        "behavior_correct": 0.0
+      },
+      "warnings": [
+        "Điểm tin cậy 0.30 thấp hơn ngưỡng 0.60."
+      ]
+    }
+  ],
+  "warmup": 3,
+  "warmup_requested": 3,
+  "settings": {
+    "mode": "extractive",
+    "method": "dense",
+    "llm": "không dùng",
+    "embedder": "auto",
+    "reranker": "heuristic",
+    "llm_provider": "extractive",
+    "min_confidence": 0.6,
+    "fusion": "rrf",
+    "top_k_final": 6,
+    "article_ranking": true,
+    "expand_parent": true,
+    "allow_soft_filter": true,
+    "query_expansion": true
+  },
+  "index": {
+    "documents": 7,
+    "chunks": 3281,
+    "parents": 697,
+    "bm25_vocab": 31059,
+    "avgdl": 506.18,
+    "embedder": "st-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "dense": true,
+    "dim": 384,
+    "docs": [
+      {
+        "doc_id": "luat-dat-dai-2024",
+        "title": "Luật Đất đai 2024",
+        "doc_number": "31/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 1001
+      },
+      {
+        "doc_id": "bo-luat-lao-dong-2019",
+        "title": "Bộ luật Lao động 2019",
+        "doc_number": "45/2019/QH14",
+        "doc_type": "Bộ luật",
+        "chunks": 375
+      },
+      {
+        "doc_id": "luat-nha-o-2023",
+        "title": "Luật Nhà ở 2023",
+        "doc_number": "27/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 629
+      },
+      {
+        "doc_id": "luat-can-cuoc-2023",
+        "title": "Luật Căn cước 2023",
+        "doc_number": "26/2023/QH15",
+        "doc_type": "Luật",
+        "chunks": 117
+      },
+      {
+        "doc_id": "luat-bao-hiem-xa-hoi-2024",
+        "title": "Luật Bảo hiểm xã hội 2024",
+        "doc_number": "41/2024/QH15",
+        "doc_type": "Luật",
+        "chunks": 357
+      },
+      {
+        "doc_id": "luat-hon-nhan-va-gia-dinh-2014",
+        "title": "Luật Hôn nhân và gia đình 2014",
+        "doc_number": "52/2014/QH13",
+        "doc_type": "Luật",
+        "chunks": 182
+      },
+      {
+        "doc_id": "luat-doanh-nghiep-2020",
+        "title": "Luật Doanh nghiệp 2020",
+        "doc_number": "59/2020/QH14",
+        "doc_type": "Luật",
+        "chunks": 620
+      }
+    ]
+  },
+  "dataset": {
+    "path": "data/eval/robustness.jsonl",
+    "sha256": "3fa08b19f60a54a7d9540e423451f5149b5b066e0db218060c2503fe83d06f63",
+    "n_questions": 18
+  },
+  "git": {
+    "commit": "29224ae8536c7a6df95521e3dc67e47279da2fa0",
+    "short": "29224ae",
+    "state": "clean"
+  },
+  "git_commit": "29224ae",
+  "index_manifest_hash": "8ea5b356f4333b59819e01e91710d8cedaa556d5c981ab248acab0ba6b96c341",
+  "provenance_warnings": [],
+  "generated_at": "2026-12-06T13:20:48+00:00"
+}
