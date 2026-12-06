@@ -58,22 +58,36 @@ expected_behavior, doc_id, gold_articles, answer_contains` (sinh từ
 | Tệp | Số câu | `expected_behavior` | Nội dung |
 |---|---:|---|---|
 | `ood_hard.jsonl` | 27 | `refuse` | 7 luật ngoài corpus, 7 văn bản đã hết hiệu lực, 7 đúng chủ đề nhưng thiếu số liệu (mức phạt, lệ phí, giá đất…), 6 hỏi đúng Điều nhưng nội dung không có trong Điều đó |
-| `robustness.jsonl` | 18 | `answer` | 7 không dấu, 1 Telex, 3 viết tắt (NLĐ, HĐLĐ, BHXH, cty TNHH), 4 diễn đạt đời thường, 3 câu cần 2 Điều |
+| `robustness.jsonl` | 18 | `answer` | 7 không dấu, 1 Telex, 3 viết tắt (NLĐ, HĐLĐ, BHXH, cty TNHH, đk), 4 diễn đạt đời thường, 3 câu cần 2 Điều; câu nào Điều vàng có nhiều mức thì câu hỏi nêu đủ điều kiện để chỉ một mức đúng |
 | `ambiguous.jsonl` | 10 | `clarify` | Câu thiếu dữ kiện hoặc đại từ mơ hồ; chấp nhận hỏi lại hoặc từ chối có giải thích |
 
 `python scripts/verify_eval_sets.py` kiểm tra: schema, số câu tối thiểu, Điều
 vàng và `answer_contains` của `robustness` có thật trong corpus, các cụm
 `check_absent` của `ood_hard` không có trong corpus (so khớp giữ dấu), và không
 câu nào trùng hoặc giống ≥ 0,6 (3-gram ký tự, bỏ dấu) với `questions.jsonl` hay
-`demo_questions.jsonl`.
+`demo_questions.jsonl`. Kiểm tra tự động không thay được review thủ công:
+`check_absent` chỉ so cụm từ, và 3-gram không bắt được biến thể Telex trùng nội
+dung (review #37 tìm ra `o16` và `r15` như vậy).
 
 Báo cáo eval có khối `behavior` chấm **riêng** từng hành vi mong đợi:
 `answer` = có căn cứ và chứa đủ thông tin vàng; `refuse` = không khẳng định
 có căn cứ; `clarify` = hỏi lại hoặc từ chối (hệ thống hiện chưa có chế độ hỏi
 lại, nên chỉ từ chối mới được tính đúng). Không gộp ba tỷ lệ thành một số.
+`refusal.refusal_accuracy` / `correct_refusals` chỉ tính câu
+`expected_behavior = refuse` (`refusal.n_refuse`); câu `clarify` không bị gộp
+vào. Bộ cũ chưa có `expected_behavior` (dev, demo cũ) vẫn tính mọi câu
+`answerable = false` như trước.
 
-Giới hạn: bộ câu do một người soạn, chưa qua review chéo (cần A hoặc B ghi tên
-và ngày review vào đây trước khi dùng số liệu cho báo cáo cuối).
+Review chéo: B (theanh-28) review 55 câu ngày 06/12/2026, yêu cầu sửa 4 điểm
+(#37 R-01–R-04). Đã sửa: thay `o16` (lệ phí cấp thẻ căn cước lần đầu có đáp án
+tại Điều 38 khoản 2 Luật Căn cước) bằng câu lệ phí đăng ký kết hôn; nêu điều
+kiện trong `r02`, `r09`, `r11`, `r13`, `r16` để Điều vàng chỉ còn một đáp án;
+thay `r15` (trùng nội dung câu dev `q05`) bằng câu Telex về số thành viên công
+ty TNHH hai thành viên trở lên; refusal accuracy không gộp câu mơ hồ. **Chưa
+nghiệm thu** — khi B chấp nhận, ghi ngày nghiệm thu vào đây. Nhóm `o08`–`o14`
+(văn bản hết hiệu lực) giữ `refuse` theo protocol #3; chấp nhận trả lời bằng
+luật hiện hành kèm cảnh báo là một quyết định riêng (D2), không đổi sau khi đã
+thấy kết quả.
 
 ## 2. Thước đo
 

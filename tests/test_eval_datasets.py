@@ -85,3 +85,41 @@ def test_behavior_reported_separately():
         "clarify": {"n": 1, "correct": 1, "accuracy": 1.0},
     }
     assert "Theo hành vi mong đợi" in to_markdown(report)
+
+
+def test_r04_refusal_accuracy_khong_gop_cau_mo_ho():
+    """Review #37 R-04: refusal_accuracy/correct_refusals chỉ tính câu expected_behavior=refuse."""
+    rows = [
+        QuestionResult(id="a", question="", category="tu-nhien", answerable=True, expected_behavior="answer",
+                       evidence_sufficient=True, metrics={"behavior_correct": 1.0}),
+        QuestionResult(id="o1", question="", category="ngoai-corpus", answerable=False, expected_behavior="refuse",
+                       evidence_sufficient=False, metrics={"behavior_correct": 1.0}),
+        QuestionResult(id="o2", question="", category="ngoai-corpus", answerable=False, expected_behavior="refuse",
+                       evidence_sufficient=True, metrics={"behavior_correct": 0.0}),
+        # Câu mơ hồ được trả lời thẳng: sai clarify, nhưng không được kéo refusal_accuracy xuống.
+        QuestionResult(id="m1", question="", category="mo-ho", answerable=False, expected_behavior="clarify",
+                       evidence_sufficient=True, metrics={"behavior_correct": 0.0}),
+        QuestionResult(id="m2", question="", category="mo-ho", answerable=False, expected_behavior="clarify",
+                       evidence_sufficient=False, metrics={"behavior_correct": 1.0}),
+    ]
+    report = aggregate(rows)
+    assert report["refusal"]["n_refuse"] == 2
+    assert report["refusal"]["correct_refusals"] == 1
+    assert report["refusal"]["refusal_accuracy"] == 0.5
+    assert report["behavior"]["refuse"] == {"n": 2, "correct": 1, "accuracy": 0.5}
+    assert report["behavior"]["clarify"] == {"n": 2, "correct": 1, "accuracy": 0.5}
+    assert "refusal_accuracy" not in report["by_category"]["mo-ho"]
+    assert report["by_category"]["ngoai-corpus"]["refusal_accuracy"] == 0.5
+    assert report["n_unanswerable"] == 4  # số câu answerable=False giữ nguyên ý nghĩa cũ
+
+
+def test_r04_bo_cu_khong_co_expected_behavior_van_tinh_nhu_truoc():
+    rows = [
+        QuestionResult(id="q", question="", answerable=True, evidence_sufficient=True),
+        QuestionResult(id="u1", question="", answerable=False, evidence_sufficient=False),
+        QuestionResult(id="u2", question="", answerable=False, evidence_sufficient=True),
+    ]
+    report = aggregate(rows)
+    assert report["refusal"]["n_refuse"] == 2
+    assert report["refusal"]["correct_refusals"] == 1
+    assert report["refusal"]["refusal_accuracy"] == 0.5

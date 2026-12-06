@@ -261,6 +261,18 @@ def percentile(values: list[float], q: float) -> float:
     return ordered[idx]
 
 
+def _expects_refusal(r: QuestionResult) -> bool:
+    """Câu dùng để tính độ chính xác từ chối.
+
+    Có ``expected_behavior`` thì chỉ câu ``refuse``; câu ``clarify`` (mơ hồ) không được gộp
+    vào refusal accuracy (#3, review #37 R-04). Bộ cũ chưa có trường này: mọi câu
+    ``answerable=False`` vẫn tính như trước.
+    """
+    if r.expected_behavior:
+        return r.expected_behavior == "refuse"
+    return not r.answerable
+
+
 def _behavior_block(results: list[QuestionResult]) -> dict:
     out: dict[str, dict] = {}
     for beh in ("answer", "refuse", "clarify"):
@@ -288,14 +300,14 @@ def _claims_block(results: list[QuestionResult]) -> dict:
 
 
 def _by_category(results: list[QuestionResult], k: int) -> dict:
-    """Trung bình theo ``category``; câu ngoài miền chỉ có refusal_correct."""
+    """Trung bình theo ``category``; refusal_accuracy chỉ tính trên câu phải từ chối."""
     groups: dict[str, list[QuestionResult]] = {}
     for r in results:
         groups.setdefault(r.category or "khác", []).append(r)
     out: dict[str, dict] = {}
     for cat, rows in sorted(groups.items()):
         ans = [r for r in rows if r.answerable]
-        una = [r for r in rows if not r.answerable]
+        una = [r for r in rows if _expects_refusal(r)]
         entry: dict = {"n": len(rows)}
         for key in ("hit@1", f"recall@{k}", "citation_f1", "contains_all", "joint_proxy", "joint_strict"):
             if ans:
@@ -312,6 +324,7 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
     """Tổng hợp kết quả thành báo cáo JSON có thể ghi ra đĩa."""
     answerable = [r for r in results if r.answerable]
     unanswerable = [r for r in results if not r.answerable]
+    must_refuse = [r for r in results if _expects_refusal(r)]
 
     def mean(key: str, rows: list[QuestionResult]) -> float:
         vals = [r.metrics.get(key, 0.0) for r in rows]
@@ -397,15 +410,17 @@ def aggregate(results: list[QuestionResult], k: int = 10) -> dict:
             )
             if answerable
             else 0.0,
+            # Chỉ câu phải từ chối; câu clarify có khối "behavior" riêng (#37 R-04).
+            "n_refuse": len(must_refuse),
             "refusal_accuracy": round(
-                sum(1 for r in unanswerable if not r.evidence_sufficient)
-                / len(unanswerable),
+                sum(1 for r in must_refuse if not r.evidence_sufficient)
+                / len(must_refuse),
                 4,
             )
-            if unanswerable
+            if must_refuse
             else 0.0,
             "correct_refusals": sum(
-                1 for r in unanswerable if not r.evidence_sufficient
+                1 for r in must_refuse if not r.evidence_sufficient
             ),
         },
         "latency_ms": {
@@ -587,7 +602,7 @@ def to_markdown(report: dict) -> str:
         "| Thước đo | Giá trị |",
         "|---|---:|",
         f"| Tỷ lệ trả lời câu hỏi có đáp án | {ref['answer_rate']:.4f} |",
-        f"| Độ chính xác từ chối câu ngoài miền | {ref['refusal_accuracy']:.4f} |",
+        f"| Độ chính xác từ chối (câu phải từ chối, không gồm câu mơ hồ) | {ref['refusal_accuracy']:.4f} |",
         f"| Số câu ngoài miền từ chối đúng | {ref['correct_refusals']} |",
         f"| Độ trễ trung bình (ms) | {lat['mean']:.1f} |",
         f"| Độ trễ p50 / p95 (ms) | {lat['p50']:.1f} / {lat['p95']:.1f} |",
