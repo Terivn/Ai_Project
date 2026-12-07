@@ -73,25 +73,26 @@ cấu hình hoặc khác chỉ mục.
 
 ## Cài đặt
 
-Yêu cầu: **Python 3.11+** (đã kiểm thử trên Python 3.14, Windows 11).
+Yêu cầu: **Python 3.11+**. Toàn bộ test đã chạy trên Python 3.13.12 (Windows 11,
+06/12/2026) và trước đó trên Python 3.14.
 
 ```powershell
-cd E:\Ai_Project
+cd <thư mục repo>
 
 # Tạo môi trường ảo (khuyến nghị)
-py -3.12 -m venv .venv
+py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
 pip install -r requirements.txt
+# hoặc đúng các phiên bản đã kiểm thử cho v0.1-demo:
+# pip install -r requirements-lock.txt
+
+# Các lệnh bên dưới gọi Python của venv qua biến này
+$PY = ".\.venv\Scripts\python.exe"
 ```
 
-> Trên máy hiện tại, lệnh `python` trần có thể trỏ tới Windows Store alias.
-> Dùng đường dẫn đầy đủ nếu cần:
->
-> ```powershell
-> $PY = "C:\Users\Dung\AppData\Local\Python\pythoncore-3.14-64\python.exe"
-> & $PY -m legal_rag stats
-> ```
+> Lệnh `python` trần có thể trỏ tới Windows Store alias. Vì vậy README dùng
+> `$PY` (Python của venv) thay cho `python`.
 
 ### Sử dụng chỉ mục có sẵn
 
@@ -147,9 +148,12 @@ các tệp PDF/HTML gốc. Khôi phục các biến môi trường sau khi kết
 & $PY -m legal_rag stats
 & $PY -m legal_rag ask "Lao động nữ được nghỉ thai sản bao lâu?"
 & $PY -m legal_rag search "thời hạn góp vốn" --top-k 5
-& $PY -m legal_rag eval
+& $PY -m legal_rag eval --out "$env:TEMP\legal_rag_eval"
 & $PY -m legal_rag serve --port 8000
 ```
+
+`eval` không có `--out` sẽ ghi đè báo cáo chính thức `data/eval/results.json|md`
+trong repo. Khi chỉ chạy thử, luôn thêm `--out <thư mục>`.
 
 Mở http://127.0.0.1:8000/ để dùng giao diện tiếng Việt; tài liệu API tự sinh tại
 http://127.0.0.1:8000/docs.
@@ -329,9 +333,40 @@ synthetic, ingest → build → ask → API.
 - Corpus chỉ gồm 7 luật; câu hỏi ngoài phạm vi sẽ bị từ chối hoặc trả lời kém.
 - Chế độ extractive trả lời bằng cách trích câu, nên có thể dài và chưa mượt
   như LLM; chế độ LLM phụ thuộc chất lượng model và có thể bỏ sót chi tiết.
-- Bộ vàng 30 câu do nhóm tự soạn, chưa phải benchmark độc lập; kết quả cao trên
-  bộ nhỏ không bảo đảm chất lượng trên mọi câu hỏi thực tế.
+- Các bộ đánh giá (dev 30 câu, ood_hard, robustness, ambiguous, demo) đều do nhóm
+  tự soạn. Bộ dev chỉ có 25 câu có đáp án, vừa dùng để chọn cấu hình vừa để báo
+  cáo, nên CI rộng. Không có bộ test độc lập: bộ ngoài YuITC/BKAI chưa xác minh
+  được quyền dùng nên không dùng (B5, #19). Kết quả cao trên bộ nhỏ không bảo đảm
+  chất lượng trên mọi câu hỏi thực tế.
+- Mỗi cấu hình trong báo cáo cuối chỉ chạy một lần, với một model LLM
+  (`qwen2.5:14b`). Chênh lệch nhỏ trên vài chục câu có thể là nhiễu.
+- Thước đo trích dẫn và `claim_support` là heuristic, không đo được diễn giải sai
+  về nghĩa. Chi phí LLM trong báo cáo là ước tính, không phải hoá đơn.
+- Chỉ mục mặc định có nhiều chunk dài hơn giới hạn 128 token của MiniLM nên bị cắt
+  khi nhúng (xem `docs/BASELINE.md`); candidate B2 dựng lại không tốt hơn trên các
+  bộ đã đo nên chưa thay.
 - Chưa có xử lý đầy đủ bảng biểu, phụ lục, công thức hoặc văn bản hợp nhất.
+
+## Báo cáo và demo
+
+| Nội dung | Vị trí |
+|---|---|
+| Báo cáo đánh giá cuối (số chính thức) | [`data/eval/final_report.md`](data/eval/final_report.md) |
+| Bảng 1 trang cho slide | [`data/eval/slide_table.md`](data/eval/slide_table.md) |
+| Phương pháp, so sánh, hạn chế | [`docs/EVALUATION.md`](docs/EVALUATION.md) |
+| Chỉ mục baseline, audit, license | [`docs/BASELINE.md`](docs/BASELINE.md), [`docs/DATA.md`](docs/DATA.md) |
+| Kịch bản demo | [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) |
+| Video demo | *(chưa có link — W1-A4, #15)* |
+| Checklist phát hành `v0.1-demo` | [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) |
+
+## Phân công
+
+| Thành viên | Phần việc tuần 1 (issue) |
+|---|---|
+| A — Terivn (điều phối) | A0 deadlock `/ask` (#11) · A1 article-level ranking (#12) · A2 ablation (#13) · A3 demo UI/API (#14) · A4 kịch bản + video demo (#15) · A5 cache/rate limit (#20) |
+| B — theanh-28 | B1 tái hiện bug chunk (#7) · B2 chunker theo token + candidate index (#8) · B3 audit index + baseline + license (#9) · B4 bộ câu hỏi demo (#10) · B5 kiểm tra bộ test ngoài (#19) |
+| C — 23001880-max | C1 làm sạch eval (#1) · C2 citation recall + joint + CI (#2) · C3 hard OOD / robustness / ambiguous (#3) · C4 LLM fail-fast (#4) · C5 claim-level citation guard (#5) · C6 eval cuối + báo cáo (#6) · C7 so sánh LLM vs extractive (#18) |
+| Cả nhóm | X1 freeze + checklist (#16) · X2 tổng duyệt + nộp bài (#17) |
 
 ## Cấu trúc repo
 
@@ -340,14 +375,17 @@ legal_rag/
   config.py types.py __main__.py synthetic.py
   text/       chuẩn hoá, tokenizer, HTML
   ingest/     loader, metadata, structure, chunker, pipeline
-  index/      BM25, embedder, dense store, fusion, query, rerank, retriever
-  generate/   extractive, LLM client, prompt, postprocess, answerer
-  eval/       metrics, runner
+  index/      BM25, embedder, dense store, fusion, query, rerank, retriever, manifest
+  generate/   extractive, LLM client, prompt, postprocess, claims, answerer
+  eval/       datasets, metrics, runner, protocol, analysis, rescore
   api/        FastAPI + giao diện HTML
 data/         raw, corpus, index, eval
-scripts/      prepare_corpus.py, finetune_embedder.py
+scripts/      run_final_eval.py, run_ablation.py, verify_index.py, audit_chunks.py,
+              verify_eval_sets.py, verify_demo_questions.py, measure_*.py,
+              prepare_corpus.py, finetune_embedder.py
 tests/        unit/integration tests
-docs/         ARCHITECTURE.md, EVALUATION.md, DEMO_SCRIPT.md, demo/
+docs/         ARCHITECTURE.md, EVALUATION.md, BASELINE.md, DATA.md, DEMO_SCRIPT.md,
+              RELEASE_CHECKLIST.md, demo/, eval/, experiments/
 ```
 
 ## Tài liệu tham khảo
